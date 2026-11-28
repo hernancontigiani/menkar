@@ -113,9 +113,15 @@ export async function startModel(name: string, script: unknown): Promise<Model> 
       '--script',
       file,
     ],
-    { stdio: 'ignore' },
+    { stdio: ['ignore', 'ignore', 'pipe'] },
   )
+  let failure = ''
+  child.stderr?.on('data', (d) => {
+    failure += d
+  })
   await sleep(500)
+  // A stand-in that did not start leaves Codex with no model: say why, instead of a timeout later.
+  if (child.exitCode !== null) throw new Error(`the stand-in model exited: ${failure.trim()}`)
   return {
     port,
     process: child,

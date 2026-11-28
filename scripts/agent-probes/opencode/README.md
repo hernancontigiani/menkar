@@ -39,6 +39,13 @@ MENKAR_E2E_EXECUTABLE=/tmp/menkar-build/opt/Menkar-sandbox/menkar-sandbox \
 Before trusting a change to a probe, see it fail. Each probe failed on the build before task 201's
 fixes (0.1.0-491), where the cards did not read as blocked and the version kept its colour codes.
 
+Runs on record:
+
+| Date       | Build                                          | Flavour                                                                                                 | `opencode --version` | Result                                         |
+| ---------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------- | -------------------- | ---------------------------------------------- |
+| 2026-11-23 | 0.1.0-492.gd937c868                            | Menkar-sandbox, extracted                                                                               | `opencode v2.3.0`    | all three pass                                 |
+| 2026-11-28 | 0.1.0-570.gb4d82853 (`menkar_0.1.0_amd64.deb`) | daily, extracted, `/opt/Menkar/menkar`; through `release:probes`, tree an export of `main` at `890f4e6` | `opencode v2.3.0`    | all three pass, the eight result files written |
+
 ## The stand-in model
 
 `standin.mjs` is an OpenAI-compatible chat endpoint on a free loopback port. It is declared in the

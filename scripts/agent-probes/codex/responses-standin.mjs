@@ -121,16 +121,19 @@ function usage(total) {
 }
 
 export function startStandin({ port, logDir, scriptFile }) {
-  // Checked before the folder is created, then again once symlinks can be resolved.
-  const tmp = realpathSync(tmpdir())
-  const underTmp = (path) => path.startsWith(tmp + sep) || path.startsWith(tmpdir() + sep)
+  // Checked before the folder is created, then again once symlinks can be resolved. A caller's
+  // TMPDIR may be a folder of its own while the log goes beside it, so /tmp is accepted too.
+  const roots = [...new Set([tmpdir(), realpathSync(tmpdir()), '/tmp', realpathSync('/tmp')])]
+  const underTmp = (path) => roots.some((root) => path.startsWith(root + sep))
   if (!underTmp(resolve(logDir))) {
-    throw new Error(`refusing: the log folder must be under ${tmp}, not ${resolve(logDir)}`)
+    throw new Error(
+      `refusing: the log folder must be under ${roots.join(' or ')}, not ${resolve(logDir)}`,
+    )
   }
   mkdirSync(logDir, { recursive: true })
   const log = realpathSync(logDir)
-  if (!log.startsWith(tmp + sep)) {
-    throw new Error(`refusing: the log folder must be under ${tmp}, not ${log}`)
+  if (!underTmp(log)) {
+    throw new Error(`refusing: the log folder must be under ${roots.join(' or ')}, not ${log}`)
   }
   let n = readdirSync(log).filter((f) => /^\d+\.json$/.test(f)).length
 

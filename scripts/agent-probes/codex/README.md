@@ -152,7 +152,7 @@ The script is JSON, re-read on every request, so a probe can rewrite it between 
 - **The binary:** the real `codex` is only executed, from where it is installed. Nothing in the
   user's Codex folders is read or written.
 - **Credentials:** none is read or copied. The model is the stand-in on 127.0.0.1, which listens
-  there only, writes only its log folder, and refuses one outside the system's temporary folder.
+  there only, writes only its log folder, and refuses one outside `$TMPDIR` and `/tmp`.
 - **Network:** Codex's TUI, started without `--disable plugins` as Menkar starts it, syncs its
   plugin marketplace from GitHub at start, as it does anywhere. That is the agent's own traffic, not
   Menkar's, and it lands in the throwaway home.
