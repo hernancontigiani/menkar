@@ -34,7 +34,14 @@ export async function pixelOf(
   dx = 2,
   dy = 2,
 ): Promise<string> {
-  const box = await page.locator(selector).first().boundingBox()
+  // Read in one step from the live document: a locator's box is taken on the node it found, and
+  // a redraw in between leaves that one detached, without a box.
+  const box = await page.evaluate((sel) => {
+    const rect = document.querySelector(sel)?.getBoundingClientRect()
+    return rect && (rect.width > 0 || rect.height > 0)
+      ? { x: rect.x, y: rect.y, width: rect.width, height: rect.height }
+      : null
+  }, selector)
   if (!box) return 'missing'
   const x = dx >= 0 ? box.x + dx : box.x + box.width + dx
   const y = dy >= 0 ? box.y + dy : box.y + box.height + dy
