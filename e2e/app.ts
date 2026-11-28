@@ -3,13 +3,16 @@ import {
   existsSync,
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
+  readlinkSync,
   rmSync,
   writeFileSync,
 } from 'node:fs'
+import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
-import { _electron, type ElectronApplication, type Page } from '@playwright/test'
+import { _electron, type ElectronApplication, type Page, test } from '@playwright/test'
 import type { MenkarApi } from '../src/shared/ipc'
 import { ensureDisplay } from './display'
 import { catppuccin } from './fixtures'
@@ -83,13 +86,29 @@ export async function launchApp(options: LaunchOptions = {}): Promise<LaunchedAp
     _electron.launch(
       executable ? { executablePath: executable, args, env } : { args: [...args, '.'], env },
     )
-  // ETXTBSY: the kernel refused to run Electron's binary while some process held it open for
-  // writing. No test writes it, yet a hosted runner refused it once at the suite's start, so it is
-  // tried once more after a pause. Any other failure is the test's.
+  // ETXTBSY: the kernel refuses to run a binary some process holds open for writing. No test
+  // writes Electron's, yet a hosted runner refused it for seconds at the suite's start; Playwright
+  // reports that spawn error as ETXTBSY or as "Process failed to launch!". The launch is tried
+  // once more after no process holds the binary for writing; who held it goes in the test's
+  // annotations.
+  const binary = resolve(executable ?? (createRequire(import.meta.url)('electron') as string))
   const app = await launch().catch(async (error: unknown) => {
-    if (!String(error).includes('ETXTBSY')) throw error
-    await new Promise((done) => setTimeout(done, 500))
-    return launch()
+    if (!/ETXTBSY|Process failed to launch/.test(String(error))) throw error
+    const seen = new Set<string>()
+    for (const until = Date.now() + 15_000; Date.now() < until; ) {
+      const now = writersOf(binary)
+      for (const writer of now) seen.add(writer)
+      if (now.length === 0) break
+      await new Promise((done) => setTimeout(done, 200))
+    }
+    const held = seen.size > 0 ? [...seen].join('; ') : 'no process found holding it'
+    test.info().annotations.push({
+      type: 'electron busy',
+      description: `${String(error)}; writers: ${held}`,
+    })
+    return launch().catch((again: unknown) => {
+      throw new Error(`${String(again)}, after ${String(error)}; writers: ${held}`)
+    })
   })
   const window = await app.firstWindow()
   // The first window exists before its script runs: a key or a click sent earlier finds no
@@ -112,6 +131,26 @@ export async function launchApp(options: LaunchOptions = {}): Promise<LaunchedAp
       rmSync(root, { recursive: true, force: true })
     },
   }
+}
+
+// The processes holding `file` open for writing, as "<pid> <command line>": a file descriptor
+// whose flags have O_WRONLY or O_RDWR set.
+function writersOf(file: string): string[] {
+  const writers: string[] = []
+  for (const pid of readdirSync('/proc').filter((entry) => /^\d+$/.test(entry))) {
+    try {
+      for (const fd of readdirSync(`/proc/${pid}/fd`)) {
+        if (readlinkSync(`/proc/${pid}/fd/${fd}`) !== file) continue
+        const flags = /^flags:\s+([0-7]+)$/m.exec(readFileSync(`/proc/${pid}/fdinfo/${fd}`, 'utf8'))
+        if ((Number.parseInt(flags?.[1] ?? '0', 8) & 3) === 0) continue
+        const command = readFileSync(`/proc/${pid}/cmdline`, 'utf8').replaceAll('\0', ' ').trim()
+        writers.push(`${pid} ${command}`)
+      }
+    } catch {
+      // gone meanwhile, or not ours to read
+    }
+  }
+  return writers
 }
 
 // A wait that has no timeout of its own, given one that names it: a test that times out while
