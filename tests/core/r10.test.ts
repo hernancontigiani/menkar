@@ -1,7 +1,6 @@
-// R10: what Claude and Cursor sessions get from Menkar, byte for byte, taken on `main` before the
-// multi-agent work moves any of it behind per-agent kits. Every file under tests/core/r10/ is
-// written on `main` only; a branch's CI compares them with `main`'s and fails on any difference,
-// and `npm run ci` runs Vitest with CI=1, under which a missing file fails instead of being written.
+// R10: what Claude and Cursor sessions get from Menkar, byte for byte, taken before the
+// multi-agent work moved any of it behind per-agent kits. `npm run ci` runs Vitest with CI=1,
+// under which a missing file fails instead of being written.
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { afterEach, describe, expect, test, vi } from 'vitest'

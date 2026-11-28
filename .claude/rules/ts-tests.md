@@ -2,6 +2,7 @@
 paths:
   - "**/*.test.ts"
   - "tests/**/*.ts"
+  - "e2e/**/*.ts"
 ---
 
 # Writing a TypeScript test
@@ -46,6 +47,17 @@ out of date.
 - **Seen red once**: break the code under test from the test or invert the assertion, watch it fail,
   then put it back.
 - **Tests run in parallel**: no test depends on another having run first.
+
+## An e2e test (Playwright)
+
+- **A pane in a hidden tab draws no rows** (xterm skips a hidden element): read its output from
+  main (`paneOutput`, `panesOutput` in `e2e/app.ts`), not from the DOM.
+- **`expect.poll` does not retry a read that throws**: make the read return an empty value until
+  the file exists.
+- **`writeFileSync` truncates before it writes**, so the app can read the file empty: write a
+  temporary file and rename it into place.
+- **A move links then unlinks**, so both names exist for a moment: poll each name, never read it
+  once.
 
 ## When done
 

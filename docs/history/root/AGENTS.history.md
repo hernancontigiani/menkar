@@ -65,3 +65,12 @@ human likes; the features are all of agent-tablet's.
 
 > Replaced 2026-11-19 by decision 1.190: no native Windows; Linux, with macOS not decided.
 `claude` CLI; it does not reimplement the agent. **Linux first (Ubuntu), then Windows and macOS.**
+
+> Replaced 2026-11-28 by plan 28's model A: the hosted CI is the gate on a PR, and changes reach `main` by PR.
+**There is no hosted CI: `npm run ci` is the gate**, and a change is not done until it passes:
+Biome (lint and format check), `tsc --noEmit`, Vitest, and the history check (no line left a decision
+document without reaching its history). Report the result with its output when a change is reported
+done; a skipped step is said to be skipped. Outside the gate: `npm run ui-check` (Playwright on the
+real Electron app under `xvfb-run`) for anything the user sees.
+- **Execution sessions do not commit, branch, tag or push**; `set` commits after reviewing, when the
+  human has asked it to, and pushes (1.85). Stage **by path**, never `git add -A` or `.`.

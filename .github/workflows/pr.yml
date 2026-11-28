@@ -1,7 +1,9 @@
-# A branch checked against its base. Run by hand only until the first release.
+# A pull request checked against its base, or, run by hand, a branch against the base it names.
 name: pr
 
 on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
   workflow_dispatch:
     inputs:
       base:
@@ -9,13 +11,6 @@ on:
         type: string
         required: false
         default: main
-      # Temporary, for the measured run of the e2e suite's worker count on the hosted runner: once a
-      # count is chosen it is set in checks.yml and this input leaves.
-      e2e_workers:
-        description: Playwright workers for the e2e suite
-        type: choice
-        options: ['2', '3', '4']
-        default: '4'
 
 permissions:
   contents: read
@@ -30,7 +25,6 @@ jobs:
     uses: ./.github/workflows/checks.yml
     with:
       base: origin/${{ github.base_ref || inputs.base }}
-      e2e_workers: ${{ inputs.e2e_workers }}
 
   # Not a required check: it does nothing on a branch that leaves site/ alone.
   site:

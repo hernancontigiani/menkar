@@ -140,11 +140,13 @@ Each one is broken by an ordinary-looking line of code.
 
 ## Local CI
 
-**There is no hosted CI: `npm run ci` is the gate**, and a change is not done until it passes:
-Biome (lint and format check), `tsc --noEmit`, Vitest, and the history check (no line left a decision
-document without reaching its history). Report the result with its output when a change is reported
-done; a skipped step is said to be skipped. Outside the gate: `npm run ui-check` (Playwright on the
-real Electron app under `xvfb-run`) for anything the user sees.
+**On a pull request the hosted CI is the gate** (`docs/toolchain.md`, "The hosted CI"): `npm run
+ci`, the e2e suite and every commit's sign-off, on GitHub; a PR does not merge while it is red.
+**`npm run ci` is the same gate run locally**, and a change is not done until it passes: Biome (lint
+and format check), `tsc --noEmit`, Vitest, and the history check (no line left a decision document
+without reaching its history). Report the result with its output when a change is reported done; a
+skipped step is said to be skipped. Outside `npm run ci`: `npm run ui-check` (Playwright on the real
+Electron app under `xvfb-run`) for anything the user sees, which the hosted CI also runs.
 
 ## How work moves: design → plan → execute → review
 
@@ -183,8 +185,12 @@ is loaded with a skill:
 
 Several sessions work on this tree at once.
 
-- **Execution sessions do not commit, branch, tag or push**; `set` commits after reviewing, when the
-  human has asked it to, and pushes (1.85). Stage **by path**, never `git add -A` or `.`.
+- **Every change reaches `main` by a pull request**, merged by squash (one commit per PR, linear
+  history). `set` works on a branch (`feature/…`, `fix/…`), commits after reviewing, when the human
+  has asked it to, **with `-s`** (the DCO sign-off the CI checks), pushes the branch and opens the
+  PR. Releases are `vX.Y.Z` tags; a fix for an older version goes on `release/X.Y`, cut from its tag.
+- **Execution sessions do not commit, branch, tag or push.** Stage **by path**, never `git add -A`
+  or `.`.
 - **No command that moves someone else's tree**: no `stash`, `checkout`, `reset`, `clean`.
 - **Stop a process by PID, never by pattern** — the human's own instances run too. Format and lint-fix
   your own paths, never the tree.

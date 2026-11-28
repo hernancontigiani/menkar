@@ -1,11 +1,13 @@
 # A published release's .deb and .rpm go to the APT and RPM repository on Cloudsmith, the very files
-# the human checked on the draft, verified against the release's SHA256SUMS. Run by hand only until
-# the first release; then publishing a release starts it. Run by hand, it must be run from the tag
-# itself ("Use workflow from"): the packages environment accepts only v* tags, and that environment
-# is the one place the upload credential is reachable.
+# the human checked on the draft, verified against the release's SHA256SUMS. Publishing a release
+# starts it, a prerelease aside. Run by hand, it must be run from the tag itself ("Use workflow
+# from"): the packages environment accepts only v* tags, and that environment is the one place the
+# upload credential is reachable.
 name: publish
 
 on:
+  release:
+    types: [published]
   workflow_dispatch:
     inputs:
       tag:

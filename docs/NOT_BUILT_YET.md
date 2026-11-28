@@ -153,6 +153,16 @@ What it would take, from the Linux-only pieces found on 2026-11-09 (not exhausti
 Bash, PowerShell or WSL), and whether every platform-specific call goes behind one module per
 concern, with a code-rules check that keeps new Linux-only calls out of shared code.
 
+### ARM packages
+
+A release builds Linux x64 alone: one `.deb` and one `.rpm` for `amd64`/`x86_64`, on one Ubuntu
+runner. An `arm64` build would be a second architecture on every release: an ARM runner or a
+cross-build, node-pty and better-sqlite3 rebuilt for it, both packages checked and installed on it,
+and the package service carrying both.
+
+**Trigger:** a user asks for it. First question: an ARM runner on GitHub's free plan, or a
+cross-build on the x64 one, and which machine checks the result by hand before a release.
+
 ### Ending what outlives a hang-up on macOS and Windows
 
 After a pty is hung up, its session's survivors are found through Linux's `/proc` (sid = the

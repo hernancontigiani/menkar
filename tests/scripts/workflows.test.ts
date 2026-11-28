@@ -45,18 +45,56 @@ function writes(permissions: Job['permissions']): boolean {
   return typeof permissions === 'object' && permissions.contents === 'write'
 }
 
+const PR_TYPES = ['opened', 'synchronize', 'reopened', 'ready_for_review']
+
+type Triggers = Record<string, { types?: unknown; tags?: unknown; branches?: unknown } | null>
+
+function triggerMap(workflow: Workflow): Triggers {
+  const on = workflow.on
+  if (on === undefined || typeof on === 'string' || Array.isArray(on))
+    return Object.fromEntries(triggers(workflow).map((name) => [name, null]))
+  return on as Triggers
+}
+
+const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
+
 /**
- * What a workflow breaks of the rules every one of them holds. Until the first release nothing runs
- * on its own: a workflow is started by hand or called by another, never by a push, a PR or a tag.
+ * What a workflow's triggers break. A pull request runs pr.yml, a pushed v* tag release.yml and a
+ * published release publish.yml; nothing runs on a push to a branch, and every other workflow is
+ * started by hand or called by another.
  */
-function problems(file: string, workflow: Workflow): string[] {
+function triggerProblems(file: string, workflow: Workflow): string[] {
   const found: string[] = []
-  for (const trigger of triggers(workflow)) {
-    if (trigger !== 'workflow_dispatch' && trigger !== 'workflow_call')
-      found.push(`${file}: triggered by ${trigger}; until the first release only by hand`)
-    if (trigger === 'pull_request_target')
+  const on = triggerMap(workflow)
+  for (const [trigger, config] of Object.entries(on)) {
+    if (trigger === 'workflow_dispatch' || trigger === 'workflow_call') continue
+    if (trigger === 'pull_request_target') {
       found.push(`${file}: pull_request_target runs fork code with the base's secrets`)
+      continue
+    }
+    if (file === 'pr.yml' && trigger === 'pull_request') {
+      if (!same(config?.types, PR_TYPES))
+        found.push(`${file}: pull_request types are not ${PR_TYPES.join(', ')}`)
+      continue
+    }
+    if (file === 'release.yml' && trigger === 'push') {
+      if (!same(config?.tags, ['v*']) || config?.branches !== undefined)
+        found.push(`${file}: push is not v* tags alone`)
+      continue
+    }
+    if (file === 'publish.yml' && trigger === 'release') {
+      if (!same(config?.types, ['published']))
+        found.push(`${file}: release types are not published`)
+      continue
+    }
+    found.push(`${file}: triggered by ${trigger}`)
   }
+  return found
+}
+
+/** What a workflow breaks of the rules every one of them holds. */
+function problems(file: string, workflow: Workflow): string[] {
+  const found = triggerProblems(file, workflow)
   if (writes(workflow.permissions)) found.push(`${file}: contents: write for every job`)
   for (const [id, job] of Object.entries(workflow.jobs ?? {})) {
     const where = `${file} job ${id}`
@@ -129,33 +167,32 @@ describe('the workflows', () => {
     }
   })
 
-  // The measured run's input is temporary: the chosen count moves into checks.yml and it leaves.
-  const fromInput = '$' + '{{ inputs.e2e_workers }}'
-
-  test("pr.yml's e2e_workers input reaches the e2e job, whose memory and wall time are recorded", () => {
-    const pr = parsed('pr.yml')
-    const dispatch = (pr.on as Record<string, { inputs?: Record<string, unknown> }>)
-      .workflow_dispatch
-    expect(dispatch?.inputs?.e2e_workers).toMatchObject({
-      type: 'choice',
-      options: ['2', '3', '4'],
-      default: '4',
+  test('each workflow starts on what it is for, and on nothing else', () => {
+    expect(Object.keys(triggerMap(parsed('pr.yml'))).sort()).toEqual([
+      'pull_request',
+      'workflow_dispatch',
+    ])
+    expect(triggerMap(parsed('pr.yml')).pull_request?.types).toEqual(PR_TYPES)
+    expect(triggerMap(parsed('release.yml'))).toEqual({
+      push: { tags: ['v*'] },
+      workflow_dispatch: expect.anything(),
     })
-    expect(pr.jobs?.checks?.with?.e2e_workers).toBe(fromInput)
-    const checks = parsed('checks.yml')
-    const call = (checks.on as Record<string, { inputs?: Record<string, { default?: unknown }> }>)
-      .workflow_call
-    expect(call?.inputs?.e2e_workers?.default).toBe('4')
-    const steps = checks.jobs?.e2e?.steps ?? []
-    const uiCheck = steps.find((step) => step.run === 'npm run ui-check')
-    expect(uiCheck?.env?.MENKAR_E2E_WORKERS).toBe(fromInput)
-    const sampler = steps.findIndex((step) => /free -m[\s\S]*sleep 10/.test(step.run ?? ''))
-    expect(sampler).toBeGreaterThanOrEqual(0)
-    expect(sampler).toBeLessThan(steps.indexOf(uiCheck as Step))
-    const kept = steps.find(
-      (step) => step.uses?.startsWith('actions/upload-artifact@') && step.if === 'always()',
+    const publish = parsed('publish.yml')
+    expect(Object.keys(triggerMap(publish)).sort()).toEqual(['release', 'workflow_dispatch'])
+    expect(triggerMap(publish).release?.types).toEqual(['published'])
+    expect(publish.jobs?.upload?.if).toBe(
+      "github.event_name != 'release' || !github.event.release.prerelease",
     )
-    expect(kept?.with?.path).toBe('e2e-memory.log')
+    expect(Object.keys(triggerMap(parsed('checks.yml')))).toEqual(['workflow_call'])
+  })
+
+  test('the e2e job runs the worker count measured on the runner', () => {
+    const steps = parsed('checks.yml').jobs?.e2e?.steps ?? []
+    const uiCheck = steps.find((step) => step.run === 'npm run ui-check')
+    expect(uiCheck?.env?.MENKAR_E2E_WORKERS).toBe('4')
+    const install = steps.findIndex((step) => step.run === 'node node_modules/electron/install.js')
+    expect(install).toBeGreaterThanOrEqual(0)
+    expect(install).toBeLessThan(steps.indexOf(uiCheck as Step))
   })
 
   test('publish.yml uploads only from the packages environment, with no write to the repository', () => {
@@ -176,16 +213,28 @@ describe('the workflows', () => {
 describe('the rules catch what they are for', () => {
   const sample = (yaml: string, file = 'sample.yml') => problems(file, load(yaml) as Workflow)
 
-  test('a push, PR or tag trigger is refused until the first release', () => {
+  test('a trigger outside its own workflow, or of the wrong shape, is refused', () => {
     expect(sample('on:\n  pull_request:\n  workflow_dispatch:\n')).toEqual([
-      'sample.yml: triggered by pull_request; until the first release only by hand',
+      'sample.yml: triggered by pull_request',
     ])
-    expect(sample('on: push\n')).toEqual([
-      'sample.yml: triggered by push; until the first release only by hand',
-    ])
+    expect(sample('on: push\n')).toEqual(['sample.yml: triggered by push'])
     expect(sample('on: [pull_request_target]\n')).toEqual([
-      'sample.yml: triggered by pull_request_target; until the first release only by hand',
       "sample.yml: pull_request_target runs fork code with the base's secrets",
+    ])
+    expect(sample('on:\n  pull_request:\n    types: [opened]\n', 'pr.yml')).toEqual([
+      'pr.yml: pull_request types are not opened, synchronize, reopened, ready_for_review',
+    ])
+    expect(sample('on:\n  push:\n    tags: [v*]\n    branches: [main]\n', 'release.yml')).toEqual([
+      'release.yml: push is not v* tags alone',
+    ])
+    expect(sample('on:\n  push:\n    branches: [main]\n', 'pr.yml')).toEqual([
+      'pr.yml: triggered by push',
+    ])
+    expect(sample('on:\n  release:\n    types: [created]\n', 'publish.yml')).toEqual([
+      'publish.yml: release types are not published',
+    ])
+    expect(sample('on:\n  pull_request:\n', 'publish.yml')).toEqual([
+      'publish.yml: triggered by pull_request',
     ])
   })
 

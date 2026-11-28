@@ -26,12 +26,12 @@ const PROJECT = 'aaaaaaaaaaaa'
 const SHELL_OWNED = new Set(['PWD', 'OLDPWD', 'SHLVL', '_'])
 
 // A missing expected file fails, unless MENKAR_R10_WRITE=1 asks for it to be written: R10's
-// files are written once, on `main`.
+// files change only on purpose, in the change that alters what a session gets.
 function matchesR10(name: string, actual: string): void {
   const file = join(EXPECTED, name)
   if (!existsSync(file)) {
     if (process.env.MENKAR_R10_WRITE !== '1')
-      throw new Error(`R10: ${file} is missing (written only on main, with MENKAR_R10_WRITE=1)`)
+      throw new Error(`R10: ${file} is missing (written only with MENKAR_R10_WRITE=1)`)
     mkdirSync(EXPECTED, { recursive: true })
     writeFileSync(file, actual)
   }

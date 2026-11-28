@@ -1,11 +1,12 @@
 # A tag becomes a draft GitHub Release: the tag checked, the tagged tree gated, the .deb and the
 # .rpm built, checked and attached with their checksums and the version's CHANGELOG.md section.
-# The draft is the candidate the human checks; Publish is theirs. Run by hand only until the first
-# release, with the tag as input; then a pushed v* tag starts it, and every step reads the tag the
-# same way.
+# The draft is the candidate the human checks; Publish is theirs. A pushed v* tag starts it; run by
+# hand, the tag is its input, and every step reads the tag the same way.
 name: release
 
 on:
+  push:
+    tags: ['v*']
   workflow_dispatch:
     inputs:
       tag:

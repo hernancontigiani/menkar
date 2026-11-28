@@ -704,29 +704,29 @@ comment (Dependabot's `github-actions` updates keep them current).
 
 - [ ] Add the `site` job to `pr.yml` (the site's build and `site:check`, Node 22.23.x), as §2.8 assigns to the plan that lands second; the site landed first (`set`, 2026-11-20).
 
-- [ ] The measured run (§6 steps 1 and 10): the human runs `pr` by hand on `main` with
+- [x] The measured run (§6 steps 1 and 10): the human runs `pr` by hand on `main` with
   `MENKAR_E2E_WORKERS` 2, 3 and 4 (a temporary input of `pr.yml`, or one commit per value, `set`'s
   call): record wall time, peak memory (`free -m` in a background step every 10 s) and result for
   each; pick the fastest green; set it in `checks.yml`; the table with its date and runner size in
   `docs/toolchain.md`; `timeout-minutes` revised.
-- [ ] The triggers on: `pr.yml` gains `pull_request` with the four types; `release.yml` gains
+- [x] The triggers on: `pr.yml` gains `pull_request` with the four types; `release.yml` gains
   `push: tags: ['v*']`; `publish.yml` gains `release: types: [published]` with `if:
   !github.event.release.prerelease`. The workflow test's "by hand only" assertion becomes: `pr.yml`
   has no `push` trigger and lists exactly the four `pull_request` types; `release.yml` is
   triggered by `v*` tags and by hand; `publish.yml` has no `push` or `pull_request` trigger.
   `actionlint` clean.
-- [ ] R10 for model A (§2.4): ask `set` whether `multi-agent` has merged for good; either the step
+- [x] R10 for model A (§2.4): ask `set` whether `multi-agent` has merged for good; either the step
   and its rule leave for their history, or `pr.yml` sets `MENKAR_R10_BASE` only for that head and
   skips the step for any other.
-- [ ] `AGENTS.md`: "Local CI" says the hosted CI is the gate on a PR and `npm run ci` the local
+- [x] `AGENTS.md`: "Local CI" says the hosted CI is the gate on a PR and `npm run ci` the local
   one; "Git and the shared tree" for model A: `set` works on a branch and opens a PR, commits with
   `-s`, merges by squash (D7); workers still do not commit. The old text to
   `docs/history/root/AGENTS.history.md`.
-- [ ] `docs/toolchain.md` "The hosted CI": on a PR and on a tag, no longer by hand only.
+- [x] `docs/toolchain.md` "The hosted CI": on a PR and on a tag, no longer by hand only.
 - [ ] `plans/00-STATUS.md` §1: rows for model A, the hosted CI, the release pipeline, the
   decisions of §3 with their dates; 1.5's "no hosted CI" and 1.85 marked superseded (their text
   to the history); topic 72 closed.
-- [ ] `docs/NOT_BUILT_YET.md`: ARM (trigger: a user asks).
+- [x] `docs/NOT_BUILT_YET.md`: ARM (trigger: a user asks).
 - [ ] The 1.0 commit, prepared for `set` (**CHANGELOG 1.0.0 approved by the human, 2026-11-28**: the short version, eight items, in `$MENKAR_FILES/set-changelog-1.0.0-approved.md`; the date filled when the release is cut): `package.json` and `package-lock.json` to `1.0.0`;
   `CHANGELOG.md` with its 1.0.0 section as `set` drafted it and the human approved it;
   `README.md` and `docs/release-checklist.md` name 1.0.0. `set` merges it by PR (the first under
@@ -865,3 +865,35 @@ below.
   say Menkar runs only Claude Code and Cursor (each in both languages).
 - **Not foreseen:** CONTRIBUTING says the checks run on a ready PR, not a draft: true once block 7
   turns the `pull_request` trigger on, which ships in the same release.
+
+### Block 7, the items with no human step — `menkar-t242` (task 242), 2026-11-28
+
+- **The measured run** (task 236, on `57fd962`): 4 workers green twice (320 s, 327 s), 3 once
+  (391 s), 2 once (607 s), on `ubuntu-24.04` with 4 vCPU and 15,701 MB. `checks.yml` sets
+  `MENKAR_E2E_WORKERS: '4'`; the `e2e_workers` input left `pr.yml` and `checks.yml`, and so did the
+  memory sampling and its artifact (the block wanted them for the measurement only). e2e
+  `timeout-minutes` 30 → 15 (the job took 6.3–7.3 min); `ci` and `dco` stay at 15. The table, with
+  its date and runner, is in `docs/toolchain.md` "The hosted CI"; task 236's line on Electron's
+  binary fetched at first `require` is beside `install.js` in "The pieces".
+- **The triggers on**, as written: `pr.yml` `pull_request` with the four types; `release.yml`
+  `push: tags: ['v*']`; `publish.yml` `release: types: [published]` (its job already carried the
+  prerelease guard). `workflows.test.ts`: the "by hand only" rule became per-file trigger rules —
+  `pull_request` only in `pr.yml` and with exactly the four types, `push` only in `release.yml` and
+  as `v*` tags alone, `release` only in `publish.yml` and as `published`, `pull_request_target`
+  nowhere, anything else only by hand or called; plus one test naming each file's triggers and the
+  prerelease guard, and one for the 4 workers after `install.js`. Seen red (types cut to two, workers
+  set to 2). `actionlint` 1.7.12, built from source: no output, exit 0.
+- **R10 for model A**: `multi-agent` merged for good (`set`, 2026-11-28), so the "R10 unchanged"
+  step left `scripts/ci.mjs` with `r10Problems`, `scripts/ci.d.mts` and
+  `tests/scripts/ci-r10.test.ts`, and `MENKAR_R10_BASE` left `checks.yml`. R10's snapshot itself
+  stays (Vitest under `CI=1`, `e2e/r10.spec.ts`). With `set`'s go, "A long-lived branch" left
+  `docs/toolchain.md` too; its merge-base paragraph moved to the test-integrity text, R10's
+  description became its own section.
+- **`AGENTS.md`**: "Local CI" and "Git and the shared tree" for model A; the old text in
+  `docs/history/root/AGENTS.history.md`. 230 lines.
+- **Not foreseen**: `docs.yml` and `docs/site.md` still say the site's workflow runs by hand "until
+  the first release"; they are the site's (§2.8), untouched. The trigger test keeps `docs.yml` by
+  hand only, as the block turns no trigger on for it.
+- **`npm run ci`**: red only at test integrity, on the 13 `expect(` lines and 3 tests this block
+  removes or rewrites (R10's step tests and the measured run's test), for acceptance at commit.
+

@@ -14,12 +14,6 @@ on:
         description: The commit, tag or remote ref the base-diff checks compare against
         type: string
         required: true
-      # Temporary, with pr.yml's input of the same name: the measured count replaces it here.
-      e2e_workers:
-        description: Playwright workers for the e2e suite
-        type: string
-        required: false
-        default: '4'
 
 permissions:
   contents: read
@@ -46,12 +40,11 @@ jobs:
           base_commit="$(git merge-base "$BASE" HEAD)"
           MENKAR_TEST_BASELINE="$base_commit" \
           MENKAR_HISTORY_BASE="$base_commit" \
-          MENKAR_R10_BASE="$BASE" \
             npm run ci
 
   e2e:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -71,31 +64,10 @@ jobs:
       # Playwright worker would fetch and unpack it at once, one writing it while another runs it.
       - name: Electron's binary
         run: node node_modules/electron/install.js
-      # free -m every 10 s while the suite runs, for its peak memory; ui-check's own wall time is
-      # this step's start to the summary's end.
-      - name: Record memory
-        run: |
-          echo "E2E_START=$(date +%s)" >> "$GITHUB_ENV"
-          nohup bash -c 'while true; do date +%T; free -m; sleep 10; done' > e2e-memory.log 2>&1 &
+      # The count measured on this runner; the suite's own default could change for local machines.
       - run: npm run ui-check
         env:
-          MENKAR_E2E_WORKERS: ${{ inputs.e2e_workers }}
-      - name: Wall time and peak memory
-        if: always() && env.E2E_START != ''
-        env:
-          WORKERS: ${{ inputs.e2e_workers }}
-        run: |
-          seconds=$(( $(date +%s) - E2E_START ))
-          peak=$(awk '$1 == "Mem:" && $3 > max { max = $3 } END { print max + 0 }' e2e-memory.log)
-          line="e2e with $WORKERS workers: ${seconds} s, peak used memory ${peak} MB"
-          echo "$line"
-          echo "$line" >> "$GITHUB_STEP_SUMMARY"
-      - if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: e2e-memory
-          path: e2e-memory.log
-          retention-days: 7
+          MENKAR_E2E_WORKERS: '4'
       - if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
