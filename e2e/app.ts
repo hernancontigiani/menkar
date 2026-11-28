@@ -101,7 +101,13 @@ export async function launchApp(options: LaunchOptions = {}): Promise<LaunchedAp
     app,
     window,
     async close() {
-      await bounded(endSessions(app), 15_000, "ending the app's sessions")
+      await bounded(endSessions(app), 15_000, "ending the app's sessions").catch(
+        async (error: unknown) => {
+          throw new Error(
+            `${error instanceof Error ? error.message : String(error)}; ${await responsive(app)}`,
+          )
+        },
+      )
       await bounded(app.close(), 15_000, 'closing the app')
       rmSync(root, { recursive: true, force: true })
     },
@@ -120,6 +126,21 @@ async function bounded<T>(promise: Promise<T>, ms: number, what: string): Promis
   } finally {
     clearTimeout(timer)
   }
+}
+
+// Which side stopped answering, for a hang seen only on a machine nobody watches: the main
+// process, and each window's renderer.
+async function responsive(app: ElectronApplication): Promise<string> {
+  const answers = (promise: Promise<unknown>) =>
+    bounded(promise, 5_000, '').then(
+      () => 'answers',
+      () => 'does not answer',
+    )
+  const main = await answers(app.evaluate(() => 1))
+  const windows = await Promise.all(
+    app.windows().map(async (page) => `${page.url()} ${await answers(page.evaluate(() => 1))}`),
+  )
+  return [`main ${main}`, ...windows].join('; ')
 }
 
 // A running agent makes closing the window ask: a test's end closes its tabs first, then stops

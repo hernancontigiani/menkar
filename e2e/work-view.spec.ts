@@ -436,7 +436,10 @@ test('the Board panel: open by default (pressed), under the header and over the 
     await expect(dropped).toContainText('4/6')
     await expect(dropped.locator('.segment.done')).toHaveCount(3)
     await expect(dropped.locator('.segment.current')).toHaveCount(1)
-    await iconFix.screenshot({ path: join(SHOTS, 'board-done-card.png') })
+    // A Board redrawn during the capture replaces the card: it is captured again from the new one.
+    await expect(async () => {
+      await iconFix.screenshot({ path: join(SHOTS, 'board-done-card.png') })
+    }).toPass()
 
     await page.locator('.tab', { hasText: 'orchestrator' }).click()
     await column('in-progress').locator('.task-card').click()
@@ -1044,17 +1047,21 @@ for (const language of ['en', 'es'] as const)
         language === 'es' ? 'Archivos · 54' : 'Files · 54',
       )
       await expect(page.locator('#presence-chip')).toBeVisible()
-      for (const selector of [
-        '.sidebar-header',
-        '#topics-section .topics-heading .topics-toggle',
-        '.files-heading',
-        '#presence-chip',
-      ])
-        expect({ selector, ...(await oneLine(page, selector)) }).toEqual({
-          selector,
-          lines: true,
-          clipped: false,
-        })
+      // Measured again until the sidebar's layout holds: a render still in flight on a loaded
+      // machine measured a heading mid-layout, on two lines, then on one.
+      await expect(async () => {
+        for (const selector of [
+          '.sidebar-header',
+          '#topics-section .topics-heading .topics-toggle',
+          '.files-heading',
+          '#presence-chip',
+        ])
+          expect({ selector, ...(await oneLine(page, selector)) }).toEqual({
+            selector,
+            lines: true,
+            clipped: false,
+          })
+      }).toPass()
       // The project's name reads whole, not shortened to a letter or two.
       expect(
         await page

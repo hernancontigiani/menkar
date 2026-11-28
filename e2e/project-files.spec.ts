@@ -103,13 +103,14 @@ test('⬇ lists the incoming folder’s newest files, newest first; one chosen i
     await expect(page.locator('.menu-item')).toHaveText([/^new\.png/, /^old\.pdf/])
     await page.locator('.menu-item', { hasText: 'old.pdf' }).click()
     await expect.poll(() => existsSync(join(dirs.folder, 'old.pdf'))).toBe(true)
-    expect(existsSync(join(dirs.incoming, 'old.pdf'))).toBe(false)
+    // A move links the file in, then removes the source: both names exist for a moment.
+    await expect.poll(() => existsSync(join(dirs.incoming, 'old.pdf'))).toBe(false)
     await expect.poll(() => fileRows(page)).toEqual(['old.pdf'])
     await expect(heading).toContainText('Files · 1')
     const toast = page.locator('.toast', { hasText: `old.pdf → ${PROJECT}` })
     await toast.locator('.toast-action', { hasText: 'Undo' }).click()
     await expect.poll(() => existsSync(join(dirs.incoming, 'old.pdf'))).toBe(true)
-    expect(existsSync(join(dirs.folder, 'old.pdf'))).toBe(false)
+    await expect.poll(() => existsSync(join(dirs.folder, 'old.pdf'))).toBe(false)
     await expect.poll(() => fileRows(page)).toEqual([])
 
     writeFileSync(join(dirs.folder, 'kept.txt'), 'x')
