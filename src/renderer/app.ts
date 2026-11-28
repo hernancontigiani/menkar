@@ -26,7 +26,7 @@ import { appName } from './about'
 import { openAddSession } from './addsession'
 import { boardFrame, renderBoard, sizeBoard } from './board'
 import { mountChat } from './chat'
-import { el, icon } from './dom'
+import { el, icon, replaceChanged } from './dom'
 import { fileElement, forgetFilesExcept, setFileTheme } from './editor'
 import { openFileDialog } from './fileopen'
 import { t, translate } from './i18n'
@@ -541,7 +541,7 @@ function renderSessionList(s: WindowState, project: ProjectInfo | undefined): vo
   const list = $('session-list')
   $('files-section').replaceChildren(...(project ? filesSection(s, project) : []))
   const mode = project?.orchestration.on === true
-  $('topics-section').replaceChildren(...(mode && project ? modeTop(s, project) : []))
+  replaceChanged($('topics-section'), mode && project ? modeTop(s, project) : [])
   if (!project) {
     list.replaceChildren()
     return

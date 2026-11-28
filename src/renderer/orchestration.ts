@@ -847,7 +847,12 @@ function prRow(task: TaskView): HTMLElement {
   const pr = prNamed(task.reviewWait?.note ?? '')
   const line = el(
     'button',
-    { class: 'topic-row pr-row', 'data-pr-task': String(task.number), title: task.title },
+    {
+      class: 'topic-row pr-row',
+      'data-pr-task': String(task.number),
+      'data-assignee': task.assignee ?? '',
+      title: task.title,
+    },
     task.star ? el('span', { class: 'priority-star' }, '★') : null,
     el(
       'span',
