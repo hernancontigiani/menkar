@@ -2,7 +2,8 @@
 // is compared side by side with the site's signed-off image of the same slug, locale and theme.
 
 export const LOCALES = ['en', 'es']
-export const THEMES = ['light', 'dark']
+// The site's captures are dark only (decision 1.222), and the walker writes what it captures.
+export const THEMES = ['dark']
 
 /** @type {readonly { slug: string, see: string }[]} */
 export const SHOTS = [

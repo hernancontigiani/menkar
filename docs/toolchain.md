@@ -154,6 +154,9 @@ Nothing runs on a push to a branch. Each can also be started by hand, and `docs.
 | Workflow | What it runs |
 |---|---|
 | `.github/workflows/checks.yml` | Called by the others (`ref`, `base`): `ci` runs `npm run ci` with the two base variables above set from `base`; `e2e` fetches Electron's binary, then runs `npm run ui-check` under Xvfb with 4 workers (measured, below), keeping `test-results/` for 7 days on failure; `dco` runs `scripts/check-dco.mjs` over `base..HEAD` |
+| `.github/workflows/release.yml` | A pushed `v*` tag: `verify` (the tag, its branch, its `CHANGELOG.md` section), `checks` (`checks.yml` on the tag), `package` (the `.deb` and `.rpm` built, `package:check`, `package:smoke`, uploaded as the run artifact `packages-<tag>`; `contents: read`), `check` (`release-check.yml` on that artifact), and only after it `draft`, the one job with `contents: write`, which makes the draft release from the same files |
+| `.github/workflows/release-check.yml` | Called by `release.yml` with `tag` and `artifact`, or run by hand with `ref` for a rehearsal: `build` (a rehearsal only: `release.yml`'s package steps on that ref, uploaded as `packages-<sha8>`), then `check`: `npm run release:check` on the runner VM, its evidence uploaded as `release-check-<tag>` or `release-check-rehearsal-<sha8>` for 30 days. Both jobs `contents: read`, no token ("Release check", below) |
+| `.github/workflows/publish.yml` | A published release: `upload` (the only job in the `packages` environment, `contents: read` and `id-token: write`) checks the files against `SHA256SUMS` and pushes them to Cloudsmith; `repository` (`contents: read`) runs `release:check --repository` and fails when the upload fell back to the API key; `site` (`actions: write` only) starts `docs.yml` on `main` |
 | `.github/workflows/pr.yml` | A pull request against `origin/<its base>`, or, by hand, the branch it is run on against `origin/<base>` (default `main`); an older run of the same PR or ref cancelled. Its `site` job runs `npm --prefix site ci` and the site's check on Node 22.23.x when the branch changed `site/` against its base, and passes doing nothing otherwise; it is not a required check |
 
 **The e2e workers, measured on the runner** (2026-11-28, `ubuntu-24.04`, 4 vCPU and 15,701 MB of
@@ -184,6 +187,28 @@ installed on the account. Workflows are linted locally with `actionlint` 1.7.12 
 rhysd/actionlint:1.7.12 -no-color`, or built with `go install
 github.com/rhysd/actionlint/cmd/actionlint@v1.7.12`), since nothing runs them before they are
 pushed.
+
+## Release check (2026-11-28)
+
+What `npm run release:check` checks, stage by stage, and why on a runner VM: `docs/packaging.md`
+"Checks". Here, how it runs on GitHub.
+
+- **On every tag**, `release.yml`'s `check` job calls `release-check.yml` on the packages the
+  `package` job built, handed on as a run artifact: the job that installs and runs the app holds no
+  write token, and only a green check lets `draft` make the release. "Re-run failed jobs" re-runs
+  `check` and then `draft` on the same artifact.
+- **A rehearsal** is `gh workflow run release-check.yml -f ref=<ref>`: it builds that ref's
+  packages as `release.yml` would and checks them on the same runner. Its evidence is
+  `release-check-rehearsal-<sha8>` and its summary says "rehearsal of <sha>: not a release
+  result". Until 1.0 `set` runs rehearsals under the human's standing go (decision 1.221, D2), never
+  `release.yml` or `publish.yml`. A workflow must be on GitHub's `main` to be dispatched.
+- **Its permissions are a test** (`tests/scripts/workflows.test.ts`): `release-check.yml`'s jobs
+  have `contents: read` and no token in any step; `contents: write` only in `release.yml`'s
+  `draft`; `id-token` only in `publish.yml`'s `upload` (and Pages' deploy in `docs.yml`); the
+  `packages` environment only on `upload`.
+- **The agents' half runs on the human's machine**, not here: `npm run release:probes <tag>`
+  (`scripts/agent-probes/release.mjs`), run by the release-reviewer (`docs/agent-versions.md`, "On
+  a Menkar release").
 
 ## Opening a PR from the shared tree (2026-11-28)
 
@@ -253,3 +278,10 @@ session gets refreshes the files in the same change (`npx vitest run -u tests/co
 - **A UI framework**: nothing needs one for a terminal; a feature plan can justify one.
 - **webpack or Electron Forge**: electron-vite is lighter, and Vite is what the human's other
   projects use.
+- **The release check downloading the draft with a token**: a draft is listed only to a token
+  with push access, so the job that installs and runs the app would hold `contents: write`. The
+  packages reach it as a run artifact.
+- **A throwaway tag for the release check's first run**: a rehearsal builds from a ref instead.
+- **Agent probes on GitHub's runners**: Cursor needs the human's login, which never goes into a
+  secret, and the others would need each agent pinned on the runner, a second place to keep
+  versions in step with `docs/agent-versions.md` (deferred, `docs/NOT_BUILT_YET.md`).

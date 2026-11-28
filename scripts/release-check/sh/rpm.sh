@@ -34,11 +34,17 @@ else
 fi
 main=""
 flags=""
+# By command line, which anyone may read: root in a container lacks the capability to read another
+# user's /proc/<pid>/exe.
 for dir in /proc/[0-9]*; do
-  [ "$(readlink "$dir/exe" 2>/dev/null)" = /opt/Menkar/menkar ] || continue
-  flags="$flags $(tr '\0' ' ' <"$dir/cmdline" 2>/dev/null)"
+  cmd="$(tr '\0' ' ' <"$dir/cmdline" 2>/dev/null)"
+  case "$cmd" in /opt/Menkar/menkar*) ;; *) continue ;; esac
+  flags="$flags $cmd"
   parent="$(sed -n 's/^PPid:[[:space:]]*//p' "$dir/status" 2>/dev/null)"
-  [ "$(readlink "/proc/$parent/exe" 2>/dev/null)" = /opt/Menkar/menkar ] || main="${dir#/proc/}"
+  case "$(tr '\0' ' ' <"/proc/$parent/cmdline" 2>/dev/null)" in
+    /opt/Menkar/menkar*) ;;
+    *) main="${dir#/proc/}" ;;
+  esac
 done
 case "$flags" in
   *--no-sandbox*) fail rpm.no-no-sandbox "a Menkar process runs with --no-sandbox" ;;

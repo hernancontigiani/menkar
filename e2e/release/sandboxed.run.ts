@@ -38,7 +38,7 @@ test('sandboxed: the installed app starts, its terminal runs a command, a second
     await expect.poll(() => terminalText(window)).toContain('sandboxed-42-ok')
 
     const opened = app.waitForEvent('window')
-    await act(window, { type: 'newWindow' })
+    await act(window, { type: 'newWindowWithProject', name: 'Second' })
     const other = await opened
     await other.waitForSelector('#settings-button', { state: 'attached', timeout: 30_000 })
     await expect

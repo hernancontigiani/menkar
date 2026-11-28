@@ -50,3 +50,20 @@ each is a sandbox of its own, with `claude` and `~/.claude` outside it.
 > Replaced 2026-11-23: Cursor's hook program, `cursor-hook.js`, ships as a fourth (plan 39 P3.3, task 220). It was:
 Three programs ship inside app.asar beside the app, each its own `electron.vite.config.ts` entry
 Node, `statusline.js` and `mcp-server.js` (Claude Code) and `codex-notify.js` (Codex's `notify`).
+
+## Checks
+
+> Left on 2026-11-28: the release check proves the sandbox on a throwaway runner VM (decision 1.219, plan 48).
+- **The sandbox itself is the human's check**: install, start Menkar from the launcher, and see a
+  terminal. A session never installs the package.
+
+## Cutting a release
+
+> Left on 2026-11-28: the release check and a release-reviewer replace the human's checklist (decision 1.219, plan 48).
+A release is cut by a session and checked by the human; nothing is published anywhere.
+3. `npm run package`, then `npm run package:check` and `npm run package:smoke` against that build.
+   `package:check` reads the `.deb` named after `package.json`'s version.
+4. The `.deb`'s size and entry count go in the release's log, to compare with the next one.
+5. `README.md` "Install" names the version; `docs/release-checklist.md` names it too.
+6. The human goes through `docs/release-checklist.md` on their own desktop. Until every step passes
+   the build is a release candidate; a session never installs the package.

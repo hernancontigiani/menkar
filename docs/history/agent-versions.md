@@ -89,3 +89,11 @@ Menkar's floor is 2026.11.13, the version `--new-session-id` was measured on by 
 - Run `responses-standin.mjs` with a script for each check.
 - Drive the real `codex` in a private `tmux -L`, or under Menkar's real-check e2e as in task 167.
 - Never use the human's `~/.codex`, login or daemon.
+
+## OpenCode — validated at 2.3.0 (2026-11-23), owner: `opencode`
+
+> Left on 2026-11-28: the real-check specs became `scripts/agent-probes/opencode/` (plan 48).
+How to repeat: extract the build's `.deb`; run the real-check specs (`rc/*.spec.ts`: `launchApp`
+with `MENKAR_E2E_EXECUTABLE`, the real `opencode` linked into the run's `bin/`, and a stand-in
+OpenAI-compatible model declared in the throwaway `opencode.json`) under `xvfb-run`; never the
+human's home, service or credentials.
