@@ -15,6 +15,51 @@ permissions:
   contents: read
 
 jobs:
+  # A rehearsal builds its packages from the ref as release.yml's package job does, up to SHA256SUMS.
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      # A ref's checkout may be a detached HEAD, which builds the sandbox unless told.
+      MENKAR_FLAVOR_BUILD: menkar
+    outputs:
+      artifact: ${{ steps.sums.outputs.artifact }}
+      sha: ${{ steps.sums.outputs.sha }}
+    steps:
+      # Full history: the package's revision is the commit count.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+          fetch-depth: 0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: npm
+      - name: rpmbuild, Xvfb and the libraries Electron loads
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y rpm cpio xvfb xauth libnss3 libgbm1 libasound2t64 libgtk-3-0t64 \
+            libxss1 libnotify4 libsecret-1-0
+      - run: npm ci
+      - run: npm run package -- --targets deb,rpm
+      - run: npm run package:check -- --targets deb,rpm
+      - run: npm run package:smoke
+      - name: Checksums
+        id: sums
+        run: |
+          mkdir -p "$RUNNER_TEMP/packages"
+          cp release/menkar_*_amd64.deb release/menkar-*.x86_64.rpm "$RUNNER_TEMP/packages/"
+          (cd "$RUNNER_TEMP/packages" && sha256sum menkar_*_amd64.deb menkar-*.x86_64.rpm > SHA256SUMS)
+          sha="$(git rev-parse HEAD)"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "artifact=packages-${sha:0:8}" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ steps.sums.outputs.artifact }}
+          path: ${{ runner.temp }}/packages/
+          retention-days: 30
+          if-no-files-found: error
+
   probe:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
