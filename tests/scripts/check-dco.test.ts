@@ -13,11 +13,11 @@ function repo() {
   git('config', 'user.email', 'ada@example.invalid')
   git('config', 'user.name', 'Ada Example')
   let n = 0
-  const commit = (message: string) => {
+  const commit = (message: string, author?: string) => {
     n += 1
     writeFileSync(join(root, `f${n}`), `${n}\n`)
     git('add', '.')
-    git('commit', '-q', '-m', message)
+    git('commit', '-q', '-m', message, ...(author ? ['--author', author] : []))
     return git('rev-parse', '--short', 'HEAD').trim()
   }
   commit('base')
@@ -55,6 +55,20 @@ describe('check-dco', () => {
     const { root, commit, base } = repo()
     const hash = commit('One\n\nSigned-off-by: Bo Example <bo@example.invalid>')
     expect(unsignedCommits(root, base)).toEqual([`${hash} One`])
+  })
+
+  test('only Dependabot, by its exact email, commits without a sign-off', () => {
+    const { root, commit, base } = repo()
+    commit('Bump', 'dependabot[bot] <49699333+dependabot[bot]@users.noreply.github.com>')
+    const named = commit('Bump, named alike', 'dependabot[bot] <bot@example.invalid>')
+    const other = commit(
+      'Bump, another bot',
+      'renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>',
+    )
+    expect(unsignedCommits(root, base)).toEqual([
+      `${other} Bump, another bot`,
+      `${named} Bump, named alike`,
+    ])
   })
 
   test('an unsigned merge commit is ignored', () => {

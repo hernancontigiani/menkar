@@ -51,7 +51,7 @@ messages. User-visible text is English in the code and translated through the i1
 Every commit carries a `Signed-off-by:` line with your name and email, which `git commit -s` adds;
 the email must be the commit author's. A pull request with an unsigned commit fails its checks;
 `git commit --amend -s` signs the last one, and `git rebase --signoff main` every commit of the
-branch.
+branch. The one exception is Dependabot's version updates, which cannot be signed off.
 
 The sign-off certifies the [Developer Certificate of Origin](https://developercertificate.org/),
 version 1.1:

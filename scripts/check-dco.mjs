@@ -1,10 +1,14 @@
 // The Developer Certificate of Origin: every commit a change brings carries its author's sign-off
 // (`git commit -s`). Merge commits are left out: the sign-off belongs to the work, not the join.
+// Dependabot's commits are left out too, since it cannot sign off: by its exact author email
+// alone, so no other bot and no look-alike name passes.
 //
 // Usage: node scripts/check-dco.mjs <base>   (checks every commit in <base>..HEAD)
 import { execFileSync } from 'node:child_process'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+
+const DEPENDABOT = '49699333+dependabot[bot]@users.noreply.github.com'
 
 const SIGN_OFF = /^Signed-off-by: .+ <([^<>\s]+)>\s*$/gm
 
@@ -36,7 +40,8 @@ export function unsignedCommits(root, base) {
     .filter(Boolean)
     .flatMap((record) => {
       const [short = '', email = '', subject = '', message = ''] = record.split('\x00')
-      return signedBy(message, email) ? [] : [`${short} ${subject}`]
+      if (email === DEPENDABOT || signedBy(message, email)) return []
+      return [`${short} ${subject}`]
     })
 }
 
