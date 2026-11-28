@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync, readlinkSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, type Page, test } from '@playwright/test'
-import { type LaunchedApp, launchApp, savedCursorTab, terminalText } from './app'
+import { clickToClose, type LaunchedApp, launchApp, savedCursorTab, terminalText } from './app'
 import { CLIENT, clientWork, prepare } from './fixtures'
 
 function isAlive(pid: number): boolean {
@@ -522,7 +522,7 @@ test('TRM-52 a new session not yet joined, running at window close, is listed as
     })
     await expect(page.locator('.dialog .heading')).toHaveText('Stop 1 running session(s)?')
     await expect(page.locator('.dialog .body')).toContainText('Claude Code')
-    await page.locator('.dialog button', { hasText: 'Stop and close' }).click()
+    await clickToClose(page, page.locator('.dialog button', { hasText: 'Stop and close' }))
   } finally {
     await launched.close()
   }
@@ -547,7 +547,7 @@ test('a shell split running a program at window close is listed as a shell, not 
     await expect(page.locator('.dialog .heading')).toHaveText('Stop 1 running session(s)?')
     await expect(page.locator('.dialog .body')).toHaveText(/^shell(?!,)/)
     await expect(page.locator('.dialog .body')).not.toContainText('Claude Code')
-    await page.locator('.dialog button', { hasText: 'Stop and close' }).click()
+    await clickToClose(page, page.locator('.dialog button', { hasText: 'Stop and close' }))
   } finally {
     await launched.close()
   }

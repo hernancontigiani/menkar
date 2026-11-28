@@ -10,7 +10,7 @@ import {
 import { join } from 'node:path'
 import { expect, type Page, test } from '@playwright/test'
 import type { MenkarApi } from '../src/shared/ipc'
-import { launchApp, savedState } from './app'
+import { clickToClose, launchApp, savedState } from './app'
 import { CLIENT, CLIENT_NAMES, clientWork } from './fixtures'
 
 type PageGlobals = { menkar: MenkarApi }
@@ -817,7 +817,7 @@ test('PRJ-47 closing window 2 then window 1 saves one window, A with its tabs; t
     await expect.poll(() => launched.app.windows().length).toBe(1)
     await launched.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.close())
     await expect(page.locator('.dialog .heading')).toHaveText(/Stop 2 running/)
-    await page.locator('.dialog button', { hasText: 'Stop and close' }).click()
+    await clickToClose(page, page.locator('.dialog button', { hasText: 'Stop and close' }))
     await expect
       .poll(
         () =>
@@ -969,7 +969,7 @@ test('PRJ-59 (decision 1.23) the order the user made survives a restart', async 
       app.removeAllListeners('window-all-closed')
       BrowserWindow.getAllWindows()[0]?.close()
     })
-    await page.locator('.dialog button', { hasText: 'Stop and close' }).click()
+    await clickToClose(page, page.locator('.dialog button', { hasText: 'Stop and close' }))
     await expect.poll(() => launched.app.windows().length).toBe(0)
     await launched.app.close()
     launched = await launchApp({

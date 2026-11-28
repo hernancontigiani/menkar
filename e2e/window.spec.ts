@@ -2,7 +2,7 @@ import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, type Page, test } from '@playwright/test'
 import type { MenkarApi, ProjectsSnapshot } from '../src/shared/ipc'
-import { launchApp } from './app'
+import { clickToClose, launchApp } from './app'
 import { prepare, SESSION } from './fixtures'
 
 type PageGlobals = { menkar: MenkarApi }
@@ -134,7 +134,7 @@ test('TRM-49, PRJ-45 closing a window with a running session asks; Stop and clos
     })
     await expect(page.locator('.dialog .heading')).toHaveText('Stop 1 running session(s)?')
     await expect(page.locator('.dialog .body')).toContainText('fix the login bug')
-    await page.locator('.dialog button', { hasText: 'Stop and close' }).click()
+    await clickToClose(page, page.locator('.dialog button', { hasText: 'Stop and close' }))
     await expect
       .poll(() => {
         try {

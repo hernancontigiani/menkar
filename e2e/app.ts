@@ -13,7 +13,13 @@ import {
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
-import { _electron, type ElectronApplication, type Page, test } from '@playwright/test'
+import {
+  _electron,
+  type ElectronApplication,
+  type Locator,
+  type Page,
+  test,
+} from '@playwright/test'
 import type { MenkarApi } from '../src/shared/ipc'
 import { ensureDisplay } from './display'
 import { catppuccin } from './fixtures'
@@ -198,6 +204,12 @@ async function responsive(app: ElectronApplication, stderr: () => string): Promi
     ...windows,
     `main's threads: ${threads(app.process().pid)}`,
     await mainStack(app.process().pid),
+    ...(await Promise.all(
+      chromiumChildren(app.process().pid).map(
+        async ({ pid, type }) =>
+          `${type} ${pid}'s threads: ${threads(pid)}; ${await mainStack(pid, type)}`,
+      ),
+    )),
     `main's last stderr lines:\n${stderr()}`,
   ].join('; ')
 }
@@ -249,7 +261,7 @@ function threads(pid: number | undefined): string {
 
 // The main thread's syscall, kernel stack and native backtrace. They need root under Yama's
 // ptrace scope: a hosted runner has a passwordless sudo, a developer's machine says so and goes on.
-async function mainStack(pid: number | undefined): Promise<string> {
+async function mainStack(pid: number | undefined, who = 'main'): Promise<string> {
   if (pid === undefined) return 'no pid'
   const run = (command: string, args: string[]) =>
     new Promise<string>((done) => {
@@ -278,7 +290,41 @@ async function mainStack(pid: number | undefined): Promise<string> {
     .split('\n')
     .filter((line) => /^#\d+/.test(line) || line.startsWith('('))
     .join('\n')
-  return `main thread in the kernel:\n${kernel}\nmain thread's backtrace:\n${frames}`
+  return `${who}'s main thread in the kernel:\n${kernel}\n${who}'s main thread's backtrace:\n${frames}`
+}
+
+// The app's Chromium processes (renderers, GPU, utility, zygotes), descendants of main, with the
+// type their command line gives: a renderer stuck alone looks, from main, like a window that
+// never answers.
+function chromiumChildren(root: number | undefined): { pid: number; type: string }[] {
+  if (root === undefined) return []
+  const parents = new Map<number, number>()
+  for (const entry of readdirSync('/proc').filter((e) => /^\d+$/.test(e))) {
+    try {
+      const ppid = Number(readFileSync(`/proc/${entry}/stat`, 'utf8').split(') ')[1]?.split(' ')[1])
+      parents.set(Number(entry), ppid)
+    } catch {
+      // gone meanwhile
+    }
+  }
+  const under = (pid: number): boolean => {
+    for (let p = parents.get(pid); p !== undefined && p > 1; p = parents.get(p))
+      if (p === root) return true
+    return false
+  }
+  const found: { pid: number; type: string }[] = []
+  for (const pid of parents.keys()) {
+    if (!under(pid)) continue
+    try {
+      const type = /--type=(\S+)/.exec(
+        readFileSync(`/proc/${pid}/cmdline`, 'utf8').replaceAll('\0', ' '),
+      )
+      if (type?.[1]) found.push({ pid, type: type[1] })
+    } catch {
+      // gone meanwhile
+    }
+  }
+  return found
 }
 
 // The main process as the kernel sees it: gone, or its state letter and the CPU it used over one
@@ -325,6 +371,14 @@ export async function endSessions(app: ElectronApplication): Promise<void> {
       })
       .catch(() => undefined)
   }
+}
+
+// A click whose effect is closing its window: the window can be gone before Playwright's click
+// returns, which it reports as a failure of the click. A click on a page that closed has landed.
+export async function clickToClose(page: Page, target: Locator): Promise<void> {
+  await target.click().catch((error: unknown) => {
+    if (!page.isClosed()) throw error
+  })
 }
 
 export async function terminalText(window: Page): Promise<string> {

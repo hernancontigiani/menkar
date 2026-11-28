@@ -378,6 +378,24 @@ const overflow = (page: Page, key: string) =>
     const n = document.querySelector(selector)
     return n === null ? null : n.scrollHeight - n.clientHeight
   }, `#board-panel [data-column="${key}"] .board-cards`)
+// The bottom of the in-progress list and of its second card, both from one live Board: a state
+// push replaces the columns, and two reads could measure a detached one at 0.
+const bottoms = async (page: Page): Promise<{ visible: number; second: number }> => {
+  for (;;) {
+    const read = await page.evaluate(() => {
+      const column = document.querySelector('#board-panel [data-column="in-progress"]')
+      const list = column?.querySelector('.board-cards')
+      const card = column?.querySelectorAll('.task-card')[1]
+      return list && card
+        ? {
+            visible: list.getBoundingClientRect().bottom,
+            second: card.getBoundingClientRect().bottom,
+          }
+        : null
+    })
+    if (read !== null) return read
+  }
+}
 // The right-hand area under the header.
 const area = (page: Page) =>
   page.evaluate(
@@ -817,10 +835,7 @@ test('the Board at its default height shows two full cards whole (two-line title
         await expect(card.locator('.segment')).toHaveCount(5)
         await expect(card.locator('.card-note')).toHaveText('reading the probe')
       }
-      const visible = await columnOf(page, 'in-progress')
-        .locator('.board-cards')
-        .evaluate((n) => n.getBoundingClientRect().bottom)
-      const second = await cards.nth(1).evaluate((n) => n.getBoundingClientRect().bottom)
+      const { visible, second } = await bottoms(page)
       expect(second).toBeLessThanOrEqual(visible + 0.5)
       await shot(page, `board-full-cards-${width || 'test'}.png`)
     }
@@ -1032,8 +1047,17 @@ test('"Awaiting you" shows 5 topics, the current one first, then "N more…"; a 
 })
 
 // One line each and nothing clipped: every line box of its text on one row and inside it.
-const oneLine = (page: Page, selector: string) =>
+// A redraw can replace the node between its lookup and this read, and a detached node has no
+// boxes, which reads as wrapped: the read is taken again, on the node the locator finds then.
+const oneLine = async (page: Page, selector: string) => {
+  for (;;) {
+    const read = await readOneLine(page, selector)
+    if (read !== null) return read
+  }
+}
+const readOneLine = (page: Page, selector: string) =>
   page.locator(selector).evaluate((node) => {
+    if (!node.isConnected) return null
     const box = node.getBoundingClientRect()
     const range = document.createRange()
     range.selectNodeContents(node)
