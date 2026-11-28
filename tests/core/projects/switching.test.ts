@@ -2,6 +2,7 @@
 // anywhere, and the one this window shows — the most recently used first.
 import { expect, test } from 'vitest'
 import type { Layout, Tab } from '../../../src/core/projects/layout'
+import { switcherOpening } from '../../../src/core/projects/switcher-opening'
 import { activeProjects, touched } from '../../../src/core/projects/switching'
 import { project, projects } from '../../factories/projects'
 
@@ -50,3 +51,16 @@ test('the shown project comes first even when another was used later', () => {
     'c',
   ])
 })
+
+test.each([
+  { count: 3, held: true, opening: { kind: 'list' } },
+  { count: 3, held: false, opening: { kind: 'jump', to: 1 } },
+  { count: 1, held: false, opening: { kind: 'jump', to: 0 } },
+  { count: 0, held: false, opening: { kind: 'list' } },
+  { count: 0, held: true, opening: { kind: 'list' } },
+])(
+  'Ctrl let go before the list arrived jumps to the entry the list opens on ($count entries, held: $held)',
+  ({ count, held, opening }) => {
+    expect(switcherOpening(count, held)).toEqual(opening)
+  },
+)

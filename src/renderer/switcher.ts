@@ -1,5 +1,6 @@
 import { descriptorOf } from '../core/agents/descriptors'
 import type { Key } from '../core/i18n'
+import { switcherOpening } from '../core/projects/switcher-opening'
 import { filterSearch, groupByFolder } from '../core/sessions/history'
 import { matchShortcut, type ShortcutOf } from '../core/shortcuts'
 import { tilde } from '../core/tilde'
@@ -216,7 +217,7 @@ let asking = false
 export async function projectSwitcher(): Promise<void> {
   if (open || asking) return
   asking = true
-  // Ctrl may be let go before the list arrives; then it is an ordinary list.
+  // Ctrl may be let go before the list arrives: a quick press, which jumps.
   let held = true
   const early = (event: KeyboardEvent) => {
     if (event.key === 'Control') held = false
@@ -244,11 +245,16 @@ export async function projectSwitcher(): Promise<void> {
             choose: () => void act({ type: 'switchProject', project: p.id }),
           }
         })
+  const opening = switcherOpening(entries.length, held)
+  if (opening.kind === 'jump') {
+    entries[opening.to]?.choose()
+    return
+  }
   jumpDialog(t('projectSwitch.title'), t('projectSwitch.placeholder'), entries, {
     start: 1,
     empty: t('projectSwitch.none'),
     cycle: 'projectSwitcher',
-    releaseToChoose: held && entries.length > 0,
+    releaseToChoose: entries.length > 0,
   })
 }
 
