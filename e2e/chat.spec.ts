@@ -264,8 +264,13 @@ test('CHT-48 Open in Ghostty resumes the session in its folder, outside the app'
   const launched = await launchApp({ prepare: withStandins(log) })
   try {
     await act(launched.window, { type: 'openInGhostty', session: SESSION })
-    await expect.poll(() => existsSync(join(log, 'ghostty.txt'))).toBe(true)
-    const args = readFileSync(join(log, 'ghostty.txt'), 'utf8').trim().split('\n')
+    // The stand-in's shell makes the file before printf fills it: wait for its five lines.
+    const lines = () =>
+      existsSync(join(log, 'ghostty.txt'))
+        ? readFileSync(join(log, 'ghostty.txt'), 'utf8').trim().split('\n')
+        : []
+    await expect.poll(() => lines().length).toBe(5)
+    const args = lines()
     expect(args.slice(1)).toEqual(['-e', 'claude', '--resume', SESSION])
     expect(args[0]).toMatch(/^--working-directory=\//)
     await expect(launched.window.locator('.tab')).toHaveCount(0)

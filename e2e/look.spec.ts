@@ -1037,26 +1037,30 @@ test('LOOK-54 (2026-11-08) a tab reads: state dot, name, ring, ×', async () => 
       ).menkar.window.state(),
     )
     const pane = state.tabs[0]?.panes[0]
-    await app.evaluate(({ BrowserWindow }, p) => {
-      const wc = BrowserWindow.getAllWindows()[0]?.webContents
-      wc?.send('agentState:changed', {
-        panes: [{ paneId: p?.id, sessionId: p?.sessionId, state: 'working' }],
-        blocked: {},
-      })
-      wc?.send('context:reading', {
-        sessionId: p?.sessionId,
-        reading: { percentage: 42, window: 200000, source: 'statusline' },
-      })
-    }, pane)
     const first = page.locator('.tab').first()
-    await expect(first.locator('.ring')).toHaveCount(1)
-    expect(
-      await first.evaluate((n) =>
-        [...n.children]
-          .filter((c) => !c.classList.contains('group-line'))
-          .map((c) => c.className.split(' ')[0]),
-      ),
-    ).toEqual(['dot', 'title', 'ring', 'close'])
+    // The pane's own state, idle, can arrive after the one sent here and take the dot away: sent
+    // again until the tab shows it.
+    await expect(async () => {
+      await app.evaluate(({ BrowserWindow }, p) => {
+        const wc = BrowserWindow.getAllWindows()[0]?.webContents
+        wc?.send('agentState:changed', {
+          panes: [{ paneId: p?.id, sessionId: p?.sessionId, state: 'working' }],
+          blocked: {},
+        })
+        wc?.send('context:reading', {
+          sessionId: p?.sessionId,
+          reading: { percentage: 42, window: 200000, source: 'statusline' },
+        })
+      }, pane)
+      await expect(first.locator('.ring')).toHaveCount(1)
+      expect(
+        await first.evaluate((n) =>
+          [...n.children]
+            .filter((c) => !c.classList.contains('group-line'))
+            .map((c) => c.className.split(' ')[0]),
+        ),
+      ).toEqual(['dot', 'title', 'ring', 'close'])
+    }).toPass()
   } finally {
     await launched.close()
   }

@@ -74,9 +74,17 @@ const CASES = [
 for (const { agent, shot, line } of CASES) {
   test(`a saved tab of a session recorded as ${agent}, with no files, is kept with one line and not started; saved untouched (screenshots)`, async () => {
     for (const scheme of ['dark', 'light'] as const) {
-      const launched = await launchApp({ prepare: savedTabOf(agent, scheme) })
+      // As the test wrote it, before the app starts: the app's first save can come before
+      // launchApp returns.
+      let seeded = ''
+      const launched = await launchApp({
+        prepare: (dirs) => {
+          const env = savedTabOf(agent, scheme)(dirs)
+          seeded = readFileSync(projectsFile(dirs.root), 'utf8')
+          return env
+        },
+      })
       const { window, root } = launched
-      const seeded = readFileSync(projectsFile(root), 'utf8')
       try {
         await expect.poll(() => terminalText(window)).toContain(line)
         await expect.poll(() => terminalText(window)).toMatch(/\$\s*$/m)

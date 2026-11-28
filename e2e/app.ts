@@ -171,15 +171,36 @@ async function bounded<T>(promise: Promise<T>, ms: number, what: string): Promis
 // process, and each window's renderer.
 async function responsive(app: ElectronApplication): Promise<string> {
   const answers = (promise: Promise<unknown>) =>
-    bounded(promise, 5_000, '').then(
+    bounded(promise, 5_000, 'no answer').then(
       () => 'answers',
-      () => 'does not answer',
+      (error: unknown) => `does not answer (${error instanceof Error ? error.message : error})`,
     )
   const main = await answers(app.evaluate(() => 1))
   const windows = await Promise.all(
     app.windows().map(async (page) => `${page.url()} ${await answers(page.evaluate(() => 1))}`),
   )
-  return [`main ${main}`, ...windows].join('; ')
+  return [`main ${main}`, await processState(app), ...windows].join('; ')
+}
+
+// The main process as the kernel sees it: gone, or its state letter and the CPU it used over one
+// second, so a process stuck waiting tells apart from one busy in a loop.
+async function processState(app: ElectronApplication): Promise<string> {
+  const child = app.process()
+  if (child.exitCode !== null || child.signalCode !== null)
+    return `main exited (${child.exitCode ?? child.signalCode})`
+  const stat = () => {
+    try {
+      const fields = readFileSync(`/proc/${child.pid}/stat`, 'utf8').split(') ')[1]?.split(' ')
+      return { state: fields?.[0] ?? '?', ticks: Number(fields?.[11]) + Number(fields?.[12]) }
+    } catch {
+      return null
+    }
+  }
+  const first = stat()
+  await new Promise((done) => setTimeout(done, 1000))
+  const second = stat()
+  if (!first || !second) return `main ${child.pid} not in /proc`
+  return `main ${child.pid} state ${second.state}, ${second.ticks - first.ticks} CPU ticks in 1 s`
 }
 
 // A running agent makes closing the window ask: a test's end closes its tabs first, then stops
