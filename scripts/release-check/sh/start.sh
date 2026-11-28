@@ -102,7 +102,8 @@ if vm_only start.wayland-window; then
   as_root chmod 700 "$runtime"
   cat >"$RC_WORK/wayland-inner.sh" <<'WAYLAND'
 set -u
-weston --backend=headless --socket=rc-wayland >"$RC_WORK/logs/start-weston.log" 2>&1 &
+# The default renderer of the headless backend draws nothing, so no window would ever be shown.
+weston --backend=headless --renderer=pixman --socket=rc-wayland >"$RC_WORK/logs/start-weston.log" 2>&1 &
 weston=$!
 end=$((SECONDS + 10))
 until [ -S "$XDG_RUNTIME_DIR/rc-wayland" ] || [ "$SECONDS" -ge "$end" ]; do sleep 0.2; done

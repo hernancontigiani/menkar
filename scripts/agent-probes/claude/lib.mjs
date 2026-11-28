@@ -21,8 +21,8 @@ export function claudeBinary() {
 }
 
 // What a run leaves that may be published with a release's evidence, relative to its folder: the
-// screen judged on a card. Never the home, a config or the pty's raw bytes.
-export const RESULT_FILES = ['card.txt']
+// screen judged on a card and the terminal title beside it. Never the home, a config or pty.raw.
+export const RESULT_FILES = ['card.txt', 'title.txt']
 
 // A fresh folder under the system's temporary directory (or MENKAR_PROBE_ROOT, where
 // `release:probes` collects the runs), with a home and a work folder in it. The work folder is

@@ -629,3 +629,27 @@ write a row per flip, at most one per pane per watcher re-read; only a count on 
 **Trigger:** a week after the build with the pane state events (1.207) is installed, with the human's go. Then `set` runs
 one read-only count (rows per hour, p50, p95 and max, no ids printed) against that worst case, and
 a hold before a change is journaled is decided if it is above.
+
+### The release check: what it leaves to later
+
+2026-11-28 (decision 1.221, plan 48): the release check and the release-reviewer stop at these.
+
+- **Claude Code's real model at a release**: a smoke of a few turns (the model naming itself from
+  the team block, a skill loaded by name on a peer turn, the classifier's real `claude -p`), with a
+  long-lived token from `claude setup-token` the human creates (a copy of `.credentials.json` can
+  log the human out if refresh tokens rotate). **Trigger:** a release that changes the team block
+  or the skills' text.
+- **Notifications on a real server**: the tray logic is tested; GNOME's notification server and the
+  sound device are not Menkar's code. **Trigger:** a report of a missing notification. Then a
+  `dbus-monitor` check for `org.freedesktop.Notifications.Notify` in stage sandboxed.
+- **A pixel diff of the release shots against the site's captures**: the release binary and the
+  tree differ in clock, fonts and data, so a diff would be red from noise; the reviewer compares
+  side by side. **Trigger:** a regression a side-by-side read missed.
+- **Agent probes on GitHub's runners**: they would need each agent pinned on the runner, a second
+  place to keep versions in step, and Cursor's login, which never goes into a secret. **Trigger:**
+  a release whose probes the reviewer could not run on the human's machine.
+- **`prompt-hook.mjs` on the release's own `statusline.js`**: it runs `src/core/context/statusline.ts`
+  of the exported tag through Vite, not the program inside the `.deb`'s `app.asar`. **Trigger:** a
+  build step that changes `statusline.js` beyond bundling it.
+- **The human's own GNOME session**: the start is checked under Xvfb and under a headless Wayland
+  compositor, not under GNOME Shell. **Trigger:** a start that works on both and fails on GNOME.

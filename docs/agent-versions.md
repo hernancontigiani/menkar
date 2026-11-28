@@ -163,10 +163,41 @@ PID; `/tmp/.cursor/<slug>/` and `/tmp/cursor-askpass-*.sock` the run made remove
 | The version word: `opencode --version` prints `opencode v2.3.0` (in colour under `FORCE_COLOR`); read with `NO_COLOR` as `2.3.0` | measured 2.3.0 (task 198, re-check) | `docs/agent-versions.md` |
 | The TUI's own update check opens an "Update available" modal when a newer OpenCode exists (2.4.0 here) | measured 2.3.0; a topic for the human | — |
 
-How to repeat: extract the build's `.deb`; run the real-check specs (`rc/*.spec.ts`: `launchApp`
-with `MENKAR_E2E_EXECUTABLE`, the real `opencode` linked into the run's `bin/`, and a stand-in
-OpenAI-compatible model declared in the throwaway `opencode.json`) under `xvfb-run`; never the
-human's home, service or credentials.
+How to repeat: extract the build's `.deb`; run the probes of `scripts/agent-probes/opencode/`
+(`launchApp` with `MENKAR_E2E_EXECUTABLE`, the real `opencode` linked into the run's `bin/`, and a
+stand-in OpenAI-compatible model declared in the throwaway `opencode.json`) under `xvfb-run`, as
+its `README.md` says; never the human's home, service or credentials.
+
+## On a Menkar release
+
+The release-reviewer runs **`npm run release:probes <tag>`** (`scripts/agent-probes/release.mjs`)
+on the human's machine, where the agents are installed and logged in (decision 1.221, D4 and D5).
+It exports the tag (`git archive`, then `npm ci`), so every probe tests the tag's code, never the
+shared tree's; it downloads the draft's `.deb` and `SHA256SUMS`, checks them and extracts the
+`.deb` (`dpkg-deb -x`); it never installs. Each probe runs against `/opt/Menkar/menkar` of that
+extraction, in throwaway homes under `/tmp/menkar-release-probes-<random>/`, removed at the end,
+and each agent's `--version` is recorded beside its result: a silently upgraded agent changes
+what is checked.
+
+| Agent | On every release | Only on a new version of the agent, or by request |
+|---|---|---|
+| Claude Code | `permission.mjs`, `prompt-hook.mjs`: Menkar's side (the state rules, the hook command, `statusline.ts`) on stand-ins | the other four probes |
+| OpenCode | `alone`, `worker`, `usage` on the stand-in model (no real model: 1.210) | — |
+| Codex | `worker`, `orchestrator` on the stand-in, once ported (task 167's scenarios) | the rest; **a real OpenAI model once before 1.0, if ready before 2026-12-14** (`--real-model codex`) |
+| Cursor | never | `worker`, on a new Cursor version or when the release changed one of `scripts/agent-probes/cursor/kit-paths.json`'s paths since the previous tag (`--cursor`) |
+
+- **A run that spends the human's own plan** (`--cursor`, `--real-model codex`) exits 2 before
+  starting any agent unless given `--approved-by-human`, which the reviewer passes only after `set`
+  relays the human's approval of that very run. The Codex run copies `~/.codex/auth.json` into a
+  `mkdtemp` folder (mode 700, removed in a `finally`), refuses while an earlier copy exists or when
+  the access token expires within the hour, and says plainly when Codex refreshed it during the run
+  (the human's own Codex is then logged out and needs `codex login`).
+- **Only the files each probe declares** (`RESULT_FILES` in its `lib`) reach the release folder,
+  `$MENKAR_FILES/release-<tag>-<sha8>/probes/`, with each probe's output and `probes.json` (`{tag,
+  deb: {file, sha256, version}, probes: [{agent, version, id, status}]}`), through the release
+  check's evidence writer: never a login's file name, never a token-shaped text.
+- **Claude Code's real model** at a release is deferred (`docs/NOT_BUILT_YET.md`): the team's daily
+  use of the real Claude Code is the evidence.
 
 ## On a new version of an agent
 

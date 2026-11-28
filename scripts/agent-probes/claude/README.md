@@ -37,10 +37,18 @@ To see a check fail before trusting it, point `PROBE_DETECT` at a module whose `
 
 ## What it leaves behind
 
-One folder per run, `/tmp/menkar-probe-claude-<probe>-<random>/`. Each holds:
+One folder per run, `menkar-probe-claude-<probe>-<random>/`, under `MENKAR_PROBE_ROOT` when it is
+set and under the system's temporary folder otherwise. Each holds:
 
 - the throwaway `home/` and `work/`;
 - `pty.raw`, the exact bytes the terminal received;
-- for `permission.mjs`, `card.txt`, the screen text judged on the card.
+- for `permission.mjs`, `card.txt`, the screen text judged on the card, and `title.txt`, the
+  terminal's title at that moment.
 
-Nothing is removed, so a failure can be read. Delete them by hand.
+Only the files in `lib.mjs`'s `RESULT_FILES` (`card.txt`, `title.txt`) may be published with a
+release's evidence, beside a probe's PASS and FAIL lines: they hold the run's folder, the stand-in's
+address and the probe's own words, and no account. `pty.raw` holds the whole session and stays out.
+
+A run by hand removes nothing, so a failure can be read; delete the folders by hand. The release
+check (`release:probes`) sets `MENKAR_PROBE_ROOT` to a folder of its own,
+`/tmp/menkar-release-probes-<random>/`, and removes it at its end.

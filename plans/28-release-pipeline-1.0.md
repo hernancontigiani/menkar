@@ -540,8 +540,8 @@ says so and waits.
     review and is refused while red; a PR from a second account is refused until you approve.
     Close and delete both.
 15. Approve `CHANGELOG.md`'s 1.0.0 section; when `set` has merged the 1.0 commit: push the tag
-    `v1.0.0` (or ask `set` to), run `docs/release-checklist.md` on the draft's files, and press
-    **Publish release**.
+    `v1.0.0` (or ask `set` to), read the release-reviewer's report (`set`'s summary of it; plan 48,
+    `docs/release-checklist.md`), and press **Publish release**.
 
 ## 7. Order
 
@@ -729,11 +729,11 @@ comment (Dependabot's `github-actions` updates keep them current).
 - [x] `docs/NOT_BUILT_YET.md`: ARM (trigger: a user asks).
 - [ ] The 1.0 commit, prepared for `set` (**CHANGELOG 1.0.0 approved by the human, 2026-11-28**: the short version, eight items, in `$MENKAR_FILES/set-changelog-1.0.0-approved.md`; the date filled when the release is cut): `package.json` and `package-lock.json` to `1.0.0`;
   `CHANGELOG.md` with its 1.0.0 section as `set` drafted it and the human approved it;
-  `README.md` and `docs/release-checklist.md` name 1.0.0. `set` merges it by PR (the first under
+  `README.md` names 1.0.0. `set` merges it by PR (the first under
   the rulesets, §6 steps 11–14) and the human tags (§6 step 15).
-- Verification: `npm run ci`; `actionlint`; after the human publishes, the release checklist's
-  repository install passes on Ubuntu and Fedora containers and the site's Install page commands
-  match `docs/packaging.md`.
+- Verification: `npm run ci`; `actionlint`; after the human publishes, `publish.yml`'s
+  `repository` job (the doc's own install commands in Ubuntu and Fedora containers) passes, read
+  by the release-reviewer, and the site's Install page commands match `docs/packaging.md`.
 
 ## Execution log
 

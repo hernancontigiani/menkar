@@ -178,11 +178,116 @@ modules and for files another program opens itself).
 - **`npm run package:smoke`** runs the e2e suite against `release/linux-unpacked/menkar`, under
   `xvfb-run` with Playwright's `--no-sandbox`. It proves the packaged app starts, loads node-pty
   from the asar and keeps Chromium's data out of the config directory. It cannot prove the sandbox.
-- **The sandbox itself is the human's check**: install, start Menkar from the launcher, and see a
-  terminal. A session never installs the package.
+- **The sandbox itself is proved by the release check** (below), on a throwaway runner VM: the
+  installed `.deb` started from its launcher with no `--no-sandbox` and its renderer's seccomp on,
+  and a terminal run inside a sandboxed start. **A session installs the package only on a
+  throwaway host**: a GitHub-hosted runner without Menkar, or a container it starts and removes;
+  never on the human's machine.
 - `apparmor_parser --skip-kernel-load --debug` accepts the packaged profile (AppArmor 4.0.1, checked
   2026-11-08).
 - Neither runs in `npm run ci`: the package takes about a minute to build.
+
+### The release check
+
+**`npm run release:check`** (`scripts/release-check.mjs`, its stages in `scripts/release-check/`)
+takes a folder of packages (the `.deb`, the `.rpm`, `SHA256SUMS`), never a tag to download, so it
+needs no token. `release.yml` runs it on every tag through `release-check.yml`; `release-check.yml`
+run by hand is a **rehearsal** on a ref (`docs/toolchain.md`, "Release check").
+
+```
+release:check --packages <dir> (--tag vX.Y.Z | --rehearsal <sha> | --local) [--out <dir>] [--only <stage,…>]
+release:check --repository --tag vX.Y.Z [--out <dir>]
+release:check --bind <evidence-dir> --probes <probes-dir> --sums <SHA256SUMS>
+```
+
+- **Every check it makes is one table in code** (`EXPECTED_CHECKS`, `scripts/release-check/checks.mjs`).
+  A check a run did not report reads `fail` ("did not run"), so a stage that dies early cannot
+  pass. In a release any `skipped` check fails the run; in a rehearsal or a local run a skip is
+  allowed and the summary says "not a release result".
+- **Why a runner VM and not a container**: AppArmor profiles do not load in a container, and
+  Docker's default seccomp refuses `unshare --user`, so there the post-install sets
+  `chrome-sandbox` to `4755`. A container proves the setuid helper, not Ubuntu 24.04's path (the
+  profile plus a user namespace). The containers are kept for what does not depend on the kernel:
+  stock Ubuntu's libraries, Fedora, the repository.
+- **The throwaway-host guard** (`scripts/release-check/host.mjs`): a host stage runs only where
+  `GITHUB_ACTIONS=true` and `RUNNER_ENVIRONMENT=github-hosted`, and refuses when `dpkg -s menkar`
+  finds Menkar installed. In local mode (`--local`) the host stages run in a dev container
+  (`ubuntu:24.04`, `--security-opt seccomp=unconfined`, a user `tester`) through `docker exec`,
+  each stage the same shell script (`scripts/release-check/sh/<stage>.sh`) the runner runs; the
+  VM-only checks (`deb.sysctl`, `deb.apparmor-file`, `deb.apparmor-loaded`,
+  `start.wayland-window`, `remove.apparmor-unloaded`) read `skipped`, "dev container".
+- **The stages**, in the order a run takes them:
+  - **verify**: `sha256sum --check --strict SHA256SUMS`; the `.deb`'s Version (`dpkg-deb -f`)
+    equals the `.rpm`'s Version-Release (read from its header) and, with `--tag`, the tag's version
+    plus a build revision. Each file's name, SHA-256 and full Version go into `summary.json`.
+  - **depends**: the `.deb` in a stock `ubuntu:24.04` container; `ldd` on every ELF file under
+    `/opt/Menkar` (chosen by the ELF magic, so node-pty's macOS and Windows prebuilds are left out)
+    prints no `not found`, and `menkar --version` as a normal user prints the Version. A missing
+    `Depends` never fails an install; it fails the first start.
+  - **rpm**: in `fedora:latest`, unconfined as a Fedora host is: `dnf install`, `rpm -q` equal to
+    the Version-Release, `/usr/bin/menkar` inside `/opt/Menkar`, `chrome-sandbox` `0755`, the window
+    shown under `xvfb-run` with no `--no-sandbox`, and `dnf remove` taking `/opt/Menkar` and the
+    link.
+  - **deb**, on the runner VM: `kernel.apparmor_restrict_unprivileged_userns` set to 1 and read
+    back (stock Ubuntu 24.04's value, whatever the image's); `apt-get install`; the launcher (its
+    `Exec` the binary), the icon, `/usr/bin/menkar` resolving inside `/opt/Menkar`,
+    `/etc/apparmor.d/menkar`, `aa-status` listing `menkar`, `chrome-sandbox` `0755`, and
+    `menkar --version` equal to the Version.
+  - **start**: a normal user with a fresh `HOME`, under `xvfb-run` and `dbus-run-session`,
+    `gtk-launch menkar` (the launcher's own `Exec`); `first_window_shown=` in the app's log within
+    60 s and a visible window (`xdotool`); every Menkar process's `/proc/<pid>/cmdline` without
+    `--no-sandbox` and the renderer's `/proc/<pid>/status` with `Seccomp: 2`; a screenshot
+    (`shots/first-start.png`); SIGTERM to the main process and its exit within 10 s, else SIGKILL,
+    a screenshot of what held it (`shots/after-sigterm.png`) and a failed `start.exit`. On the VM
+    the same launcher again under a headless Wayland compositor (`weston --backend=headless`, no
+    X display): shown, no `--no-sandbox`. The main is the binary whose parent is not; the others
+    are its descendants by `PPid`, because a sandboxed child's `exe` link is unreadable from
+    outside its namespace, and Chromium's children rewrite their command line as one
+    space-separated string.
+  - **sandboxed**, on the VM: `e2e/release/sandboxed.run.ts` (`playwright.release.config.ts`,
+    outside `ui-check`) launches `/opt/Menkar/menkar` with Playwright's `chromiumSandbox`, whose
+    absence adds `--no-sandbox` to every e2e launch: the app starts with no `--no-sandbox`, each
+    renderer with seccomp, a terminal runs a command and shows its output, a second window opens.
+  - **smoke**: the whole e2e suite on `/opt/Menkar/menkar`, unsandboxed as Playwright runs it,
+    with 4 workers.
+  - **shots**: the site's captures walker (`npm run captures`' own) on the installed binary, for
+    8 screens in en and es, dark as the site's (`scripts/release-check/shots.mjs`), into the evidence;
+    `index.md` says what each must show. The seed is laid at the run's own instant, not the site's
+    fixed one: a packaged binary does not honour `-r` (measured 2026-11-28 on 0.1.0-514, extracted:
+    main's clock unshifted), so the fixed clock cannot reach it.
+  - **remove**: `apt-get remove`; the launcher, `/opt/Menkar`, `/usr/bin/menkar` and the profile
+    gone, `aa-status` no longer listing `menkar` (the after-remove's unload ends in `|| true`, so
+    the kernel's list is what tells), the start's `~/.config/menkar` and `~/.local/share/menkar`
+    kept.
+  - In **local** mode smoke and shots run on a `dpkg-deb -x` extraction on the developer's
+    machine, and sandboxed is skipped ("needs the runner").
+- **After Publish**, `release:check --repository --tag <tag>` (`scripts/release-check/repo.mjs`)
+  runs the two fenced blocks of "Installing from the repository" below, as they are, in fresh
+  `ubuntu:24.04` and `fedora:latest` containers. It adds only what a stock image lacks (`sudo`,
+  `curl`, `gpg`) and a yes to every prompt (`APT::Get::Assume-Yes`, `assumeyes=1`); it checks that
+  `gpg --show-keys` prints the fingerprint named here, that the doc's commands print no `W:` or
+  `E:` line, that this version installs with apt and dnf, and that rpm imported the key with that
+  fingerprint. Cloudsmith re-indexes after an upload, so the install is tried every minute for up
+  to 15 minutes (`MENKAR_REPO_RETRY_MS` shortens it for a trial run). A doc that loses a block, or
+  drifts from what works, fails here.
+- **The evidence** (`release-check/<name>/`, uploaded as an artifact, which any GitHub user can
+  download for a public repository): `summary.json` and `summary.md` (mode, packages and their
+  hashes, each container image's digest, the runner's image, every check), `logs/`, `shots/`,
+  `index.md`. Everything reaches it through one writer (`scripts/release-check/evidence.mjs`):
+  only those paths, never a file named `auth.json`, `.credentials.json` or `credentials*`, never a
+  text holding a token-shaped string. `--bind` compares the summary's and the probes' hashes with
+  the draft's `SHA256SUMS`; a mismatch, or a rehearsal's summary, is "the evidence is not about
+  this draft".
+- **The runner, measured** (block 0's run, 2026-11-28, image `ubuntu24` 20261122.23.1, kernel
+  7.0.0-1020-azure): `kernel.apparmor_restrict_unprivileged_userns = 1`; `aa-status --enabled`
+  exits 0; `unshare --user true` exits 0; the recorded profile loads with `apparmor_parser -r` and
+  `aa-status` lists it even with its binary absent; `/dev/kvm` exists; `weston 13
+  --backend=headless` starts. So the profile path is tested on the VM itself and no human start is
+  needed before Publish.
+- **The dev container, measured** (2026-11-28, the 0.1.0-514 `.deb`): `depends` finds 8 ELF files
+  with no library missing; under `seccomp=unconfined` `unshare --user` works, so the post-install
+  leaves `chrome-sandbox` `0755` and the start is sandboxed through a user namespace without
+  AppArmor (renderer `Seccomp: 2`) — not the human's path, which is why the VM-only checks exist.
 
 ## The sandbox package
 
@@ -374,14 +479,16 @@ new version is installed the same way.
 
 ## Cutting a release
 
-A release is cut by a session and checked by the human; nothing is published anywhere.
+A release is cut by a session, checked by the machine and a release-reviewer, and published by
+the human.
 
 1. The version in `package.json` (and the two matching fields of `package-lock.json`), one change.
    The package's name follows it: `release/menkar_<version>_amd64.deb`.
 2. `npm run ci` and `npm run ui-check` green on the tree being released.
-3. `npm run package`, then `npm run package:check` and `npm run package:smoke` against that build.
-   `package:check` reads the `.deb` named after `package.json`'s version.
-4. The `.deb`'s size and entry count go in the release's log, to compare with the next one.
-5. `README.md` "Install" names the version; `docs/release-checklist.md` names it too.
-6. The human goes through `docs/release-checklist.md` on their own desktop. Until every step passes
-   the build is a release candidate; a session never installs the package.
+3. The pushed `v*` tag runs `release.yml`: the packages built, `package:check`, `package:smoke`,
+   then the release check on a throwaway runner VM ("Checks"). Only a green check makes the draft.
+4. The release-reviewer compares the packages' size and entry count, and the app's `warn` lines,
+   with the previous release's `baseline.json` (`.claude/skills/release-reviewer/SKILL.md`).
+5. `README.md` "Install" names the version.
+6. The reviewer reports Pass or Findings on the draft; the human reads `set`'s summary and
+   publishes (`docs/release-checklist.md`). Until then the draft is a release candidate.
