@@ -554,7 +554,23 @@ test('Awaiting you shows a row per PR waiting on the human, after the topics; "f
     await filesShots(page, (scheme) => `menkar-t170-awaiting-pr-${scheme}.png`)
     await page.locator('.tab', { hasText: 'orchestrator' }).click()
     await expect(page.locator('.tab.selected')).toHaveText(/orchestrator/)
-    await pr(1).click()
+    // The window redraws between the press and the release: the row is kept, so the click lands.
+    const box = await pr(1).boundingBox()
+    if (!box) throw new Error('the PR row has no box')
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+    await page.mouse.down()
+    await page.evaluate(() =>
+      (
+        globalThis as unknown as {
+          menkar: { window: { act(a: { type: string; collapsed: boolean }): Promise<unknown> } }
+        }
+      ).menkar.window.act({ type: 'setConsultantsCollapsed', collapsed: true }),
+    )
+    await expect(page.locator('[data-heading="consultants"]')).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    )
+    await page.mouse.up()
     await expect(page.locator('.tab.selected')).toHaveText(/packager/)
     await expect(
       columnOf(page, 'waiting').locator('.task-card[data-task="5"] .card-note'),

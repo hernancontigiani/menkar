@@ -51,3 +51,17 @@ export function icon(name: keyof typeof PATHS | string, extraClass = ''): SVGSVG
   wrapper.innerHTML = `<svg class="icon ${extraClass}" viewBox="0 0 16 16" aria-hidden="true">${PATHS[name] ?? ''}</svg>`
   return wrapper.firstElementChild as SVGSVGElement
 }
+
+// A redraw that replaces a node between a click's press and its release loses the click: the
+// release lands on the new node, so neither gets it. Children equal to the ones shown are kept;
+// their listeners are the earlier draw's, so whatever a listener reads must be in its node's
+// attributes or text, or a change to it would not count as a change.
+export function replaceChanged(parent: Element, children: readonly Node[]): void {
+  const now = parent.childNodes
+  if (
+    now.length === children.length &&
+    children.every((child, i) => child.isEqualNode(now[i] ?? null))
+  )
+    return
+  parent.replaceChildren(...children)
+}
