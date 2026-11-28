@@ -727,7 +727,7 @@ comment (Dependabot's `github-actions` updates keep them current).
   decisions of §3 with their dates; 1.5's "no hosted CI" and 1.85 marked superseded (their text
   to the history); topic 72 closed.
 - [ ] `docs/NOT_BUILT_YET.md`: ARM (trigger: a user asks).
-- [ ] The 1.0 commit, prepared for `set`: `package.json` and `package-lock.json` to `1.0.0`;
+- [ ] The 1.0 commit, prepared for `set` (**CHANGELOG 1.0.0 approved by the human, 2026-11-28**: the short version, eight items, in `$MENKAR_FILES/set-changelog-1.0.0-approved.md`; the date filled when the release is cut): `package.json` and `package-lock.json` to `1.0.0`;
   `CHANGELOG.md` with its 1.0.0 section as `set` drafted it and the human approved it;
   `README.md` and `docs/release-checklist.md` name 1.0.0. `set` merges it by PR (the first under
   the rulesets, §6 steps 11–14) and the human tags (§6 step 15).
