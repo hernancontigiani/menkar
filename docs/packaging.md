@@ -16,9 +16,13 @@ category is Development.
 - **Menkar's skills plugin** goes in `/opt/Menkar/resources/plugin/`, outside `app.asar`
   (`extraResources`), because `claude --plugin-dir` reads plain files and cannot read inside an
   asar. `package:check` fails when its manifest, guide or any of its skills is missing.
-- **The post-install** (electron-builder's own template) links `/usr/bin/menkar` through
-  `update-alternatives` and sets `chrome-sandbox` to `0755`. When the system's AppArmor understands
-  `abi/4.0` it also copies `resources/apparmor-profile` to `/etc/apparmor.d/menkar` and loads it.
+- **The post-install** (`build/linux/after-install.tpl`) links `/usr/bin/menkar` through
+  `update-alternatives` to the launcher script `/opt/Menkar/bin/menkar` ("The launcher", below)
+  and sets `chrome-sandbox` to `0755`. When the system's AppArmor understands `abi/4.0` it also
+  copies `resources/apparmor-profile` to `/etc/apparmor.d/menkar` and loads it. **The post-remove**
+  (`build/linux/after-remove.tpl`) removes the launcher's alternative and unloads and deletes the
+  profile, and does nothing on an upgrade. Both are electron-builder 26.18.0's templates with those
+  changes alone; each file says so at its top.
 - **The package's version is the app's with a revision of its build** (decided 2026-11-10):
   `0.1.0-<commits>.g<hash>`, and `.dirty.<UTC time>` when the tree has changes not committed.
   `scripts/package.mjs` computes it from git (`debianRevision`) and hands it to electron-builder as
@@ -96,6 +100,49 @@ as any start does, single-instance hand-off included. The decision is `shouldDet
 - **The test** (`e2e/detach.spec.ts`) runs the built app under a pseudo-terminal with those
   variables removed, and against the packaged one under `package:smoke`.
 
+## The launcher
+
+Decision 1.220 (the human, 2026-11-28, topic 115): `/usr/bin/menkar` reaches
+`/opt/Menkar/bin/menkar`, a shell script (`build/linux/launcher.sh`, shipped as it is through
+`extraFiles`, named after the executable so the sandbox's is `/opt/Menkar-sandbox/bin/menkar-sandbox`).
+It runs `--version` / `-v`, `usage …` and `open` with no file as plain Node,
+`ELECTRON_RUN_AS_NODE=1 /opt/Menkar/menkar <app.asar>/out/main/cli.js …`, and execs the binary
+with every argument as given for anything else. It reads the leading options as the app does
+(switches starting with `--`, and `-f`).
+
+- **Why before the binary:** Chromium sets up its sandbox and its platform as the binary starts,
+  before any of the app's code runs. Where user namespaces are refused (a container with Docker's
+  default seccomp, some CI, a sandboxed service) that start died with "Zygote process exited
+  prematurely", exit 133, for `menkar --version` and `menkar usage` alike, even after the app
+  itself learned to re-run those commands as plain Node (seen 2026-11-28 on 0.1.0-564). The
+  binary keeps that re-run for whoever calls it directly.
+- **The .desktop's `Exec` stays the binary**, `/opt/Menkar/menkar %U`, which is what the AppArmor
+  profile names; the launcher execs that binary, so a start through `menkar` is confined the same
+  way and no script is left in the process tree. Nothing new is installed outside `/opt/Menkar`.
+- **Our own post-install and post-remove rather than renaming the binary.** electron-builder's
+  templates link `/usr/bin/<executable>` to `/opt/<product>/<executable>` and name that same path
+  in the AppArmor profile and the `.desktop`. Renaming the binary so the script could take
+  `/opt/Menkar/menkar` would move the profile, the `.desktop`, the icon's name and the window's
+  class with it, or need overrides for each; changing one line of each template changes nothing
+  else. The cost is two files to keep in step with electron-builder's: `package:check` reads their
+  lines in the built package, and an upgrade of electron-builder is the time to compare them with
+  its new templates (the files name the version they came from). The 2026-11-08 rejection of a
+  post-install of our own was of one that forced `chrome-sandbox` setuid; this one keeps the
+  template's behaviour.
+- **An upgrade removes nothing.** rpm runs the old version's `%postun` (with `1`) after the new
+  version's `%post`, so the template's unconditional removal would take away `/usr/bin/menkar`
+  and the profile the new version had just put in place. dpkg's old `postrm upgrade` runs before
+  the new `postinst`. Upgrading from a package built with electron-builder's own templates still
+  runs that package's old removal, which takes away the old alternative only.
+- **Checked** (2026-11-28, 0.1.0-567, stock `ubuntu:24.04`): an upgrade from 0.1.0-514 leaves one
+  alternative, `/usr/bin/menkar` → `/opt/Menkar/bin/menkar`. As a normal user with Docker's default
+  seccomp and no display, `menkar --version`, `-v`, `-f --version`, `usage now --json`, and a
+  1.36 MB `usage export` to a file, a slow pipe and a fast pipe all exit 0 with every byte, and
+  `open` with no file exits 2 with its usage line. `apt remove` takes away the link and
+  `/opt/Menkar`. With user namespaces allowed (`seccomp=unconfined`), xvfb and a session bus, the
+  app starts with no `--no-sandbox` both from the `.desktop` (`gtk-launch menkar`) and from
+  `menkar`. Not tried: an `.rpm` upgrade, and the profile loaded on a real AppArmor host.
+
 ## The programs agents run
 
 Four programs ship inside app.asar beside the app, each its own `electron.vite.config.ts` entry
@@ -116,15 +163,18 @@ modules and for files another program opens itself).
 - **`npm run package:check`** (`scripts/check-package.mjs`) installs nothing. It reads the `.deb`
   with `dpkg-deb` and fails when one of these is missing: the app, `chrome-sandbox`, node-pty's
   native module, the launcher (whose `Exec` passes no extra flag), the icon, the post-install's
-  link, its `0755` and its profile install and load, or the profile's `userns`. An update feed in
+  link to the launcher, its `0755` and its profile install and load, the profile's `userns`, the
+  launcher script and its plain-Node commands, or the post-remove's upgrade guard and launcher
+  alternative. An update feed in
   the package also fails it. Vitest runs the same check on the post-install, profile and launcher
   recorded from a real build (`tests/data/package/`), so an upstream template change shows as a red.
   It also fails a Version that is not the app's plus a build revision.
   **It reads app.asar's header** (the first megabyte of the archive, out of the package, parsed by
   hand: a pickle holding the header's size, then the JSON tree) and fails when one of the programs
-  Electron's binary runs is missing from it: `out/main/index.js`, and the three agents run as plain
-  Node, `statusline.js` and `mcp-server.js` (Claude Code), `codex-notify.js` (Codex's `notify`) and
-  `cursor-hook.js` (Cursor's hooks).
+  Electron's binary runs is missing from it: `out/main/index.js`, `cli.js` (the commands the
+  launcher runs as plain Node), and the three agents run as plain Node, `statusline.js` and
+  `mcp-server.js` (Claude Code), `codex-notify.js` (Codex's `notify`) and `cursor-hook.js`
+  (Cursor's hooks).
 - **`npm run package:smoke`** runs the e2e suite against `release/linux-unpacked/menkar`, under
   `xvfb-run` with Playwright's `--no-sandbox`. It proves the packaged app starts, loads node-pty
   from the asar and keeps Chromium's data out of the config directory. It cannot prove the sandbox.
@@ -205,8 +255,9 @@ never released and stays a `.deb` alone: `package.mjs` refuses `rpm` with its fl
 - **It owns `/opt/Menkar`** (`fpm: ['--directories', '/opt/Menkar']` in `electron-builder.yml`).
   fpm lists only files in an `.rpm`, so before it `dnf remove menkar` took every file and left
   `/opt/Menkar`'s directories behind, empty (seen 2026-11-20 on Fedora 45).
-- **The post-install is the `.deb`'s**, from electron-builder's one template for both formats
-  (`tests/data/package/rpm/scripts` holds it, and a test asserts it equals the `.deb`'s). On
+- **The post-install is the `.deb`'s**, from our one template for both formats, and so is the
+  post-remove (`tests/data/package/rpm/scripts` holds both, and a test asserts each equals the
+  `.deb`'s). On
   Fedora, `update-alternatives` is `alternatives` and links `/usr/bin/menkar`; there is no
   AppArmor, so the profile branch is skipped without a word; SELinux does not restrict
   unprivileged user namespaces, so the template leaves `chrome-sandbox` `0755` and Chromium's

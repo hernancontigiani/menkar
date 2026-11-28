@@ -1,5 +1,30 @@
 # History of `docs/packaging.md`
 
+## Checks
+
+> Replaced 2026-11-28: cli.js joins the programs package:check requires (decision 1.220). It was:
+  Electron's binary runs is missing from it: `out/main/index.js`, and the three agents run as plain
+  Node, `statusline.js` and `mcp-server.js` (Claude Code), `codex-notify.js` (Codex's `notify`) and
+  `cursor-hook.js` (Cursor's hooks).
+
+## What builds it
+
+> Replaced 2026-11-28: the post-install and post-remove are our own, for the launcher (decision 1.220). It was:
+- **The post-install** (electron-builder's own template) links `/usr/bin/menkar` through
+  `update-alternatives` and sets `chrome-sandbox` to `0755`. When the system's AppArmor understands
+  `abi/4.0` it also copies `resources/apparmor-profile` to `/etc/apparmor.d/menkar` and loads it.
+
+## The RPM
+
+> Replaced 2026-11-28: the templates are our own (decision 1.220). It was:
+- **The post-install is the `.deb`'s**, from electron-builder's one template for both formats
+  (`tests/data/package/rpm/scripts` holds it, and a test asserts it equals the `.deb`'s). On
+
+## Checks
+
+> Replaced 2026-11-28: the launcher's checks (decision 1.220). It was:
+  link, its `0755` and its profile install and load, or the profile's `userns`. An update feed in
+
 ## Chromium's sandbox
 
 > Replaced 2026-11-20: the AppImage is deferred at 1.0 (the human, 2026-11-19, plan 28's D4), its trigger in `docs/NOT_BUILT_YET.md`. It was:

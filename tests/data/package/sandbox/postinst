@@ -1,13 +1,16 @@
 #!/bin/bash
+# electron-builder 26.18.0's after-install, with one change: /usr/bin/menkar-sandbox reaches the
+# launcher script /opt/Menkar-sandbox/bin/menkar-sandbox, not the binary, so the commands
+# that print and end run as plain Node before Chromium starts (decision 1.220).
 
 if type update-alternatives >/dev/null 2>&1; then
     # Remove previous link if it doesn't use update-alternatives
     if [ -L '/usr/bin/menkar-sandbox' -a -e '/usr/bin/menkar-sandbox' -a "`readlink '/usr/bin/menkar-sandbox'`" != '/etc/alternatives/menkar-sandbox' ]; then
         rm -f '/usr/bin/menkar-sandbox'
     fi
-    update-alternatives --install '/usr/bin/menkar-sandbox' 'menkar-sandbox' '/opt/Menkar-sandbox/menkar-sandbox' 100 || ln -sf '/opt/Menkar-sandbox/menkar-sandbox' '/usr/bin/menkar-sandbox'
+    update-alternatives --install '/usr/bin/menkar-sandbox' 'menkar-sandbox' '/opt/Menkar-sandbox/bin/menkar-sandbox' 100 || ln -sf '/opt/Menkar-sandbox/bin/menkar-sandbox' '/usr/bin/menkar-sandbox'
 else
-    ln -sf '/opt/Menkar-sandbox/menkar-sandbox' '/usr/bin/menkar-sandbox'
+    ln -sf '/opt/Menkar-sandbox/bin/menkar-sandbox' '/usr/bin/menkar-sandbox'
 fi
 
 # Check if user namespaces are supported by the kernel and working with a quick test:

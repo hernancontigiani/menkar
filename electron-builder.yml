@@ -25,6 +25,10 @@ linux:
       Name: Menkar
 deb:
   packageCategory: devel
+  # Our own post-install and post-remove (electron-builder's, with the link aimed at the launcher
+  # below, and nothing removed on an upgrade): decision 1.220.
+  afterInstall: build/linux/after-install.tpl
+  afterRemove: build/linux/after-remove.tpl
   # electron-builder's own list plus ALSA: Electron links libasound.so.2, and without it the app
   # dies at start on a system that has no desktop sound stack. Ubuntu 24.04 renamed it libasound2t64.
   depends:
@@ -39,6 +43,8 @@ deb:
     - libsecret-1-0
     - libasound2t64 | libasound2
 rpm:
+  afterInstall: build/linux/after-install.tpl
+  afterRemove: build/linux/after-remove.tpl
   # electron-builder's own list plus ALSA: Electron links libasound.so.2, and without it the app
   # dies at start on a system that has no desktop sound stack.
   depends:
@@ -58,3 +64,9 @@ rpm:
 extraResources:
   - from: plugin
     to: plugin
+# /usr/bin/<executable> reaches this script, which runs the commands that print and end as plain
+# Node before Chromium starts, and the app otherwise (decision 1.220). It is named after the
+# executable, so each flavour has its own.
+extraFiles:
+  - from: build/linux/launcher.sh
+    to: bin/${productFilename}

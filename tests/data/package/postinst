@@ -1,13 +1,16 @@
 #!/bin/bash
+# electron-builder 26.18.0's after-install, with one change: /usr/bin/menkar reaches the
+# launcher script /opt/Menkar/bin/menkar, not the binary, so the commands
+# that print and end run as plain Node before Chromium starts (decision 1.220).
 
 if type update-alternatives >/dev/null 2>&1; then
     # Remove previous link if it doesn't use update-alternatives
     if [ -L '/usr/bin/menkar' -a -e '/usr/bin/menkar' -a "`readlink '/usr/bin/menkar'`" != '/etc/alternatives/menkar' ]; then
         rm -f '/usr/bin/menkar'
     fi
-    update-alternatives --install '/usr/bin/menkar' 'menkar' '/opt/Menkar/menkar' 100 || ln -sf '/opt/Menkar/menkar' '/usr/bin/menkar'
+    update-alternatives --install '/usr/bin/menkar' 'menkar' '/opt/Menkar/bin/menkar' 100 || ln -sf '/opt/Menkar/bin/menkar' '/usr/bin/menkar'
 else
-    ln -sf '/opt/Menkar/menkar' '/usr/bin/menkar'
+    ln -sf '/opt/Menkar/bin/menkar' '/usr/bin/menkar'
 fi
 
 # Check if user namespaces are supported by the kernel and working with a quick test:
