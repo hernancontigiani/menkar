@@ -4,7 +4,7 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { _electron, type ElectronApplication, expect, type Page, test } from '@playwright/test'
-import { endSessions, type LaunchedApp, launchApp, terminalText } from './app'
+import { clickToClose, endSessions, type LaunchedApp, launchApp, terminalText } from './app'
 import { catppuccin, prepare, SESSION } from './fixtures'
 
 const CLIENT_WORK = 'aaaaaaaaaaaa'
@@ -208,7 +208,7 @@ test('a relaunch reopens a background worker in the background, running with its
       JSON.parse(readFileSync(join(launched.root, 'config', 'menkar', 'projects.json'), 'utf8'))
     await expect.poll(() => JSON.stringify(saved().windows)).toContain('"place":"background"')
     await launched.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.close())
-    await page.locator('.dialog button', { hasText: 'Stop and close' }).click()
+    await clickToClose(page, page.locator('.dialog button', { hasText: 'Stop and close' }))
     await expect.poll(() => launched.app.windows().length).toBe(0)
     await launched.app.close()
     const before = argLines().length
@@ -262,12 +262,19 @@ async function shots(page: Page, name: string): Promise<void> {
   await setScheme(page, 'dark')
 }
 
-// How a row's name or a tab's title is drawn: its weight and whether it is italic.
-const looks = (node: ReturnType<Page['locator']>) =>
-  node.evaluate((n) => {
-    const style = getComputedStyle(n)
-    return `${style.fontWeight === '700' ? 'bold' : 'regular'}${style.fontStyle === 'italic' ? ' italic' : ''}`
-  })
+// How a row's name or a tab's title is drawn: its weight and whether it is italic. A redraw can
+// replace the node between its lookup and this read, and a detached node has no computed style,
+// which reads as regular: the read is taken again, on the node the locator finds then.
+const looks = async (node: ReturnType<Page['locator']>): Promise<string> => {
+  for (;;) {
+    const read = await node.evaluate((n) => {
+      if (!n.isConnected) return null
+      const style = getComputedStyle(n)
+      return `${style.fontWeight === '700' ? 'bold' : 'regular'}${style.fontStyle === 'italic' ? ' italic' : ''}`
+    })
+    if (read !== null) return read
+  }
+}
 
 test('the looks (decision 1.176): rows by weight, the italic peek with its pin, the toast once, the permission pill, and a worker that stops being backgroundable (screenshots)', async () => {
   const { launched, page, home, argLines } = await open({ helper: true })

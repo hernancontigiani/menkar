@@ -57,7 +57,7 @@ jobs:
       - name: Xvfb and the libraries Electron loads
         run: |
           sudo apt-get update
-          sudo apt-get install -y xvfb xauth libnss3 libgbm1 libasound2t64 libgtk-3-0t64 \
+          sudo apt-get install -y gdb xvfb xauth libnss3 libgbm1 libasound2t64 libgtk-3-0t64 \
             libxss1 libnotify4 libsecret-1-0
       - run: npm ci
       # Electron fetches its binary on its first require, not at install: left to the suite, each
