@@ -1,3 +1,4 @@
+import { execFile } from 'node:child_process'
 import {
   chmodSync,
   existsSync,
@@ -115,10 +116,17 @@ export async function launchApp(options: LaunchOptions = {}): Promise<LaunchedAp
       throw new Error(`${String(again)}, after ${String(error)}; writers: ${held}`)
     })
   })
+  const stderr = tail(app)
   const window = await app.firstWindow()
   // The first window exists before its script runs: a key or a click sent earlier finds no
   // handler and is lost. The header's Settings button is built just before the key handlers.
-  await window.waitForSelector('#settings-button', { state: 'attached', timeout: 30_000 })
+  await window
+    .waitForSelector('#settings-button', { state: 'attached', timeout: 30_000 })
+    .catch(async (error: unknown) => {
+      throw new Error(
+        `${error instanceof Error ? error.message : String(error)}; ${await responsive(app, stderr)}`,
+      )
+    })
   return {
     root,
     env,
@@ -128,7 +136,7 @@ export async function launchApp(options: LaunchOptions = {}): Promise<LaunchedAp
       await bounded(endSessions(app), 15_000, "ending the app's sessions").catch(
         async (error: unknown) => {
           throw new Error(
-            `${error instanceof Error ? error.message : String(error)}; ${await responsive(app)}`,
+            `${error instanceof Error ? error.message : String(error)}; ${await responsive(app, stderr)}`,
           )
         },
       )
@@ -174,7 +182,7 @@ async function bounded<T>(promise: Promise<T>, ms: number, what: string): Promis
 
 // Which side stopped answering, for a hang seen only on a machine nobody watches: the main
 // process, and each window's renderer.
-async function responsive(app: ElectronApplication): Promise<string> {
+async function responsive(app: ElectronApplication, stderr: () => string): Promise<string> {
   const answers = (promise: Promise<unknown>) =>
     bounded(promise, 5_000, 'no answer').then(
       () => 'answers',
@@ -184,7 +192,93 @@ async function responsive(app: ElectronApplication): Promise<string> {
   const windows = await Promise.all(
     app.windows().map(async (page) => `${page.url()} ${await answers(page.evaluate(() => 1))}`),
   )
-  return [`main ${main}`, await processState(app), ...windows].join('; ')
+  return [
+    `main ${main}`,
+    await processState(app),
+    ...windows,
+    `main's threads: ${threads(app.process().pid)}`,
+    await mainStack(app.process().pid),
+    `main's last stderr lines:\n${stderr()}`,
+  ].join('; ')
+}
+
+// The last lines the app wrote to its stderr, kept from the launch on.
+function tail(app: ElectronApplication, keep = 40): () => string {
+  const lines: string[] = []
+  let partial = ''
+  app.process().stderr?.on('data', (chunk: Buffer) => {
+    const parts = (partial + chunk.toString('utf8')).split('\n')
+    partial = parts.pop() ?? ''
+    lines.push(...parts)
+    lines.splice(0, Math.max(0, lines.length - keep))
+  })
+  return () => [...lines, partial].join('\n')
+}
+
+// Each thread of the main process as "name state wchan", the main thread first and the others
+// grouped: which kernel wait a stuck thread sleeps in tells a blocked syscall from an idle loop.
+function threads(pid: number | undefined): string {
+  if (pid === undefined) return 'no pid'
+  const read = (path: string) => {
+    try {
+      return readFileSync(path, 'utf8').trim()
+    } catch {
+      return '?'
+    }
+  }
+  const counts = new Map<string, number>()
+  let first = ''
+  let tids: string[]
+  try {
+    tids = readdirSync(`/proc/${pid}/task`)
+  } catch {
+    return 'not in /proc'
+  }
+  for (const tid of tids) {
+    const dir = `/proc/${pid}/task/${tid}`
+    const state = read(`${dir}/stat`).split(') ')[1]?.split(' ')[0] ?? '?'
+    const line = `${read(`${dir}/comm`)} ${state} ${read(`${dir}/wchan`)}`
+    if (tid === String(pid)) first = line
+    else counts.set(line, (counts.get(line) ?? 0) + 1)
+  }
+  return [
+    `main thread ${first}`,
+    ...[...counts].map(([line, n]) => (n > 1 ? `${n}× ${line}` : line)),
+  ].join(', ')
+}
+
+// The main thread's syscall, kernel stack and native backtrace. They need root under Yama's
+// ptrace scope: a hosted runner has a passwordless sudo, a developer's machine says so and goes on.
+async function mainStack(pid: number | undefined): Promise<string> {
+  if (pid === undefined) return 'no pid'
+  const run = (command: string, args: string[]) =>
+    new Promise<string>((done) => {
+      execFile(command, args, { timeout: 20_000, maxBuffer: 1 << 20 }, (error, out, err) =>
+        done(error ? `(${command} failed: ${String(err || error.message).trim()})` : out.trim()),
+      )
+    })
+  const kernel = await run('sudo', [
+    '-n',
+    'cat',
+    `/proc/${pid}/task/${pid}/syscall`,
+    `/proc/${pid}/task/${pid}/stack`,
+  ])
+  const native = await run('sudo', [
+    '-n',
+    'gdb',
+    '-q',
+    '-batch',
+    '-nx',
+    '-p',
+    String(pid),
+    '-ex',
+    'bt 40',
+  ])
+  const frames = native
+    .split('\n')
+    .filter((line) => /^#\d+/.test(line) || line.startsWith('('))
+    .join('\n')
+  return `main thread in the kernel:\n${kernel}\nmain thread's backtrace:\n${frames}`
 }
 
 // The main process as the kernel sees it: gone, or its state letter and the CPU it used over one
