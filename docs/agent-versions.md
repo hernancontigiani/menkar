@@ -77,12 +77,19 @@ generates no title. Re-measured on each Codex upgrade.
 - what the MCP status-line provider tool receives.
 
 How to repeat:
-- Use a throwaway `CODEX_HOME` under `/tmp` whose `config.toml` names the stand-in provider,
-  `model = "gpt-6.1-sol"` and the work folder as trusted (`scripts/agent-probes/codex/README.md`).
-- Run `responses-standin.mjs` with a script for each check.
-- Drive the real `codex` in a private `tmux -L`, or under Menkar's real-check e2e as in task 167.
+- **Menkar's side** (every release, and on a new Codex version): extract the build's `.deb` and run
+  `worker.spec.ts` and `orchestrator.spec.ts` in `scripts/agent-probes/codex/`, under `xvfb-run`
+  (`launchApp` with `MENKAR_E2E_EXECUTABLE`). They use the real `codex` behind a wrapper that logs
+  its arguments, a throwaway `CODEX_HOME` and `responses-standin.mjs` as the model. That folder's
+  `README.md` has the command, what each checks, and the defects that make them fail.
+- **Codex's side** (a new Codex version), for the rest of the rows:
+  - use a throwaway `CODEX_HOME` under `/tmp` whose `config.toml` names the stand-in provider,
+    `model = "gpt-6.1-sol"` and the work folder as trusted;
+  - run `responses-standin.mjs` with a script for each check;
+  - drive the real `codex` in a private `tmux -L`.
 - Stop every process by PID after checking that its `/proc/<pid>/environ` names that home.
-- Never use the human's `~/.codex`, login or daemon.
+- Never use the human's `~/.codex`, login or daemon, except the real-model run's copy of the login,
+  made by `login.ts` with the human's approval.
 
 ## Cursor — validated at 2026.11.13-eacade1 (2026-11-24), owner: `cursor`
 

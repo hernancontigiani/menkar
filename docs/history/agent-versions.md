@@ -81,3 +81,11 @@ Menkar's floor is 2026.11.13, the version `--new-session-id` was measured on by 
 | Waking: a post to the registry's messaging socket wakes an idle session, leaves a permission card untouched, is held in bypass mode without `crossSessionInbound: "accept"`; identical repeats are dropped | idle wake and transcript record measured 2.1.331 (`wake.mjs`); the card and bypass cases 2.1.322 | `docs/session-control.md` |
 | The orchestrator's prompt hook: a `UserPromptSubmit` hook in `--settings` whose `additionalContext` reaches the model on the next prompt of any kind (typed, from the command line, a wake, a peer's message) and is recorded as a `hook_additional_context` attachment, nothing on screen; built-in commands (`/clear`, `/compact`, `/model`, `/rename`) do not run it; whole up to 10,000 characters; run under `/bin/sh -c` | Menkar's real hook measured 2.1.331 (`prompt-hook.mjs`); the cases and the size 2.1.327 | `docs/context.md` |
 | A peer message's turn (a `[Menkar]` post or a `SendMessage`) gets no attachments: a resumed session's plugin skills and deferred tools are listed only after that turn's first tool call, while the Skill tool and `ToolSearch select:` find them by name before it; a prompt turn lists them at once. A post that reaches a session resumed with a prompt before that prompt is sent runs first, and the prompt follows as the next turn | measured 2.1.331 (`peer-turn.mjs`); the order by hand 2.1.330, 3 of 3 | `docs/session-control.md` |
+
+> Replaced 2026-11-28: the Codex row's "How to repeat" names the probes of
+> `scripts/agent-probes/codex/` (task 248). It was:
+- Use a throwaway `CODEX_HOME` under `/tmp` whose `config.toml` names the stand-in provider,
+  `model = "gpt-6.1-sol"` and the work folder as trusted (`scripts/agent-probes/codex/README.md`).
+- Run `responses-standin.mjs` with a script for each check.
+- Drive the real `codex` in a private `tmux -L`, or under Menkar's real-check e2e as in task 167.
+- Never use the human's `~/.codex`, login or daemon.
