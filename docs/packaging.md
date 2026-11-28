@@ -288,6 +288,15 @@ release:check --bind <evidence-dir> --probes <probes-dir> --sums <SHA256SUMS>
   with no library missing; under `seccomp=unconfined` `unshare --user` works, so the post-install
   leaves `chrome-sandbox` `0755` and the start is sandboxed through a user namespace without
   AppArmor (renderer `Seccomp: 2`) — not the human's path, which is why the VM-only checks exist.
+- **Rejected for the release check** (2026-11-28):
+  - **A local VM** (QEMU, Multipass): a new tool to maintain that still needs a session at each
+    release, where a runner VM is free for a public repository and runs with nobody.
+  - **The whole e2e suite sandboxed**: it never ran sandboxed, so a red there could not be told
+    from a sandbox issue; a small sandboxed spec proves the sandbox, the suite proves the package.
+  - **"Inside a container" as a pass of the throwaway-host guard**: the script drives containers
+    and never runs inside one, so `/.dockerenv` would only open a hole.
+  - **A deny-list of login file names as the evidence's only guard**: a token inside a hook log
+    passes it, so each probe declares its result files and the deny-list is a second net.
 
 ## The sandbox package
 

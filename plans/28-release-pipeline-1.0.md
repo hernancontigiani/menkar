@@ -540,7 +540,7 @@ says so and waits.
     review and is refused while red; a PR from a second account is refused until you approve.
     Close and delete both.
 15. Approve `CHANGELOG.md`'s 1.0.0 section; when `set` has merged the 1.0 commit: push the tag
-    `v1.0.0` (or ask `set` to), read the release-reviewer's report (`set`'s summary of it; plan 48,
+    `v1.0.0` (or ask `set` to), read the release-reviewer's report (`set`'s summary of it;
     `docs/release-checklist.md`), and press **Publish release**.
 
 ## 7. Order

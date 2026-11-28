@@ -341,7 +341,7 @@ SQL lookups before any change.
 
 ### A text form of `menkar usage now`
 
-2026-11-19 (plan 44, D1): `menkar usage now` requires `--json`; the reading is for the human's own
+2026-11-19 (decision 1.185, D1): `menkar usage now` requires `--json`; the reading is for the human's own
 service, and the JSON reads well enough with `jq`. A short translated line ("Burst: 1 h 10 min since
 14:30 · today 2 h 10 min") would need strings in both catalogs.
 
@@ -349,14 +349,14 @@ service, and the JSON reads well enough with `jq`. A short translated line ("Bur
 
 ### `menkar usage now` for one project
 
-2026-11-19 (plan 44, D3): the reading is every project's; away is already every project's, and a
+2026-11-19 (decision 1.185, D3): the reading is every project's; away is already every project's, and a
 break is the human's, not a project's. The export's `--project NAME` would scope the actions.
 
 **Trigger:** the human's service asks for one project's burst.
 
 ### `menkar usage now` on Windows while the app rotates the journal
 
-2026-11-19 (plan 44): checked on Linux only, where reading `journal.jsonl` while the app renames
+2026-11-19 (decision 1.185): checked on Linux only, where reading `journal.jsonl` while the app renames
 it disturbs neither. Not checked on Windows, where renaming a file another process has open depends
 on how both opened it.
 
@@ -632,7 +632,7 @@ a hold before a change is journaled is decided if it is above.
 
 ### The release check: what it leaves to later
 
-2026-11-28 (decision 1.221, plan 48): the release check and the release-reviewer stop at these.
+2026-11-28 (decision 1.221): the release check and the release-reviewer stop at these.
 
 - **Claude Code's real model at a release**: a smoke of a few turns (the model naming itself from
   the team block, a skill loaded by name on a peer turn, the classifier's real `claude -p`), with a
