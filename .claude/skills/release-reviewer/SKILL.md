@@ -56,7 +56,7 @@ What runs where and why: `docs/release-checklist.md`, `docs/packaging.md` "Check
 - **`evidence/summary.json`**: every check `pass`; its `mode` is `release` and its `tag` the tag.
   A `fail` or `skipped` is blocking. The `hosts` (images and their digests) and `runner` go into
   the report as they are.
-- **The logs**: `evidence/logs/start-menkar.log` (and `start-wayland-menkar.log`): every `ERROR`
+- **The logs**: `evidence/logs/start-menkar.log`: every `ERROR`
   line is a finding; every `WARN` message not in the previous `baseline.json` is a finding (not
   blocking unless it says the app could not do something). `evidence/logs/smoke.log`: its last
   lines say how many passed.
@@ -65,7 +65,8 @@ What runs where and why: `docs/release-checklist.md`, `docs/packaging.md` "Check
   delta. A change over 10 % is a finding, not blocking.
 - **Each shot** in `evidence/shots/`, beside the site's signed-off image of the same slug, locale
   and theme (`site/src/assets/captures/<locale>/<theme>/<slug>.png`); `evidence/index.md` says
-  what each must show. **A finding** is:
+  what each must show. **A finding** is (each one **blocking**: a user would see it in the
+  released app):
   - text cut, overlapping or overflowing;
   - a raw i18n key, or English text in an `es` image;
   - a missing section, icon or image the signed-off one shows;

@@ -295,3 +295,9 @@ neither way; its project's inbox keeps its lines unread (decision 1.178). Nothin
 had no wake either.
 **Trigger:** Cursor in the orchestration mode. First question: which of its channels can carry the
 inbox to the model off the human's screen.
+
+## The release check: what it leaves to later
+
+> Left on 2026-11-28: the Wayland start was dropped, D10 (`set`); its entry rewritten.
+- **The human's own GNOME session**: the start is checked under Xvfb and under a headless Wayland
+  compositor, not under GNOME Shell. **Trigger:** a start that works on both and fails on GNOME.

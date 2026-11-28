@@ -11,6 +11,7 @@ import {
   installBlocks,
   PRELUDE,
   REPO_RETRY_MS,
+  readAttempt,
   repositoryRun,
 } from '../../scripts/release-check/repo.mjs'
 import { type Proc, readProcs, sandboxProblems } from '../../scripts/release-check/sandbox.mjs'
@@ -389,5 +390,23 @@ describe('a start with --no-sandbox or without seccomp fails', () => {
     if (one === undefined) throw new Error('no renderer recorded')
     one.status = one.status.replace(/^Seccomp:\s*2$/m, 'Seccomp:\t0')
     expect(sandboxProblems(procs).seccomp).toEqual([`pid ${one.pid} (renderer) has Seccomp: 0`])
+  })
+})
+
+describe("the key rpm imported is the doc's", () => {
+  const { fingerprint } = installBlocks(DOC)
+  const flat = fingerprint.replaceAll(' ', '').toLowerCase()
+  const keys = (list: string) => `RC-DOC-START\nRC-DOC-END\nRC-VERSION \nRC-KEYS ${list}\n`
+
+  test.each([
+    ['by its fingerprint (rpm 6)', `4f50a6114cd5c6976a7f1179655a4b02f577861e ${flat}`],
+    ['by its short id (rpm 4)', flat.slice(-8)],
+  ])('named %s, it passes', (_, list) => {
+    expect(readAttempt('rpm', keys(list), fingerprint, 'v1.0.0').checks[0]?.ok).toBe(true)
+  })
+
+  test("only Fedora's own key: it fails", () => {
+    const fedora = keys('4f50a6114cd5c6976a7f1179655a4b02f577861e')
+    expect(readAttempt('rpm', fedora, fingerprint, 'v1.0.0').checks[0]?.ok).toBe(false)
   })
 })

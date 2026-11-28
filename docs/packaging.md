@@ -215,7 +215,7 @@ release:check --bind <evidence-dir> --probes <probes-dir> --sums <SHA256SUMS>
   (`ubuntu:24.04`, `--security-opt seccomp=unconfined`, a user `tester`) through `docker exec`,
   each stage the same shell script (`scripts/release-check/sh/<stage>.sh`) the runner runs; the
   VM-only checks (`deb.sysctl`, `deb.apparmor-file`, `deb.apparmor-loaded`,
-  `start.wayland-window`, `remove.apparmor-unloaded`) read `skipped`, "dev container".
+  `remove.apparmor-unloaded`) read `skipped`, "dev container".
 - **The stages**, in the order a run takes them:
   - **verify**: `sha256sum --check --strict SHA256SUMS`; the `.deb`'s Version (`dpkg-deb -f`)
     equals the `.rpm`'s Version-Release (read from its header) and, with `--tag`, the tag's version
@@ -238,12 +238,12 @@ release:check --bind <evidence-dir> --probes <probes-dir> --sums <SHA256SUMS>
     60 s and a visible window (`xdotool`); every Menkar process's `/proc/<pid>/cmdline` without
     `--no-sandbox` and the renderer's `/proc/<pid>/status` with `Seccomp: 2`; a screenshot
     (`shots/first-start.png`); SIGTERM to the main process and its exit within 10 s, else SIGKILL,
-    a screenshot of what held it (`shots/after-sigterm.png`) and a failed `start.exit`. On the VM
-    the same launcher again under a headless Wayland compositor (`weston --backend=headless`, no
-    X display): shown, no `--no-sandbox`. The main is the binary whose parent is not; the others
-    are its descendants by `PPid`, because a sandboxed child's `exe` link is unreadable from
-    outside its namespace, and Chromium's children rewrite their command line as one
-    space-separated string.
+    a screenshot of what held it (`shots/after-sigterm.png`) and a failed `start.exit`. The start
+    is on X11 only: under headless weston the app runs but its first window is not reliably shown
+    (no seat; rehearsal 2, 2026-11-28), so the Wayland start is not checked (D10, `set`). The main
+    is the binary whose parent is not; the others are its descendants by `PPid`, because a
+    sandboxed child's `exe` link is unreadable from outside its namespace, and Chromium's
+    children rewrite their command line as one space-separated string.
   - **sandboxed**, on the VM: `e2e/release/sandboxed.run.ts` (`playwright.release.config.ts`,
     outside `ui-check`) launches `/opt/Menkar/menkar` with Playwright's `chromiumSandbox`, whose
     absence adds `--no-sandbox` to every e2e launch: the app starts with no `--no-sandbox`, each
@@ -282,7 +282,7 @@ release:check --bind <evidence-dir> --probes <probes-dir> --sums <SHA256SUMS>
   7.0.0-1020-azure): `kernel.apparmor_restrict_unprivileged_userns = 1`; `aa-status --enabled`
   exits 0; `unshare --user true` exits 0; the recorded profile loads with `apparmor_parser -r` and
   `aa-status` lists it even with its binary absent; `/dev/kvm` exists; `weston 13
-  --backend=headless` starts. So the profile path is tested on the VM itself and no human start is
+  --backend=headless` starts, though the app on it is not reliably shown (above). So the profile path is tested on the VM itself and no human start is
   needed before Publish.
 - **The dev container, measured** (2026-11-28, the 0.1.0-514 `.deb`): `depends` finds 8 ELF files
   with no library missing; under `seccomp=unconfined` `unshare --user` works, so the post-install

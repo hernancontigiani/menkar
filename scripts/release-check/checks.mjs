@@ -18,7 +18,7 @@ export const STAGES = /** @type {const} */ ([
 export const HOST_STAGES = new Set(['deb', 'start', 'sandboxed', 'smoke', 'shots', 'remove'])
 
 /**
- * `vmOnly`: needs the runner's own kernel (AppArmor, the sysctl, a Wayland compositor), so a dev
+ * `vmOnly`: needs the runner's own kernel (AppArmor, the sysctl), so a dev
  * container reports it skipped.
  * @type {readonly { id: string, stage: string, vmOnly?: true }[]}
  */
@@ -55,7 +55,6 @@ export const EXPECTED_CHECKS = [
   { id: 'start.seccomp', stage: 'start' },
   { id: 'start.screenshot', stage: 'start' },
   { id: 'start.exit', stage: 'start' },
-  { id: 'start.wayland-window', stage: 'start', vmOnly: true },
 
   { id: 'sandboxed.spec', stage: 'sandboxed' },
 

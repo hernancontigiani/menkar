@@ -67,3 +67,15 @@ A release is cut by a session and checked by the human; nothing is published any
 5. `README.md` "Install" names the version; `docs/release-checklist.md` names it too.
 6. The human goes through `docs/release-checklist.md` on their own desktop. Until every step passes
    the build is a release candidate; a session never installs the package.
+
+## Checks
+
+> Left on 2026-11-28: the Wayland start was dropped, D10 (`set`): weston starts but does not reliably host the app.
+    a screenshot of what held it (`shots/after-sigterm.png`) and a failed `start.exit`. On the VM
+    the same launcher again under a headless Wayland compositor (`weston --backend=headless`, no
+    X display): shown, no `--no-sandbox`. The main is the binary whose parent is not; the others
+  `start.wayland-window`, `remove.apparmor-unloaded`) read `skipped`, "dev container".
+  --backend=headless` starts. So the profile path is tested on the VM itself and no human start is
+    are its descendants by `PPid`, because a sandboxed child's `exe` link is unreadable from
+    outside its namespace, and Chromium's children rewrite their command line as one
+    space-separated string.

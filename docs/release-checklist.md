@@ -47,8 +47,8 @@ from the repository and the site's deploy.
 
 ## What no machine covers, said plainly
 
-- **The human's own Wayland desktop.** The release check starts the installed app under a
-  headless Wayland compositor and under X11, not under GNOME.
+- **Wayland, and the human's own desktop.** The release check starts the installed app on X11
+  only (a virtual display); a Wayland-only break would show after Publish.
 - **GNOME's drawing** of the launcher's icon in the applications grid; the launcher file and icon
   themselves are checked.
 - **The real model providers**: the probes run on stand-ins, except a Cursor or real-model Codex
