@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { _electron, type ElectronApplication, expect, type Page, test } from '@playwright/test'
-import { launchApp, savedState } from './app'
+import { launchApp, savedState, WINDOW_SWITCHES } from './app'
 import { prepare, SESSION } from './fixtures'
 
 // Preferences on the real app (docs/spec/preferences.md, PRF-1 to PRF-24), never on the human's
@@ -274,8 +274,8 @@ test('PRF-24 Restart now with a session running quits without asking, hangs the 
     const executable = process.env.MENKAR_E2E_EXECUTABLE
     next = await _electron.launch(
       executable
-        ? { executablePath: executable, args: ['--ozone-platform=x11'], env: { ...launched.env } }
-        : { args: ['--ozone-platform=x11', '.'], env: { ...launched.env } },
+        ? { executablePath: executable, args: [...WINDOW_SWITCHES], env: { ...launched.env } }
+        : { args: [...WINDOW_SWITCHES, '.'], env: { ...launched.env } },
     )
     const again = await next.firstWindow()
     await expect(again.locator('.tab', { hasText: 'fix the login bug' })).toBeVisible()

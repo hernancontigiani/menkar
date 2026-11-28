@@ -4,7 +4,14 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { _electron, type ElectronApplication, expect, type Page, test } from '@playwright/test'
-import { clickToClose, endSessions, type LaunchedApp, launchApp, terminalText } from './app'
+import {
+  clickToClose,
+  endSessions,
+  type LaunchedApp,
+  launchApp,
+  terminalText,
+  WINDOW_SWITCHES,
+} from './app'
 import { catppuccin, prepare, SESSION } from './fixtures'
 
 const CLIENT_WORK = 'aaaaaaaaaaaa'
@@ -215,8 +222,8 @@ test('a relaunch reopens a background worker in the background, running with its
     const executable = process.env.MENKAR_E2E_EXECUTABLE
     next = await _electron.launch(
       executable
-        ? { executablePath: executable, args: ['--ozone-platform=x11'], env: { ...launched.env } }
-        : { args: ['--ozone-platform=x11', '.'], env: { ...launched.env } },
+        ? { executablePath: executable, args: [...WINDOW_SWITCHES], env: { ...launched.env } }
+        : { args: [...WINDOW_SWITCHES, '.'], env: { ...launched.env } },
     )
     const again = await next.firstWindow()
     await expect

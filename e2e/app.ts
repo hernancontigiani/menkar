@@ -52,6 +52,12 @@ export interface LaunchOptions {
   readonly sandbox?: boolean
 }
 
+// Every window the suite opens. Xvfb has no GPU: Chromium tries to start its GPU process with
+// hardware GL, which fails, then falls back to software compositing. On a loaded runner all three
+// tries failed, no GPU process was left, and the first renderer waited for it for good, its window
+// never drawn. With the GPU off it goes to software compositing at once, the same as it ends up.
+export const WINDOW_SWITCHES: readonly string[] = ['--ozone-platform=x11', '--disable-gpu']
+
 export async function launchApp(options: LaunchOptions = {}): Promise<LaunchedApp> {
   // Set only by `npm run ui-check` and `npm run package:smoke`, inside xvfb-run: a run started
   // any other way would open its window on the developer's screen.
@@ -90,7 +96,7 @@ export async function launchApp(options: LaunchOptions = {}): Promise<LaunchedAp
   env.XDG_SESSION_TYPE = 'x11'
   // MENKAR_E2E_EXECUTABLE runs the suite against a packaged build instead of `out/`.
   const executable = process.env.MENKAR_E2E_EXECUTABLE
-  const args = ['--ozone-platform=x11', ...(options.args ?? [])]
+  const args = [...WINDOW_SWITCHES, ...(options.args ?? [])]
   const sandbox = options.sandbox === true ? { chromiumSandbox: true } : {}
   const launch = () =>
     _electron.launch(
@@ -123,6 +129,7 @@ export async function launchApp(options: LaunchOptions = {}): Promise<LaunchedAp
     })
   })
   const stderr = tail(app)
+  await recordUncaught(app)
   const window = await app.firstWindow()
   // The first window exists before its script runs: a key or a click sent earlier finds no
   // handler and is lost. The header's Settings button is built just before the key handlers.
@@ -139,6 +146,7 @@ export async function launchApp(options: LaunchOptions = {}): Promise<LaunchedAp
     app,
     window,
     async close() {
+      const thrown = await uncaught(app)
       await bounded(endSessions(app), 15_000, "ending the app's sessions").catch(
         async (error: unknown) => {
           throw new Error(
@@ -148,8 +156,36 @@ export async function launchApp(options: LaunchOptions = {}): Promise<LaunchedAp
       )
       await bounded(app.close(), 15_000, 'closing the app')
       rmSync(root, { recursive: true, force: true })
+      if (thrown.length > 0)
+        throw new Error(`the main process threw, uncaught:\n${thrown.join('\n---\n')}`)
     },
   }
+}
+
+// An exception nothing catches in the main process makes Electron open a modal error box, which
+// on Xvfb nobody closes: main's thread waits in it, and main and every window stop answering.
+// With a listener of the test's own Electron opens none; the error is kept, and the test fails
+// with it when it closes the app.
+async function recordUncaught(app: ElectronApplication): Promise<void> {
+  await app.evaluate(() => {
+    const kept: string[] = []
+    ;(globalThis as unknown as { menkarE2eUncaught: string[] }).menkarE2eUncaught = kept
+    process.on('uncaughtException', (error: Error) => {
+      kept.push(error.stack ?? String(error))
+    })
+  })
+}
+
+// An app already ended, or one that no longer answers, has nothing to read: a hang is named by
+// what closes the app next.
+async function uncaught(app: ElectronApplication): Promise<readonly string[]> {
+  return bounded(
+    app.evaluate(
+      () => (globalThis as unknown as { menkarE2eUncaught?: string[] }).menkarE2eUncaught ?? [],
+    ),
+    5_000,
+    "reading main's uncaught exceptions",
+  ).catch(() => [])
 }
 
 // The processes holding `file` open for writing, as "<pid> <command line>": a file descriptor
