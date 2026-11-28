@@ -7,7 +7,7 @@
 // Anything unknown throws: a page that names a missing label or capture must not build.
 import { dirname, join, relative, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { CAPTURES } from '../../../e2e/captures/registry.ts'
+import { CAPTURES, THEMES } from '../../../e2e/captures/registry.ts'
 import { en as shotEn } from '../../../e2e/captures/strings/en.ts'
 import { es as shotEs } from '../../../e2e/captures/strings/es.ts'
 import { en as appEn } from '../../../src/core/i18n/en.ts'
@@ -18,9 +18,8 @@ import siteEs from '../content/i18n/es.json'
 
 const APP = { en: appEn, es: appEs }
 const SITE = { en: siteEn, es: siteEs }
-const THEMES = /** @type {const} */ (['light', 'dark'])
-// Starlight's own utility classes: each hides its element in the theme it names.
-const HIDDEN_IN = { light: 'dark:sl-hidden', dark: 'light:sl-hidden' }
+// The captures' one theme, dark: a page shows it whatever its own theme.
+const [THEME] = THEMES
 
 /** @param {string} path a page's file path; Spanish pages live under `docs/es/` */
 export function localeOf(path) {
@@ -63,32 +62,25 @@ export function createMenkar({
   }
 
   /** The file of a capture, absolute. */
-  function captureFile(slug, locale, theme) {
-    return join(capturesDir, locale, theme, `${slug}.png`)
+  function captureFile(slug, locale) {
+    return join(capturesDir, locale, THEME, `${slug}.png`)
   }
 
-  /** mdast for the HTML page: the light and the dark image, each shown only in its theme. */
+  /** mdast for the HTML page: the capture of the page's locale. */
   function shotForPage(slug, locale, pagePath) {
     const text = alt(slug, locale)
-    return THEMES.map((theme) => ({
-      type: 'emphasis',
-      data: { hName: 'span', hProperties: { className: [HIDDEN_IN[theme]] } },
-      children: [
-        {
-          type: 'image',
-          url: relative(dirname(pagePath), captureFile(slug, locale, theme))
-            .split(sep)
-            .join('/'),
-          alt: text,
-        },
-      ],
-    }))
+    const url = relative(dirname(pagePath), captureFile(slug, locale)).split(sep).join('/')
+    return [{ type: 'image', url, alt: text }]
   }
 
-  /** mdast for the `.md`: one image, the light one, at the URL `imageUrl(path)` gives for its path
-   *  under the captures folder (`<locale>/<theme>/<slug>.png`). */
+  /** mdast for the `.md`: the same image, at the URL `imageUrl(path)` gives for its path under the
+   *  captures folder (`<locale>/<theme>/<slug>.png`). */
   function shotForMarkdown(slug, locale, imageUrl) {
-    return { type: 'image', url: imageUrl(`${locale}/light/${slug}.png`), alt: alt(slug, locale) }
+    return {
+      type: 'image',
+      url: imageUrl(`${locale}/${THEME}/${slug}.png`),
+      alt: alt(slug, locale),
+    }
   }
 
   return { shotForPage, shotForMarkdown, captureFile }

@@ -41,7 +41,6 @@ import { parseState, statePath } from '../../src/core/state'
 import { cachePath } from '../../src/core/usage/cache'
 import { historyPath } from '../../src/core/usage/history'
 import { runPass } from '../../src/core/usage/pass'
-import { catppuccin } from '../fixtures'
 import { e2ePath } from '../path'
 import type { Locale, Theme } from './registry'
 import { en } from './strings/en'
@@ -459,8 +458,9 @@ export async function seed(
   let settings = parseState({})
   settings = withSetting(settings, 'language', locale)
   settings = withSetting(settings, 'color_scheme', theme)
-  settings = withSetting(settings, 'terminal_theme', catppuccin(theme))
-  settings = withSetting(settings, 'terminal_colors', 'theme')
+  settings = withSetting(settings, 'ui_style', 'classic')
+  settings = withSetting(settings, 'terminal_theme', 'VS Code')
+  settings = withSetting(settings, 'terminal_colors', 'ubuntu')
   // A session turning blocked raises a toast only while the window has focus, which varies under
   // Xvfb: off, the same screen comes out every run, and no sound plays.
   settings = withSetting(settings, 'notify_idle', false)

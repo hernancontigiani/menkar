@@ -6,7 +6,7 @@ export default defineConfig({
   testMatch: 'captures.run.ts',
   forbidOnly: true,
   retries: 0,
-  // One launch per locale × theme, each on its own X server (e2e/display.ts).
+  // One launch per locale, each on its own X server (e2e/display.ts).
   workers: Number(process.env.MENKAR_E2E_WORKERS ?? 4),
   fullyParallel: true,
   timeout: 120_000,

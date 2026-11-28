@@ -14,7 +14,7 @@ describe('settings', () => {
   test('absent settings are the defaults', () => {
     expect(parseSettings(undefined)).toEqual(DEFAULT_SETTINGS)
     expect(DEFAULT_SETTINGS).toMatchObject({
-      ui_style: 'tui',
+      ui_style: 'classic',
       terminal_theme: 'VS Code',
       terminal_colors: 'ubuntu',
       scrollback: 10_000,

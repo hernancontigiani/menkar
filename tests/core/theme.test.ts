@@ -311,14 +311,17 @@ describe('decision 1.41: five themes, VS Code by default', () => {
       dark,
     )
 
-  test('a fresh state chooses VS Code: #181818 with a dark scheme, Light Modern’s #f8f8f8 with a light one', () => {
+  test('a fresh state is Classic with VS Code chosen: Adwaita’s chrome; in Terminal workspace #181818 with a dark scheme, Light Modern’s #f8f8f8 with a light one', () => {
     expect(parseSettings(undefined).terminal_theme).toBe('VS Code')
     expect(resolveLook({ ...DEFAULT_SETTINGS, color_scheme: 'dark' }, false).roles.bg).toBe(
-      '#181818',
+      '#242424',
     )
     expect(resolveLook({ ...DEFAULT_SETTINGS, color_scheme: 'light' }, true).roles.bg).toBe(
-      '#f8f8f8',
+      '#fafafa',
     )
+    const tui = { ...DEFAULT_SETTINGS, ui_style: 'tui' }
+    expect(resolveLook({ ...tui, color_scheme: 'dark' }, false).roles.bg).toBe('#181818')
+    expect(resolveLook({ ...tui, color_scheme: 'light' }, true).roles.bg).toBe('#f8f8f8')
   })
 
   test('a saved theme the app no longer has (Default, VS Code Dark, Nord, Ubuntu, anything unknown) loads as VS Code', () => {

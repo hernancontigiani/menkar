@@ -3,7 +3,7 @@
 The window's look, which the human likes and Menkar reproduces as closely as HTML and CSS allow:
 the window and its header, the sidebar (project dropdown, session rows, group headings), the tab
 strip, panes and terminals, the dialogs, the Usage window, the two interface styles
-(**Terminal workspace**, the default, and **Classic (Adwaita)**) and every color theme in its light
+(**Classic (Adwaita)**, the default since 2026-11-28 (decision 1.222), and **Terminal workspace**) and every color theme in its light
 and dark variants, fonts and icons. Index rows specified here: **F29** (the sidebar toggle and its
 remembered width, shared with `projects.md`), **F55** (themes coloring the whole window and the
 Classic style, shared with `preferences.md`, which owns the settings' rows), **F58** (empty states),

@@ -303,8 +303,8 @@ export function cursorStandIn(bin: string): void {
 }
 
 // The colours these tests assert are Catppuccin's, as the old "Default" theme gave them: Mocha
-// unless the scheme is light, with the terminals in the theme's colours too. A test about the
-// first start's own theme or terminal colours writes neither.
+// unless the scheme is light, with the terminals in the theme's colours too, in the Terminal
+// workspace style. A test about the first start's own look writes none of them.
 export function catppuccin(scheme: unknown): string {
   return scheme === 'light' ? 'Catppuccin Latte' : 'Catppuccin Mocha'
 }
@@ -343,6 +343,7 @@ export function prepare(dirs: {
         color_scheme: 'dark',
         terminal_theme: catppuccin('dark'),
         terminal_colors: 'theme',
+        ui_style: 'tui',
       },
     }),
   )
@@ -431,6 +432,7 @@ export function clientWork(
         color_scheme: 'dark',
         terminal_theme: catppuccin(options.settings?.color_scheme),
         terminal_colors: 'theme',
+        ui_style: 'tui',
         ...options.settings,
       },
     }),
