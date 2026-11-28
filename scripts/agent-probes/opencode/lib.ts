@@ -20,8 +20,24 @@ import { prepare, SESSION } from '../../../e2e/fixtures'
 
 export { SESSION }
 
-// The folder this run's notes, model logs and screenshots go to; kept for reading.
-export const RUN = mkdtempSync(join(tmpdir(), 'menkar-probe-opencode-'))
+// The folder this run's notes, model logs and screenshots go to; kept for reading. MENKAR_PROBE_ROOT
+// is where `release:probes` collects the runs.
+export const RUN = mkdtempSync(
+  join(process.env.MENKAR_PROBE_ROOT ?? tmpdir(), 'menkar-probe-opencode-'),
+)
+
+// What a run leaves that may be published with a release's evidence, relative to RUN: the
+// screenshots and the notes. Never the model logs, which hold the requests.
+export const RESULT_FILES = [
+  'alone-after-new.png',
+  'alone-permission.png',
+  'alone-question.png',
+  'worker-card.png',
+  'usage-d9.png',
+  'alone.txt',
+  'worker.txt',
+  'usage.txt',
+]
 
 // The packaged build these probes check, never the tree's own `out/`.
 const executable = process.env.MENKAR_E2E_EXECUTABLE

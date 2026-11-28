@@ -25,6 +25,8 @@
     "package:check": "node scripts/check-package.mjs",
     "package:sandbox": "MENKAR_FLAVOR_BUILD=sandbox electron-vite build && node scripts/package.mjs --flavour sandbox",
     "package:smoke": "MENKAR_E2E_EXECUTABLE=release/linux-unpacked/menkar xvfb-run -a env MENKAR_E2E_XVFB=1 playwright test",
+    "release:check": "node scripts/release-check.mjs",
+    "release:probes": "node --experimental-strip-types scripts/agent-probes/release.mjs",
     "site:install": "npm --prefix site ci",
     "site:dev": "npm --prefix site run dev",
     "site:build": "npm --prefix site run build",

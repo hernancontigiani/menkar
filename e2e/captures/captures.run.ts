@@ -8,6 +8,7 @@ import { now } from '../../src/core/clock'
 import { en as appEn } from '../../src/core/i18n/en'
 import { es as appEs } from '../../src/core/i18n/es'
 import { launchApp } from '../app'
+import { captureMode } from './mode'
 import {
   CAPTURES,
   type Capture,
@@ -20,17 +21,18 @@ import {
 import { SCENES, type Walker } from './scenes'
 import { SESSION, STRINGS, seed } from './seed'
 
-// Where the raw images go; the importer reads them from here.
-export const RAW = '/tmp/menkar-captures/raw'
+// The tree's build into the site's raw folder, or, for the release check, a packaged build into a
+// folder of its own; anything else is refused before a launch.
+const MODE = captureMode(process.env, resolve('.'))
 const WIDTH = 1280
 const HEIGHT = 800
 const SCALE = 2
 // Where the pointer waits during a shot: the header, right of the window's title.
 const REST = { x: 1000, y: 16 }
 const SHOT_ATTEMPTS = 5
-// Every run is taken at this instant in this zone, in the seed and in the app alike, so a date, an
-// hour or an age on screen never moves an image. A weekday afternoon: today's events fit after
-// midnight unsqueezed, and yesterday is a working day.
+// Every run of the tree is taken at this instant in this zone, in the seed and in the app alike, so
+// a date, an hour or an age on screen never moves an image. A weekday afternoon: today's events fit
+// after midnight unsqueezed, and yesterday is a working day.
 const FIXED_NOW = Date.UTC(2026, 10, 18, 15, 0, 0)
 const ZONE = 'UTC'
 process.env.TZ = ZONE
@@ -65,12 +67,12 @@ const clipOf = (slug: Slug) => (CAPTURES as readonly Capture[]).find((c) => c.sl
 for (const locale of pick(LOCALES, process.env.CAPTURE_LOCALES))
   for (const theme of pick(THEMES, process.env.CAPTURE_THEMES))
     test(`${locale} ${theme}`, async () => {
-      // The app identified: this tree's build, never a packaged one.
-      expect(process.env.MENKAR_E2E_EXECUTABLE, 'captures photograph this tree’s out/').toBe(
-        undefined,
-      )
+      // A packaged build is seeded at the run's own instant, its clocks left as they are.
+      const startedAt = now()
       const launched = await launchApp({
         prepare: async (dirs) => {
+          if (MODE.instant === 'live')
+            return { ...(await seed(dirs, locale, theme, now())), TZ: ZONE }
           const shift = FIXED_NOW - now()
           return {
             ...(await seed(dirs, locale, theme, now() + shift)),
@@ -78,7 +80,10 @@ for (const locale of pick(LOCALES, process.env.CAPTURE_LOCALES))
             TZ: ZONE,
           }
         },
-        args: ['-r', FIXED_CLOCK, `--force-device-scale-factor=${SCALE}`],
+        args: [
+          ...(MODE.instant === 'fixed' ? ['-r', FIXED_CLOCK] : []),
+          `--force-device-scale-factor=${SCALE}`,
+        ],
       })
       const page = launched.window
       const errors: string[] = []
@@ -88,9 +93,9 @@ for (const locale of pick(LOCALES, process.env.CAPTURE_LOCALES))
       })
       try {
         await identify(launched.app, page, locale)
-        await fixedClock(launched.app, page)
+        await fixedClock(launched.app, page, MODE.instant === 'fixed' ? FIXED_NOW : startedAt)
         await size(launched.app, page)
-        const out = join(RAW, locale, theme)
+        const out = join(MODE.out, locale, theme)
         rmSync(out, { recursive: true, force: true })
         const walker = makeWalker(launched.app, page, locale, out, seededStates(launched.root))
         for (const scene of scenes) await SCENES[scene](walker)
@@ -109,7 +114,7 @@ type App = Awaited<ReturnType<typeof launchApp>>['app']
 
 // The app's clocks read the run's instant and zone, in main, a worker thread and the window: a
 // clock left out would put today's date or hour in some image.
-async function fixedClock(app: App, page: Page): Promise<void> {
+async function fixedClock(app: App, page: Page, instant: number): Promise<void> {
   const read = () => ({ now: Date.now(), offset: new Date().getTimezoneOffset() })
   const main = await app.evaluate(read)
   const worker = await app.evaluate(
@@ -125,7 +130,7 @@ async function fixedClock(app: App, page: Page): Promise<void> {
   )
   const renderer = await page.evaluate(read)
   // Within the minutes a run takes since its launch.
-  const near = (at: number) => at >= FIXED_NOW && at - FIXED_NOW < 10 * 60_000
+  const near = (at: number) => at >= instant && at - instant < 10 * 60_000
   expect({
     main: near(main.now),
     worker: near(worker),
@@ -135,7 +140,7 @@ async function fixedClock(app: App, page: Page): Promise<void> {
 }
 
 async function identify(app: App, page: Page, locale: Locale): Promise<void> {
-  expect(await app.evaluate(({ app }) => app.getAppPath())).toBe(resolve('.'))
+  expect(await app.evaluate(({ app }) => app.getAppPath())).toBe(MODE.appPath)
   await expect(page).toHaveTitle('Menkar')
   await expect(page.locator('#project-button .project-name')).toHaveText(
     STRINGS[locale].projectTeam,

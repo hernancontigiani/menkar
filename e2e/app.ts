@@ -41,6 +41,8 @@ export interface LaunchOptions {
     | Promise<Readonly<Record<string, string>> | undefined>
   // Chromium switches added to the launch, such as a fixed device scale factor.
   readonly args?: readonly string[]
+  // Chromium's sandbox on: Playwright otherwise adds --no-sandbox to every launch.
+  readonly sandbox?: boolean
 }
 
 export async function launchApp(options: LaunchOptions = {}): Promise<LaunchedApp> {
@@ -82,9 +84,12 @@ export async function launchApp(options: LaunchOptions = {}): Promise<LaunchedAp
   // MENKAR_E2E_EXECUTABLE runs the suite against a packaged build instead of `out/`.
   const executable = process.env.MENKAR_E2E_EXECUTABLE
   const args = ['--ozone-platform=x11', ...(options.args ?? [])]
+  const sandbox = options.sandbox === true ? { chromiumSandbox: true } : {}
   const launch = () =>
     _electron.launch(
-      executable ? { executablePath: executable, args, env } : { args: [...args, '.'], env },
+      executable
+        ? { executablePath: executable, args, env, ...sandbox }
+        : { args: [...args, '.'], env, ...sandbox },
     )
   // ETXTBSY: the kernel refuses to run a binary some process holds open for writing. No test
   // writes Electron's, yet a hosted runner refused it for seconds at the suite's start; Playwright
