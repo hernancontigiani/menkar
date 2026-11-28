@@ -20,10 +20,17 @@ export function claudeBinary() {
   return realpathSync(join(homedir(), '.local/bin/claude'))
 }
 
-// A fresh folder under the system's temporary directory, with a home and a work folder in it. The
-// work folder is trusted in the throwaway `.claude.json`, so no first-start dialog stands in the way.
+// What a run leaves that may be published with a release's evidence, relative to its folder: the
+// screen judged on a card. Never the home, a config or the pty's raw bytes.
+export const RESULT_FILES = ['card.txt']
+
+// A fresh folder under the system's temporary directory (or MENKAR_PROBE_ROOT, where
+// `release:probes` collects the runs), with a home and a work folder in it. The work folder is
+// trusted in the throwaway `.claude.json`, so no first-start dialog stands in the way.
 export function makeRun(name, { trusted = [] } = {}) {
-  const dir = mkdtempSync(join(tmpdir(), `menkar-probe-claude-${name}-`))
+  const dir = mkdtempSync(
+    join(process.env.MENKAR_PROBE_ROOT ?? tmpdir(), `menkar-probe-claude-${name}-`),
+  )
   const home = join(dir, 'home')
   const work = join(dir, 'work')
   mkdirSync(join(home, '.claude'), { recursive: true })

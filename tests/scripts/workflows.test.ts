@@ -16,6 +16,7 @@ type Step = {
 type Env = Record<string, unknown>
 type Job = {
   uses?: string
+  needs?: string | string[]
   if?: string
   'runs-on'?: string
   with?: Record<string, unknown>
@@ -103,11 +104,19 @@ function problems(file: string, workflow: Workflow): string[] {
       if (uses !== undefined && !uses.startsWith('./') && !PINNED.test(uses))
         found.push(`${where}: ${uses} is not pinned to a full commit SHA`)
     }
-    if (writes(job.permissions) && !(file === 'release.yml' && id === 'package'))
+    if (writes(job.permissions) && !(file === 'release.yml' && id === 'draft'))
       found.push(`${where}: contents: write`)
+    if (
+      typeof job.permissions === 'object' &&
+      job.permissions['id-token'] !== undefined &&
+      !(file === 'publish.yml' && id === 'upload') &&
+      // Pages' deploy proves itself to GitHub by OIDC; it reaches no package credential.
+      !(file === 'docs.yml' && id === 'deploy')
+    )
+      found.push(`${where}: id-token`)
     const environment =
       typeof job.environment === 'string' ? job.environment : job.environment?.name
-    if (environment === 'packages' && file !== 'publish.yml')
+    if (environment === 'packages' && !(file === 'publish.yml' && id === 'upload'))
       found.push(`${where}: names the packages environment`)
     const packageStep = steps.find((step) => /\bnpm run package\b/.test(step.run ?? ''))
     if (packageStep !== undefined) {
@@ -195,8 +204,9 @@ describe('the workflows', () => {
     expect(install).toBeLessThan(steps.indexOf(uiCheck as Step))
   })
 
-  test('publish.yml uploads only from the packages environment, with no write to the repository', () => {
-    const jobs = Object.entries(parsed('publish.yml').jobs ?? {})
+  test('publish.yml uploads only from the packages environment, and its other jobs hold no secret', () => {
+    const all = Object.entries(parsed('publish.yml').jobs ?? {})
+    const jobs = all.filter(([id]) => id === 'upload')
     expect(jobs.length).toBeGreaterThan(0)
     for (const [id, job] of jobs) {
       const environment =
@@ -207,6 +217,48 @@ describe('the workflows', () => {
         permissions: { contents: 'read', 'id-token': 'write' },
       })
     }
+    for (const [id, job] of all.filter(([id]) => id !== 'upload'))
+      expect({ id, environment: job.environment }).toEqual({ id, environment: undefined })
+  })
+
+  // The job that installs and runs the app holds no write token: a red check leaves no draft.
+  test('release.yml: only draft writes, after the check; the packages reach the check as an artifact', () => {
+    const jobs = parsed('release.yml').jobs ?? {}
+    expect(jobs.package?.permissions).toEqual({ contents: 'read' })
+    expect(jobs.draft?.permissions).toEqual({ contents: 'write' })
+    expect(jobs.draft?.needs).toEqual(['package', 'check'])
+    expect(jobs.check?.uses).toBe('./.github/workflows/release-check.yml')
+    expect(jobs.check?.needs).toBe('package')
+    const upload = (jobs.package?.steps ?? []).find((step) =>
+      step.uses?.startsWith('actions/upload-artifact@'),
+    )
+    expect(upload?.with?.name).toBe(jobs.check?.with?.artifact)
+  })
+
+  test('release-check.yml reads the repository and holds no token', () => {
+    const workflow = parsed('release-check.yml')
+    expect(workflow.permissions).toEqual({ contents: 'read' })
+    const jobs = Object.entries(workflow.jobs ?? {})
+    expect(jobs.map(([id]) => id).sort()).toEqual(['build', 'check'])
+    for (const [id, job] of jobs) {
+      expect({ id, permissions: job.permissions }).toEqual({
+        id,
+        permissions: { contents: 'read' },
+      })
+      for (const step of job.steps ?? [])
+        expect({ id, env: Object.keys(step.env ?? {}) }).not.toEqual(
+          expect.objectContaining({ env: expect.arrayContaining(['GH_TOKEN']) }),
+        )
+      expect(JSON.stringify(job)).not.toMatch(/GH_TOKEN|GITHUB_TOKEN|github\.token|secrets\./)
+    }
+  })
+
+  test('publish.yml: the repository install and the site follow the upload, with no write', () => {
+    const jobs = parsed('publish.yml').jobs ?? {}
+    expect(jobs.repository?.needs).toBe('upload')
+    expect(jobs.repository?.permissions).toEqual({ contents: 'read' })
+    expect(jobs.site?.needs).toBe('repository')
+    expect(jobs.site?.permissions).toEqual({ actions: 'write' })
   })
 })
 
@@ -254,20 +306,24 @@ jobs:
     ])
   })
 
-  test('contents: write and the packages environment only where they belong', () => {
+  test('contents: write, id-token and the packages environment only where they belong', () => {
     const yaml = `
 on: workflow_dispatch
 jobs:
-  package:
+  draft:
     permissions: { contents: write }
   upload:
     environment: packages
+    permissions: { id-token: write }
 `
     expect(sample(yaml, 'release.yml')).toEqual([
+      'release.yml job upload: id-token',
       'release.yml job upload: names the packages environment',
     ])
+    expect(sample(yaml, 'publish.yml')).toEqual(['publish.yml job draft: contents: write'])
     expect(sample(yaml, 'other.yml')).toEqual([
-      'other.yml job package: contents: write',
+      'other.yml job draft: contents: write',
+      'other.yml job upload: id-token',
       'other.yml job upload: names the packages environment',
     ])
     expect(sample('on: workflow_dispatch\npermissions: write-all\n')).toEqual([

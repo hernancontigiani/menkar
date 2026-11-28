@@ -57,8 +57,11 @@ describe('release.yml', () => {
     expect(verify).toContain('node scripts/release-notes.mjs "$VERSION"')
   })
 
-  test('the package job builds, checks and smoke-tests the .deb and the .rpm, then drafts', () => {
-    const runs = (release.jobs.package?.steps ?? []).map((s) => s.run ?? '')
+  test('the package job builds, checks and smoke-tests the .deb and the .rpm; the draft job drafts them', () => {
+    const built = (release.jobs.package?.steps ?? []).map((s) => s.run ?? '')
+    expect(built.some((r) => r.includes('gh release create'))).toBe(false)
+    // The package job's steps, then the draft job's: the draft comes after the smoke.
+    const runs = [...built, ...(release.jobs.draft?.steps ?? []).map((s) => s.run ?? '')]
     const at = (command: string) => runs.findIndex((r) => r.includes(command))
     expect(runs).toContain('npm run package -- --targets deb,rpm')
     expect(runs).toContain('npm run package:check -- --targets deb,rpm')
@@ -68,6 +71,7 @@ describe('release.yml', () => {
     expect(runs.find((r) => r.includes('apt-get install'))).toMatch(/\brpm\b/)
     const draft = runs[at('gh release create')] ?? ''
     expect(draft).toContain('--draft --verify-tag')
+    expect(draft).toContain('sha256sum --check --strict SHA256SUMS')
     // The shell's variables in the step, not template placeholders.
     const VERSION = '$' + '{VERSION}'
     for (const asset of [

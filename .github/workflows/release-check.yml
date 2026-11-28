@@ -1,13 +1,25 @@
-# The release check's runner, measured before the check is built on it: whether the ubuntu-24.04 VM
-# restricts unprivileged user namespaces, loads AppArmor profiles, offers KVM and starts a headless
-# Wayland compositor. Run by hand on a ref; the check proper replaces this job.
+# The release check's machine half: the packages installed on this throwaway runner VM, started from
+# the launcher with the sandbox on, smoked, photographed and removed, and tried in stock Ubuntu and
+# Fedora containers; the evidence is an artifact a release-reviewer reads. release.yml calls it on
+# a tag's packages. Run by hand on a ref, it is a rehearsal: it builds that ref's packages first,
+# and its result is never a release's.
 name: release-check
 
 on:
+  workflow_call:
+    inputs:
+      tag:
+        description: The tag released, vX.Y.Z
+        type: string
+        required: true
+      artifact:
+        description: The run artifact holding the .deb, the .rpm and SHA256SUMS
+        type: string
+        required: true
   workflow_dispatch:
     inputs:
       ref:
-        description: The commit, branch or tag to check out
+        description: The commit, branch or tag to rehearse on
         type: string
         required: true
 
@@ -17,8 +29,11 @@ permissions:
 jobs:
   # A rehearsal builds its packages from the ref as release.yml's package job does, up to SHA256SUMS.
   build:
+    if: inputs.ref != ''
     runs-on: ubuntu-24.04
     timeout-minutes: 45
+    permissions:
+      contents: read
     env:
       # A ref's checkout may be a detached HEAD, which builds the sandbox unless told.
       MENKAR_FLAVOR_BUILD: menkar
@@ -41,6 +56,10 @@ jobs:
           sudo apt-get install -y rpm cpio xvfb xauth libnss3 libgbm1 libasound2t64 libgtk-3-0t64 \
             libxss1 libnotify4 libsecret-1-0
       - run: npm ci
+      # The suite's `menkar open` tests run the CLI with Electron's own binary, which npm ci does not
+      # fetch.
+      - name: Electron's binary
+        run: node node_modules/electron/install.js
       - run: npm run package -- --targets deb,rpm
       - run: npm run package:check -- --targets deb,rpm
       - run: npm run package:smoke
@@ -60,41 +79,55 @@ jobs:
           retention-days: 30
           if-no-files-found: error
 
-  probe:
+  check:
+    needs: build
+    # Called by release.yml, build is skipped and the tag's packages are given.
+    if: ${{ !cancelled() && (needs.build.result == 'success' || needs.build.result == 'skipped') }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    env:
+      TAG: ${{ inputs.tag }}
+      SHA: ${{ needs.build.outputs.sha }}
+      ARTIFACT: ${{ inputs.artifact || needs.build.outputs.artifact }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ inputs.ref }}
-      - name: The runner's image
-        run: echo "ImageOS=$ImageOS ImageVersion=$ImageVersion kernel=$(uname -r)"
-      - name: User namespaces and AppArmor
-        run: |
-          echo "--- sysctl"
-          sysctl kernel.apparmor_restrict_unprivileged_userns || true
-          echo "--- aa-status --enabled"
-          if sudo aa-status --enabled; then echo "exit=0"; else echo "exit=$?"; fi
-          echo "--- unshare --user true"
-          if unshare --user true; then echo "exit=0"; else echo "exit=$?"; fi
-      - name: KVM
-        run: ls -l /dev/kvm || echo "no /dev/kvm"
-      - name: The recorded AppArmor profile loads
-        run: |
-          if sudo apparmor_parser -r tests/data/package/apparmor-profile; then echo "exit=0"; else echo "exit=$?"; fi
-          sudo aa-status | grep menkar || echo "menkar not listed"
-      - name: A headless Wayland compositor
+          ref: ${{ inputs.tag || needs.build.outputs.sha }}
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: npm
+      - name: Xvfb and the libraries Electron loads
         run: |
           sudo apt-get update
-          sudo apt-get install -y weston
-          export XDG_RUNTIME_DIR="$RUNNER_TEMP/xdg"
-          mkdir -m 700 -p "$XDG_RUNTIME_DIR"
-          weston --backend=headless --socket=probe-0 > "$RUNNER_TEMP/weston.log" 2>&1 &
-          pid=$!
-          for _ in $(seq 1 20); do
-            if [ -S "$XDG_RUNTIME_DIR/probe-0" ]; then break; fi
-            sleep 0.5
-          done
-          if [ -S "$XDG_RUNTIME_DIR/probe-0" ]; then echo "weston=started"; else echo "weston=not-started"; fi
-          kill "$pid" || true
-          cat "$RUNNER_TEMP/weston.log"
+          sudo apt-get install -y xvfb xauth libnss3 libgbm1 libasound2t64 libgtk-3-0t64 \
+            libxss1 libnotify4 libsecret-1-0
+      - run: npm ci
+      - name: Electron's binary
+        run: node node_modules/electron/install.js
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ env.ARTIFACT }}
+          path: ${{ runner.temp }}/packages
+      - name: The release check
+        id: check
+        run: |
+          if [ -n "$TAG" ]; then
+            name="release-check-$TAG"
+            mode=(--tag "$TAG")
+          else
+            name="release-check-rehearsal-${SHA:0:8}"
+            mode=(--rehearsal "$SHA")
+          fi
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+          npm run release:check -- --packages "$RUNNER_TEMP/packages" "${mode[@]}" \
+            --out "release-check/$name"
+      - if: always() && steps.check.outputs.name != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ steps.check.outputs.name }}
+          path: release-check/${{ steps.check.outputs.name }}/
+          retention-days: 30
+          if-no-files-found: error

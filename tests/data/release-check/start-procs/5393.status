@@ -1,0 +1,61 @@
+Name:	menkar
+Umask:	0022
+State:	S (sleeping)
+Tgid:	5393
+Ngid:	0
+Pid:	5393
+PPid:	5391
+TracerPid:	0
+Uid:	1001	1001	1001	1001
+Gid:	1001	1001	1001	1001
+FDSize:	64
+Groups:	1001 
+NStgid:	5393	3
+NSpid:	5393	3
+NSpgid:	5344	0
+NSsid:	5344	0
+Kthread:	0
+VmPeak:	55094864 kB
+VmSize:	55094864 kB
+VmLck:	       0 kB
+VmPin:	       0 kB
+VmHWM:	   13696 kB
+VmRSS:	   13696 kB
+RssAnon:	   10156 kB
+RssFile:	    3540 kB
+RssShmem:	       0 kB
+VmData:	    5812 kB
+VmStk:	     152 kB
+VmExe:	  167852 kB
+VmLib:	   27032 kB
+VmPTE:	     268 kB
+VmSwap:	       0 kB
+HugetlbPages:	       0 kB
+CoreDumping:	0
+THP_enabled:	1
+untag_mask:	0xffffffffffffffff
+Threads:	1
+SigQ:	0/110210
+SigPnd:	0000000000000000
+ShdPnd:	0000000000000000
+SigBlk:	0000000000000000
+SigIgn:	0000000000001002
+SigCgt:	0000000000010000
+CapInh:	0000000000000000
+CapPrm:	0000000000200000
+CapEff:	0000000000200000
+CapBnd:	000001ffffffffff
+CapAmb:	0000000000000000
+NoNewPrivs:	1
+Seccomp:	0
+Seccomp_filters:	0
+Speculation_Store_Bypass:	thread vulnerable
+SpeculationIndirectBranch:	conditional enabled
+Cpus_allowed:	ffff
+Cpus_allowed_list:	0-15
+Mems_allowed:	00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000001
+Mems_allowed_list:	0
+voluntary_ctxt_switches:	3
+nonvoluntary_ctxt_switches:	2
+x86_Thread_features:	
+x86_Thread_features_locked:	
