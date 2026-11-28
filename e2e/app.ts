@@ -48,7 +48,7 @@ export async function launchApp(options: LaunchOptions = {}): Promise<LaunchedAp
       'e2e runs only through `npm run ui-check` (xvfb-run); refusing to open a window here',
     )
   }
-  await ensureDisplay()
+  await bounded(ensureDisplay(), 15_000, "this worker's X server")
   const root = mkdtempSync(join(tmpdir(), 'menkar-e2e-'))
   const home = join(root, 'home')
   mkdirSync(home)
@@ -94,17 +94,31 @@ export async function launchApp(options: LaunchOptions = {}): Promise<LaunchedAp
   const window = await app.firstWindow()
   // The first window exists before its script runs: a key or a click sent earlier finds no
   // handler and is lost. The header's Settings button is built just before the key handlers.
-  await window.waitForSelector('#settings-button', { state: 'attached' })
+  await window.waitForSelector('#settings-button', { state: 'attached', timeout: 30_000 })
   return {
     root,
     env,
     app,
     window,
     async close() {
-      await endSessions(app)
-      await app.close()
+      await bounded(endSessions(app), 15_000, "ending the app's sessions")
+      await bounded(app.close(), 15_000, 'closing the app')
       rmSync(root, { recursive: true, force: true })
     },
+  }
+}
+
+// A wait that has no timeout of its own, given one that names it: a test that times out while
+// one of these hangs otherwise says nothing of where.
+async function bounded<T>(promise: Promise<T>, ms: number, what: string): Promise<T> {
+  let timer: NodeJS.Timeout | undefined
+  const late = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error(`${what}: not done after ${ms} ms`)), ms)
+  })
+  try {
+    return await Promise.race([promise, late])
+  } finally {
+    clearTimeout(timer)
   }
 }
 
