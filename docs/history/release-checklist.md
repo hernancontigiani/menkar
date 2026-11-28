@@ -423,3 +423,9 @@ docker run --rm -it fedora:latest bash
 installs this version; and on Fedora `dnf install menkar` verifies the repository's metadata with
 no error and installs this version (a key it offers to import has that same fingerprint). The `publish` run's log says "Uploading with
 OIDC" (a warning about the API key fallback means OIDC was refused: say so).
+
+## What no machine covers, said plainly
+
+> Left on 2026-11-28: the Wayland start was dropped, D10 (`set`).
+- **The human's own Wayland desktop.** The release check starts the installed app under a
+  headless Wayland compositor and under X11, not under GNOME.

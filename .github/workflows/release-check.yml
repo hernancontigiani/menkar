@@ -31,7 +31,8 @@ jobs:
   build:
     if: inputs.ref != ''
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    # Rehearsal 2's build took 10 min 19 s; about one and a half times that.
+    timeout-minutes: 16
     permissions:
       contents: read
     env:
@@ -84,7 +85,8 @@ jobs:
     # Called by release.yml, build is skipped and the tag's packages are given.
     if: ${{ !cancelled() && (needs.build.result == 'success' || needs.build.result == 'skipped') }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    # Rehearsal 2's check took 10 min 2 s (every stage); about one and a half times that.
+    timeout-minutes: 15
     permissions:
       contents: read
     env:

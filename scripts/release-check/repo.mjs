@@ -96,15 +96,17 @@ export function readAttempt(kind, output, fingerprint, tag) {
     }
   }
   const keys = (/^RC-KEYS (.*)$/m.exec(output)?.[1] ?? '').trim().split(/\s+/).filter(Boolean)
-  const short = flat.slice(-8).toLowerCase()
+  // rpm names an imported key by its fingerprint (rpm 6) or by its last 8 hex digits (rpm 4).
+  const full = flat.toLowerCase()
+  const ok = keys.some((key) => key === full || key === full.slice(-8))
   return {
     installed,
     version,
     checks: [
       {
         id: 'repo.rpm.key-fingerprint',
-        ok: keys.includes(short),
-        detail: `rpm's keys: ${keys.join(', ') || 'none'}; the doc's ends ${short}`,
+        ok,
+        detail: `rpm's keys: ${keys.join(', ') || 'none'}; the doc's ${fingerprint}`,
       },
     ],
   }

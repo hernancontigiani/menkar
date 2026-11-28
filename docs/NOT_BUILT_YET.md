@@ -651,5 +651,9 @@ a hold before a change is journaled is decided if it is above.
 - **`prompt-hook.mjs` on the release's own `statusline.js`**: it runs `src/core/context/statusline.ts`
   of the exported tag through Vite, not the program inside the `.deb`'s `app.asar`. **Trigger:** a
   build step that changes `statusline.js` beyond bundling it.
-- **The human's own GNOME session**: the start is checked under Xvfb and under a headless Wayland
-  compositor, not under GNOME Shell. **Trigger:** a start that works on both and fails on GNOME.
+- **A start under Wayland**: the start is checked on X11 (Xvfb) only. Under a headless weston on the
+  runner the app runs but its first window is not reliably shown (GTK finds no seat), so no
+  Wayland start is checked (D10, `set`, 2026-11-28); before Publish the only Wayland cover is the
+  human's daily build of `main`, the same code but not the same bytes. **Trigger:** a Wayland-only
+  start failure reported. Then a compositor with a virtual seat (weston with a test input, or
+  `cage`) is tried on the runner.

@@ -1068,4 +1068,93 @@ touch none of them. So:
 
 ## Execution log
 
-(Written by the executing session.)
+### `menkar-t246` (task 246), 2026-11-28
+
+D1–D14 as recommended (1.221). Blocks 0–8 executed in one session; what reached `main` went by
+PRs #12 and #14 (`set`).
+
+**Block 0** (run 46164371250, image `ubuntu24` 20261122.23.1, kernel 7.0.0-1020-azure):
+`kernel.apparmor_restrict_unprivileged_userns = 1`, `aa-status --enabled` exit 0,
+`unshare --user true` exit 0, `/dev/kvm` present, the recorded profile loads and is listed with
+its binary absent, `weston --backend=headless` starts. So D2's fallback is not needed (no human
+start before Publish, no KVM image) and D10 is (c).
+
+**Deviations and what the plan did not anticipate:**
+- **`package:smoke` fails on the runner without Electron's own binary**: three `menkar open`
+  tests run the CLI with `node_modules/electron/dist/electron` and the tree's `out/`, which no job
+  fetched or built (run 46165051677). Pre-existing in `release.yml`'s `package` job, a release
+  blocker: an `install.js` step was added there (beyond §6's "package changes only as D11 says"),
+  and the check job builds `out/` before stage smoke.
+- **Packages are named `menkar_0.1.0_amd64.deb` and `menkar-0.1.0.x86_64.rpm`**, not with the
+  full Version: verify reads the Version from inside each file (`dpkg-deb -f`, the `.rpm`'s
+  header parsed by hand, since this machine has no `rpm`).
+- **Processes of a sandboxed start** are found by `PPid` from the main, not by `exe`: a sandboxed
+  child's `exe` link is unreadable from outside its namespace, and Chromium's children rewrite
+  their cmdline as one space-joined string (the fixtures of test 3 show it). In Fedora's container
+  root cannot read another user's `exe` (no `CAP_SYS_PTRACE`), so stage rpm reads `cmdline`.
+- **Headless weston's default renderer is a no-op** that never paints, so no window was ever
+  "shown": `--renderer=pixman`.
+- **`newWindow` with one project opens no window**: the sandboxed spec uses `newWindowWithProject`.
+- **The packaged binary does not honour `-r`** (measured on 0.1.0-514, extracted: main's clock
+  unshifted after a ten-day shift): release shots are seeded at the run's instant
+  (`RELEASE_INSTANT = 'live'`).
+- **rpm 6 names an imported key by its full fingerprint**, not by the short id; the repo stage
+  accepts both (a test each).
+- **Test 8's "no `id-token` outside `upload`"** would refuse Pages' deploy in `docs.yml`, which
+  needs it: that job is allowed too.
+- **Removed `expect` lines**: `check-test-integrity` refuses them, so the replaced
+  `workflows.test.ts` and `release-workflow.test.ts` rules keep their lines and narrow what they
+  loop over.
+- **The captures went dark-only mid-plan** (1.222, `menkar-t252`): D6's 32 images became 16
+  (8 screens × en/es, dark).
+- **`/usr/bin/menkar`** is asserted to resolve inside `/opt/Menkar` (my choice), so it holds before
+  and after 1.220's launcher (`/opt/Menkar/bin/menkar`).
+- **A SIGTERM hang** seen on 0.1.0-514 in the dev container (main alive > 40 s, windows gone) did
+  not happen on the runner with current `main`: `start.exit` passes there. Withdrawn.
+- **Codex's stand-in refused a log folder outside `$TMPDIR`**, which `release:probes` sets short
+  for Electron's socket: fixed by `codex` in its folder.
+- **Block 7's verification** (a fresh reviewer session on the rehearsal's evidence, its cost, two
+  injected defects) is run by sessions `set` starts: the clean folder and two blind copies, each
+  with one defect (tasks 258 and 259); this session prepared them and holds the key.
+
+**Local runs** (the dev container, 0.1.0-514): deb, depends (8 ELF files, none missing), start
+(sandboxed: no `--no-sandbox`, renderer `Seccomp: 2`), remove pass; the VM checks skipped.
+`--repository --tag v0.0.0` against today's empty Cloudsmith, the retry at 30 s: both
+fingerprints pass, `apt update` fails with `E: … does not have a Release file`, kept in the
+evidence, as expected before the first upload. `release:probes v0.1.0 --packages` on rehearsal 1's
+`.deb` (0.1.0-570): Claude's two and OpenCode's three pass; Codex's two failed (the stand-in, above).
+
+**Rehearsal 1** (run 46168641889, b4d82853): 32 of 37 checks pass on the runner, AppArmor loaded
+and unloaded, the sandbox on. The four failures were the bugs above, fixed in PR #14.
+
+**Rehearsal 2** (run 46171214472, 00de10c8, 0.1.0-573): 36 of 37 pass — the sandboxed spec (a
+terminal ran sandboxed, a second window opened), smoke 464/464 on `/opt/Menkar/menkar`, 16 dark
+shots, rpm. Build 10 min 19 s, check 10 min 2 s: `timeout-minutes` 16 and 15. The one failure was
+`start.wayland-window`: under headless weston (pixman renderer too) the app runs but its first
+window is never "shown" on the runner, and shown only sometimes in a local container, GTK finding
+no seat. **D10 became (a)** (`set`, 2026-11-28, under 1.221's "weston if it starts, else X11"):
+the Wayland start is dropped and said plainly (`docs/release-checklist.md`, `docs/NOT_BUILT_YET.md`).
+
+**The deliberate red** (branch `test/deliberate-no-sandbox`, never merged): `linux.desktop.Exec`
+is refused by electron-builder (run 46173915931); with `executableArgs: ["--no-sandbox"]`
+(run 46174209799) `package:check` already fails the build ("menkar.desktop … passes extra
+flags"), so the defect never reaches a draft. The release check's own reds were then seen locally
+on rehearsal 2's `.deb`, repacked with one defect each (`dpkg-deb -R`, edit, `-b`, a new
+`SHA256SUMS`): `libasound2t64 | libasound2` dropped from `Depends` fails `depends.ldd`
+("libasound.so.2 => not found") and `depends.version`; `--no-sandbox` in the launcher's `Exec`
+fails `deb.desktop-file` and `start.no-no-sandbox`, naming the main, both zygotes, the GPU,
+utility and renderer processes.
+
+**`release:probes v0.1.0 --packages`** on rehearsal 2's `.deb` (0.1.0-573), tree `main` @fcb9400:
+Claude's `permission` and `prompt-hook` (2.1.332), OpenCode's three (v2.3.0) and Codex's
+`worker` and `orchestrator` (0.169.0) pass; the folder holds `probes.json`, each probe's output
+and only the declared files; no `/tmp/menkar-release-probes-*` or `menkar-codex-login-*` left.
+`--cursor` without `--approved-by-human` exits 2.
+
+**Rehearsal 3** (run 46177991476, PR #20's branch @ef7944fa, the final code; build 9 min 40 s,
+check 9 min 9 s): 35 of 36 pass. The one failure is stage smoke's PRF-20 (`preferences-rows.spec.ts:222`),
+the app hanging at a test's teardown, `menkar-t253`'s task 253, not the release check. The
+reviewer's folder, `$MENKAR_FILES/release-rehearsal-6ebb300f/`, holds that run's evidence, a
+`release:probes` run on the same `.deb` from the tree at ef7944fa (all pass), and its
+`SHA256SUMS`; `--bind` there prints one blocking line, by design for any rehearsal ("a rehearsal
+result, not a release's"), and no hash mismatch.
