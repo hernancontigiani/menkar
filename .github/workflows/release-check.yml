@@ -1,0 +1,55 @@
+# The release check's runner, measured before the check is built on it: whether the ubuntu-24.04 VM
+# restricts unprivileged user namespaces, loads AppArmor profiles, offers KVM and starts a headless
+# Wayland compositor. Run by hand on a ref; the check proper replaces this job.
+name: release-check
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: The commit, branch or tag to check out
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+      - name: The runner's image
+        run: echo "ImageOS=$ImageOS ImageVersion=$ImageVersion kernel=$(uname -r)"
+      - name: User namespaces and AppArmor
+        run: |
+          echo "--- sysctl"
+          sysctl kernel.apparmor_restrict_unprivileged_userns || true
+          echo "--- aa-status --enabled"
+          if sudo aa-status --enabled; then echo "exit=0"; else echo "exit=$?"; fi
+          echo "--- unshare --user true"
+          if unshare --user true; then echo "exit=0"; else echo "exit=$?"; fi
+      - name: KVM
+        run: ls -l /dev/kvm || echo "no /dev/kvm"
+      - name: The recorded AppArmor profile loads
+        run: |
+          if sudo apparmor_parser -r tests/data/package/apparmor-profile; then echo "exit=0"; else echo "exit=$?"; fi
+          sudo aa-status | grep menkar || echo "menkar not listed"
+      - name: A headless Wayland compositor
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y weston
+          export XDG_RUNTIME_DIR="$RUNNER_TEMP/xdg"
+          mkdir -m 700 -p "$XDG_RUNTIME_DIR"
+          weston --backend=headless --socket=probe-0 > "$RUNNER_TEMP/weston.log" 2>&1 &
+          pid=$!
+          for _ in $(seq 1 20); do
+            if [ -S "$XDG_RUNTIME_DIR/probe-0" ]; then break; fi
+            sleep 0.5
+          done
+          if [ -S "$XDG_RUNTIME_DIR/probe-0" ]; then echo "weston=started"; else echo "weston=not-started"; fi
+          kill "$pid" || true
+          cat "$RUNNER_TEMP/weston.log"
