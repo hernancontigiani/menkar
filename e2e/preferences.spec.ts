@@ -48,7 +48,7 @@ test('PRF-1, PRF-3 Ctrl+, opens Settings on Appearance, every row at its default
     await section(prefs, 'appearance')
     await expect(prefs.locator('[data-key="color_scheme"]')).toHaveValue('system')
     await expect(prefs.locator('[data-expander="ui_style"] summary')).toContainText(
-      'Terminal workspace',
+      'Classic (Adwaita)',
     )
     await expect(prefs.locator('[data-expander="terminal_theme"] summary')).toContainText('VS Code')
     await section(prefs, 'language')
@@ -113,12 +113,13 @@ test('PRF-14, PRF-16, PRF-17 a theme is saved and recolors every window at once'
   const launched = await launchApp({
     prepare: ({ root: base }) => {
       root = base
+      writeState(base, { ui_style: 'tui' })
       return undefined
     },
   })
   try {
-    // A first start (no state at all) is on VS Code (decision 1.41), following the system's scheme,
-    // which is light under xvfb: Light Modern's #f8f8f8.
+    // With no theme saved, Terminal workspace is on VS Code (decision 1.41), following the system's
+    // scheme, which is light under xvfb: Light Modern's #f8f8f8.
     await expect.poll(() => cssVar(launched.window, '--bg')).toBe('#f8f8f8')
     const before = await cssVar(launched.window, '--bg')
     const prefs = await openSettings(launched.app, launched.window)

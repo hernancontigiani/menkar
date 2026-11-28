@@ -4,7 +4,8 @@
 export const LOCALES = ['en', 'es'] as const
 export type Locale = (typeof LOCALES)[number]
 
-export const THEMES = ['light', 'dark'] as const
+// Dark only, in the human's look: the site shows the dark image whatever the page's own theme.
+export const THEMES = ['dark'] as const
 export type Theme = (typeof THEMES)[number]
 
 export interface Clip {

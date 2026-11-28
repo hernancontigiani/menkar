@@ -1,4 +1,4 @@
-// The site's captures: one launch per locale × theme on the seeded world, every scene walked in
+// The site's captures: one launch per locale, in dark, on the seeded world, every scene walked in
 // the registry's order, each image written raw for site/scripts/import-captures.mjs to import.
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'

@@ -311,6 +311,7 @@ export function savedCursorTab(
       settings: {
         terminal_theme: catppuccin(settings.color_scheme),
         terminal_colors: 'theme',
+        ui_style: 'tui',
         ...settings,
       },
     }),

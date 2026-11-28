@@ -14,7 +14,7 @@ export interface MenkarOptions {
 export interface Menkar {
   shotForPage(slug: string, locale: Locale, pagePath: string): MdNode[]
   shotForMarkdown(slug: string, locale: Locale, imageUrl: (path: string) => string): MdNode
-  captureFile(slug: string, locale: Locale, theme: 'light' | 'dark'): string
+  captureFile(slug: string, locale: Locale): string
 }
 export interface TransformContext {
   locale: Locale

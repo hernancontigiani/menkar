@@ -714,6 +714,10 @@ is the human's call.
 
 ## Look — the whole window, both styles, every theme
 
+> Left on 2026-11-28 (decision 1.222): Classic (Adwaita) became the default interface style.
+strip, panes and terminals, the dialogs, the Usage window, the two interface styles
+(**Terminal workspace**, the default, and **Classic (Adwaita)**) and every color theme in its light
+
 > Left on 2026-11-11: agent-tablet leaves Menkar; what named it is said in Menkar's own terms or dropped (decision 1.68).
 Where a number comes from agent-tablet's own stylesheet or code it is stated as such. Where a widget
 takes its look from libadwaita 1.5 (the toolkit agent-tablet uses; GTK 4.14) the libadwaita value is

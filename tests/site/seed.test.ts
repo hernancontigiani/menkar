@@ -122,7 +122,7 @@ describe('the two locales', () => {
     const now = local(20, 12, 0)
     const raw = async (locale: Locale) => {
       const dirs = newRoot(`raw-${locale}`)
-      await seed(dirs, locale, 'light', now)
+      await seed(dirs, locale, 'dark', now)
       return readFileSync(join(dirs.root, 'config', 'menkar', 'tasks.json'), 'utf8')
     }
     expect(await raw('es')).not.toBe(await raw('en'))

@@ -1,5 +1,5 @@
-// The site's Markdown extensions, over a registry of the test's own: a capture resolves to its light
-// and dark image in the page's locale, a label to the app's text, and anything unknown throws, so a
+// The site's Markdown extensions, over a registry of the test's own: a capture resolves to its dark
+// image in the page's locale, whatever the page's theme, a label to the app's text, and anything unknown throws, so a
 // page that names it does not build.
 import { describe, expect, test } from 'vitest'
 import {
@@ -25,7 +25,7 @@ const menkar = createMenkar({
 })
 
 describe('shot:', () => {
-  test("a page shows the light and the dark image of its locale, each hidden in the other's theme", () => {
+  test('a page shows the dark image of its locale, in either theme, with nothing hiding it', () => {
     const nodes = menkar.shotForPage(
       'board-demo',
       'es',
@@ -33,35 +33,18 @@ describe('shot:', () => {
     )
     expect(nodes).toEqual([
       {
-        type: 'emphasis',
-        data: { hName: 'span', hProperties: { className: ['dark:sl-hidden'] } },
-        children: [
-          {
-            type: 'image',
-            url: '../../../../assets/captures/es/light/board-demo.png',
-            alt: 'El Tablero con tres tareas',
-          },
-        ],
-      },
-      {
-        type: 'emphasis',
-        data: { hName: 'span', hProperties: { className: ['light:sl-hidden'] } },
-        children: [
-          {
-            type: 'image',
-            url: '../../../../assets/captures/es/dark/board-demo.png',
-            alt: 'El Tablero con tres tareas',
-          },
-        ],
+        type: 'image',
+        url: '../../../../assets/captures/es/dark/board-demo.png',
+        alt: 'El Tablero con tres tareas',
       },
     ])
   })
 
-  test("a page's Markdown shows the light image at the URL the build gives it", () => {
+  test("a page's Markdown shows the dark image at the URL the build gives it", () => {
     const node = menkar.shotForMarkdown('board-demo', 'en', (path) => `https://example.com/${path}`)
     expect(node).toEqual({
       type: 'image',
-      url: 'https://example.com/en/light/board-demo.png',
+      url: 'https://example.com/en/dark/board-demo.png',
       alt: 'The Board with three tasks',
     })
   })
@@ -81,7 +64,7 @@ describe('shot:', () => {
       shot: (slug: string) => menkar.shotForMarkdown(slug, 'en', (path) => `/${path}`),
     }
     expect(transformNode({ type: 'image', url: 'shot:board-demo', alt: '' }, context)).toEqual([
-      { type: 'image', url: '/en/light/board-demo.png', alt: 'The Board with three tasks' },
+      { type: 'image', url: '/en/dark/board-demo.png', alt: 'The Board with three tasks' },
     ])
     expect(transformNode({ type: 'image', url: './plain.png', alt: '' }, context)).toBeUndefined()
   })

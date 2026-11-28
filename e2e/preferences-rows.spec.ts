@@ -130,7 +130,7 @@ test('PRF-10, PRF-11 Follow system: a desktop switch recolors every window; a na
 
 test('PRF-12, PRF-13 Classic: a plain window, no frame labels, neutral or the theme’s terminal colors (decision 1.42); back again', async () => {
   await withTerminal(
-    { color_scheme: 'dark', terminal_colors: 'neutral' },
+    { color_scheme: 'dark', terminal_colors: 'neutral', ui_style: 'tui' },
     async ({ app, window, root }) => {
       const label = window.locator('.frame-label').first()
       await expect(label).toBeVisible()

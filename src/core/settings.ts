@@ -48,7 +48,7 @@ export const FILES_BRING = ['chooser', 'newest'] as const
 export const FILES_TRASH_DAYS_MAX = 365
 
 export const DEFAULT_SETTINGS: Settings = {
-  ui_style: 'tui',
+  ui_style: 'classic',
   terminal_theme: 'VS Code',
   color_scheme: 'system',
   font: '',
