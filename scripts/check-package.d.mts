@@ -5,6 +5,8 @@ export interface Package {
   // app.asar's files, `/out/main/index.js`
   asar: string[]
   postinst: string
+  postrm: string
+  launcher: string
   profile: string
   desktop: string
 }
@@ -17,6 +19,8 @@ export interface Rpm {
   // app.asar's files, `/out/main/index.js`
   asar: string[]
   postinst: string
+  postrm: string
+  launcher: string
   profile: string
   desktop: string
 }

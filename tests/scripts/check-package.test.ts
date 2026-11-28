@@ -18,14 +18,17 @@ import {
   packageVersion,
 } from '../../scripts/package.mjs'
 
-// The post-install, profile and launcher recorded from a real `npm run package`
+// The post-install, post-remove, profile and .desktop recorded from a real `npm run package`
 // (electron-builder 26.18.0), so a template change upstream shows here as a red, not as a broken
 // install on the human's machine.
 const data = (name: string) => readFileSync(join(__dirname, '..', 'data', 'package', name), 'utf8')
+// The launcher script is packaged as it is in the tree.
+const LAUNCHER = readFileSync(join(__dirname, '..', '..', 'build', 'linux', 'launcher.sh'), 'utf8')
 
 // What app.asar must hold: the app, and the programs agents run through Electron's binary.
 const PROGRAMS = [
   'index',
+  'cli',
   'statusline',
   'mcp-server',
   'codex-notify',
@@ -40,6 +43,7 @@ const good = (): Package => ({
     ' Depends: libgtk-3-0, libnotify4, libnss3, libxss1, libxtst6, xdg-utils, libatspi2.0-0, libuuid1, libsecret-1-0, libasound2t64 | libasound2\n',
   files: [
     '/opt/Menkar/menkar',
+    '/opt/Menkar/bin/menkar',
     '/opt/Menkar/chrome-sandbox',
     '/opt/Menkar/resources/app.asar',
     '/opt/Menkar/resources/apparmor-profile',
@@ -60,6 +64,8 @@ const good = (): Package => ({
   ],
   asar: PROGRAMS,
   postinst: data('postinst'),
+  postrm: data('postrm'),
+  launcher: LAUNCHER,
   profile: data('apparmor-profile'),
   desktop: data('menkar.desktop'),
 })
@@ -119,6 +125,39 @@ describe('package:check', () => {
       (p: Package) => ({
         ...p,
         postinst: p.postinst.replaceAll('update-alternatives --install', 'true'),
+      }),
+    ],
+    [
+      'the link to the launcher (/usr/bin/menkar would start Chromium for --version)',
+      (p: Package) => ({
+        ...p,
+        postinst: p.postinst.replaceAll("'/opt/Menkar/bin/menkar'", "'/opt/Menkar/menkar'"),
+      }),
+    ],
+    [
+      'the launcher script',
+      (p: Package) => ({ ...p, files: p.files.filter((f) => f !== '/opt/Menkar/bin/menkar') }),
+    ],
+    [
+      'the commands that print and end as plain Node',
+      (p: Package) => ({ ...p, launcher: p.launcher.replace('usage) node "$@" ;;', '') }),
+    ],
+    [
+      'the plain Node program those commands run',
+      (p: Package) => ({ ...p, asar: p.asar.filter((f) => !f.endsWith('/cli.js')) }),
+    ],
+    [
+      "a post-remove that leaves an upgrade alone (rpm's old %postun runs after the new %post)",
+      (p: Package) => ({
+        ...p,
+        postrm: p.postrm.replace('upgrade|failed-upgrade|1|2) exit 0 ;;', ''),
+      }),
+    ],
+    [
+      "the post-remove's launcher alternative",
+      (p: Package) => ({
+        ...p,
+        postrm: p.postrm.replace("'/opt/Menkar/bin/menkar'", "'/opt/Menkar/menkar'"),
       }),
     ],
     [
@@ -249,6 +288,8 @@ describe('the sandbox package', () => {
       files,
       asar: PROGRAMS,
       postinst: sandboxData('postinst'),
+      postrm: sandboxData('postrm'),
+      launcher: LAUNCHER,
       profile: sandboxData('apparmor-profile'),
       desktop: sandboxData('menkar-sandbox.desktop'),
     }
@@ -339,12 +380,14 @@ const goodRpm = (): Rpm => ({
   info: rpmData('info').replace(/^Release {5}: .*$/m, 'Release     : 12.gabcdef12'),
   requires: rpmData('requires').split('\n').filter(Boolean),
   postinst: rpmData('scripts'),
+  postrm: rpmData('scripts'),
 })
 
 describe('package:check on the .rpm', () => {
   test('the .rpm as built passes, with the same post-install as the .deb', () => {
     expect(checkRpm(goodRpm())).toEqual([])
     expect(rpmData('scripts')).toContain(data('postinst').trim())
+    expect(rpmData('scripts')).toContain(data('postrm').trim())
   })
 
   test('a dirty build passes too: its Release is the same revision as the .deb', () => {

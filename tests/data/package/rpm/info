@@ -1,14 +1,14 @@
 Name        : menkar
 Version     : 0.1.0
-Release     : 399.g43fd6aa5.dirty.20261120123942
+Release     : 568.g0abf1c16.dirty.20261128163712
 Architecture: x86_64
 Install Date: (not installed)
 Group       : default
-Size        : 294842265
+Size        : 294873684
 License     : GPL-3.0-or-later
 Signature   : (none)
-Source RPM  : menkar-0.1.0-399.g43fd6aa5.dirty.20261120123942.src.rpm
-Build Date  : Fri Nov 20 12:43:17 2026
+Source RPM  : menkar-0.1.0-568.g0abf1c16.dirty.20261128163712.src.rpm
+Build Date  : Sat Nov 28 16:38:34 2026
 Build Host  : builder
 Relocations : / 
 Packager    : Hernan Contigiani <maintainer@example.com>

@@ -35,7 +35,7 @@ export const FLAVOURS = {
 const literal = (text) => text.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')
 
 /**
- * @typedef {{ version: string, control: string, files: string[], asar: string[], postinst: string, profile: string, desktop: string }} Package
+ * @typedef {{ version: string, control: string, files: string[], asar: string[], postinst: string, postrm: string, launcher: string, profile: string, desktop: string }} Package
  * `version` is the app's (package.json); the package's own is it with a revision of its build.
  * `asar` lists app.asar's files, `/out/main/index.js`.
  * @param {Package} pkg `files` are absolute paths inside the package, `/opt/...`
@@ -64,11 +64,13 @@ export function checkPackage(pkg, flavour = 'menkar') {
   return [...problems, ...checkContents(pkg, flavour)]
 }
 
-// What Electron's binary runs from inside app.asar: the app, the programs the agents run as plain
-// Node (Claude Code's statusline and Menkar's MCP server, Codex's notify, Cursor's hooks), and the
-// thread that reads OpenCode's database.
+// What Electron's binary runs from inside app.asar: the app, the commands that print and end (the
+// launcher runs them as plain Node), the programs the agents run as plain Node (Claude Code's
+// statusline and Menkar's MCP server, Codex's notify, Cursor's hooks), and the thread that reads
+// OpenCode's database.
 const PROGRAMS = [
   'index',
+  'cli',
   'statusline',
   'mcp-server',
   'codex-notify',
@@ -113,7 +115,7 @@ const REVISION = '\\d+\\.g[0-9a-f]{7,}(\\.dirty\\.\\d{14})?'
 
 /**
  * What a .deb and an .rpm must both hold: the files, the post-install, the profile, the launcher.
- * @param {{ files: string[], asar: string[], postinst: string, profile: string, desktop: string }} pkg
+ * @param {{ files: string[], asar: string[], postinst: string, postrm: string, launcher: string, profile: string, desktop: string }} pkg
  * @param {'menkar' | 'sandbox'} flavour
  * @returns {string[]}
  */
@@ -125,6 +127,7 @@ function checkContents(pkg, flavour) {
   const files = new Set(pkg.files)
   for (const path of [
     `${APP}/${NAME}`,
+    `${APP}/bin/${NAME}`,
     `${APP}/chrome-sandbox`,
     `${APP}/resources/app.asar`,
     `${APP}/resources/apparmor-profile`,
@@ -156,9 +159,9 @@ function checkContents(pkg, flavour) {
   const postinst = [
     [
       new RegExp(
-        `update-alternatives --install '/usr/bin/${quoted.name}' '${quoted.name}' '${quoted.app}/${quoted.name}'`,
+        `update-alternatives --install '/usr/bin/${quoted.name}' '${quoted.name}' '${quoted.app}/bin/${quoted.name}'`,
       ),
-      `links /usr/bin/${NAME}`,
+      `links /usr/bin/${NAME} to the launcher ${APP}/bin/${NAME}`,
     ],
     [
       new RegExp(`chmod 0755 '${quoted.app}/chrome-sandbox'`),
@@ -181,6 +184,35 @@ function checkContents(pkg, flavour) {
     if (!pattern.test(pkg.postinst)) problems.push(`postinst no longer ${what}`)
   }
 
+  // An upgrade removes nothing: rpm runs the old %postun after the new %post.
+  /** @type {Array<[RegExp, string]>} */
+  const postrm = [
+    [/^\s*upgrade\|failed-upgrade\|1\|2\) exit 0 ;;$/m, 'skips an upgrade'],
+    [
+      new RegExp(
+        `update-alternatives --remove '${quoted.name}' '${quoted.app}/bin/${quoted.name}'`,
+      ),
+      `removes the launcher's alternative`,
+    ],
+  ]
+  for (const [pattern, what] of postrm) {
+    if (!pattern.test(pkg.postrm)) problems.push(`postrm no longer ${what}`)
+  }
+
+  // The launcher runs the commands that print and end as plain Node, and the binary otherwise.
+  /** @type {Array<[RegExp, string]>} */
+  const launcher = [
+    [/^\s*ELECTRON_RUN_AS_NODE=1$/m, 'sets ELECTRON_RUN_AS_NODE'],
+    [/cli="\$app\/resources\/app\.asar\/out\/main\/cli\.js"/, 'runs out/main/cli.js'],
+    [/^\s*usage\) node "\$@" ;;$/m, 'runs usage as plain Node'],
+    [/^\s*--version\|-v\) node --version ;;$/m, 'runs --version as plain Node'],
+    [/^exec "\$binary" "\$@"$/m, 'starts the app otherwise'],
+  ]
+  for (const [pattern, what] of launcher) {
+    if (!pattern.test(pkg.launcher))
+      problems.push(`the launcher ${APP}/bin/${NAME} no longer ${what}`)
+  }
+
   if (
     !new RegExp(
       `^profile "${quoted.name}" "${quoted.app}/${quoted.name}" flags=\\(unconfined\\) \\{$`,
@@ -200,7 +232,7 @@ function checkContents(pkg, flavour) {
 }
 
 /**
- * @typedef {{ version: string, info: string, requires: string[], files: string[], asar: string[], postinst: string, profile: string, desktop: string }} Rpm
+ * @typedef {{ version: string, info: string, requires: string[], files: string[], asar: string[], postinst: string, postrm: string, launcher: string, profile: string, desktop: string }} Rpm
  * The .rpm, read with `rpm -qp`: `info` is `--info`, `requires` the lines of `--requires`,
  * `postinst` the `--scripts` output; `files` as for the .deb. Only the daily Menkar has one.
  * @param {Rpm} rpm
@@ -315,11 +347,13 @@ function readDeb(deb, version, flavour, NAME, APP) {
     execFileSync('sh', ['-c', `dpkg-deb --fsys-tarfile "$1" | tar -xO ".${path}"`, 'sh', deb], {
       encoding: 'utf8',
     })
+  // Only the header is read, so `head` closes the pipe and dpkg-deb reports a broken pipe; a
+  // header that did not arrive shows as the programs missing from app.asar.
   const asarHead = execFileSync(
     'sh',
     [
       '-c',
-      `dpkg-deb --fsys-tarfile "$1" | tar -xO ".$2" | head -c ${ASAR_HEADER_BYTES}`,
+      `dpkg-deb --fsys-tarfile "$1" 2>/dev/null | tar -xO ".$2" 2>/dev/null | head -c ${ASAR_HEADER_BYTES}`,
       'sh',
       deb,
       `${APP}/resources/app.asar`,
@@ -332,6 +366,8 @@ function readDeb(deb, version, flavour, NAME, APP) {
     files: listed(run('dpkg-deb', '-c', deb), 5),
     asar: asarEntries(asarHead),
     postinst: run('dpkg-deb', '-I', deb, 'postinst'),
+    postrm: run('dpkg-deb', '-I', deb, 'postrm'),
+    launcher: fileFromData(`${APP}/bin/${NAME}`),
     profile: fileFromData(`${APP}/resources/apparmor-profile`),
     desktop: fileFromData(`/usr/share/applications/${NAME}.desktop`),
   }
@@ -360,13 +396,15 @@ function readRpm(file, version, APP) {
     'sh',
     [
       '-c',
-      `rpm2cpio "$1" | cpio --quiet -i --to-stdout ".$2" | head -c ${ASAR_HEADER_BYTES}`,
+      `rpm2cpio "$1" 2>/dev/null | cpio --quiet -i --to-stdout ".$2" 2>/dev/null | head -c ${ASAR_HEADER_BYTES}`,
       'sh',
       file,
       `${APP}/resources/app.asar`,
     ],
     { maxBuffer: 2 * ASAR_HEADER_BYTES },
   )
+  // `--scripts` prints the post-install and the post-remove together.
+  const scripts = run('rpm', '-qp', '--scripts', file)
   const rpm = {
     version,
     info: run('rpm', '-qp', '--info', file),
@@ -379,7 +417,9 @@ function readRpm(file, version, APP) {
       }),
       0,
     ),
-    postinst: run('rpm', '-qp', '--scripts', file),
+    postinst: scripts,
+    postrm: scripts,
+    launcher: fileFromData(`${APP}/bin/menkar`),
     profile: fileFromData(`${APP}/resources/apparmor-profile`),
     desktop: fileFromData('/usr/share/applications/menkar.desktop'),
   }
