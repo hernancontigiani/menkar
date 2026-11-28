@@ -74,3 +74,8 @@ done; a skipped step is said to be skipped. Outside the gate: `npm run ui-check`
 real Electron app under `xvfb-run`) for anything the user sees.
 - **Execution sessions do not commit, branch, tag or push**; `set` commits after reviewing, when the
   human has asked it to, and pushes (1.85). Stage **by path**, never `git add -A` or `.`.
+
+> Replaced 2026-11-28 (task 243): set opens a PR with scripts/pr.mjs; a checkout would move the other sessions' edits in the shared tree.
+  history). `set` works on a branch (`feature/…`, `fix/…`), commits after reviewing, when the human
+  has asked it to, **with `-s`** (the DCO sign-off the CI checks), pushes the branch and opens the
+  PR. Releases are `vX.Y.Z` tags; a fix for an older version goes on `release/X.Y`, cut from its tag.

@@ -553,6 +553,19 @@ are saved in the scratchpad at `probe/log/screen-*.txt`.
       - `UNIFIED_EXEC_ENV` (`process_manager.rs:90-101`) forces `TERM=dumb` and
         `LANG`/`LC_CTYPE`/`LC_ALL=C.UTF-8`. `TERM` was not dumb with the default tty, and `LANG`
         was not measured.
+30. **ChatGPT token refresh, for a copied `auth.json`** (2026-11-28, task 244; read in
+    `login/src/auth/manager.rs` and `login/src/token_data.rs` at `rust-v0.169.0`, not measured).
+    - **Proactive refresh** (`proactive_refresh_reason`, :3658-3676):
+      - when `tokens.access_token`'s JWT `exp` is within 5 minutes
+        (`CHATGPT_ACCESS_TOKEN_REFRESH_WINDOW_MINUTES = 5`, :233);
+      - only when that `exp` cannot be parsed, when `last_refresh` is older than 8 days
+        (`TOKEN_REFRESH_INTERVAL = 8`, :232).
+      - Both can be read locally, with no network.
+    - **Reactive refresh** on a 401 from the API (:1843).
+    - **Refresh tokens are single-use** (i, from the error handling): the server's
+      `refresh_token_reused` maps to "your refresh token was already used. Please log out and sign
+      in again." (:236, :1868). So a refresh in a copied home leaves the original `auth.json` with
+      a spent refresh token, and its Codex fails at its own next refresh.
 ## 1. The five facts
 
 ### 1.1 Starting and resuming

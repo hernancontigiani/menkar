@@ -186,9 +186,11 @@ is loaded with a skill:
 Several sessions work on this tree at once.
 
 - **Every change reaches `main` by a pull request**, merged by squash (one commit per PR, linear
-  history). `set` works on a branch (`feature/…`, `fix/…`), commits after reviewing, when the human
-  has asked it to, **with `-s`** (the DCO sign-off the CI checks), pushes the branch and opens the
-  PR. Releases are `vX.Y.Z` tags; a fix for an older version goes on `release/X.Y`, cut from its tag.
+  history). After reviewing, when the human has asked it to, `set` opens the PR with
+  `scripts/pr.mjs` from the paths it names (a `feature/…` or `fix/…` branch, signed off for the DCO
+  check) and brings local `main` up after the merge with `pr.mjs synced`: **`set` never checks out a
+  branch in the shared tree.** Releases are `vX.Y.Z` tags; a fix for an older version goes on
+  `release/X.Y`, cut from its tag.
 - **Execution sessions do not commit, branch, tag or push.** Stage **by path**, never `git add -A`
   or `.`.
 - **No command that moves someone else's tree**: no `stash`, `checkout`, `reset`, `clean`.

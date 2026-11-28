@@ -185,6 +185,37 @@ rhysd/actionlint:1.7.12 -no-color`, or built with `go install
 github.com/rhysd/actionlint/cmd/actionlint@v1.7.12`), since nothing runs them before they are
 pushed.
 
+## Opening a PR from the shared tree (2026-11-28)
+
+Several sessions edit this one working tree while `set` reviews, so `set` cannot `git checkout -b`
+here: the checkout would move their edits. `scripts/pr.mjs` (Node, no dependencies, run by `set`
+only) builds the PR's commit and moves `main` without writing a working-tree file:
+
+- **`node scripts/pr.mjs open <branch> --title <t> --body-file <f> -- <path>…`** fetches
+  `origin/main`, reads its tree into a temporary index (`GIT_INDEX_FILE` in a temp directory), sets
+  each named file to the working tree's version as it is now (`update-index --cacheinfo`, mode and
+  symlinks kept) or removes it when it is gone (`--force-remove`), and writes one commit on
+  `origin/main` (`commit-tree -p`). Its message is the title, the body, a `Signed-off-by:` line
+  from the repository's `user.name` and `user.email` (what the DCO check reads) and an `Opened-by:
+  scripts/pr.mjs` trailer. It pushes that commit to the branch with `--force-with-lease` on that
+  branch only, then opens the PR with `gh pr create --base main --head <branch>`, **not as a
+  draft** (`pr.yml` skips a draft, and its checks would not run), or, when one is already open for
+  the branch, updates its title and body; it prints the PR's URL. Run again on the same branch, it
+  replaces the branch's commit with a new one on the current `origin/main`.
+- **It refuses** a named path that is not changed against `origin/main`, a directory (each file is
+  named on its own), a path outside the repository, `main` as the branch, and a branch that already
+  exists on the remote with any commit not carrying the `Opened-by:` trailer: someone else's work,
+  to ask about before overwriting.
+- **`node scripts/pr.mjs synced <pr-number>`**, once GitHub squash-merged the PR, fetches, checks
+  with `gh pr view` that the PR is merged and that `origin/main` contains its merge commit, and moves
+  `refs/heads/main` to `origin/main` with `update-ref` (guarded by its old value). When `HEAD` is
+  `main` it then sets in the index only the entries the move changed (`diff-tree` old → new), so a
+  path the PR carried reads as unchanged and every other edit, staged or not, stays as it was.
+- **It refuses** to move `main` while local `main` has a commit `origin/main` does not carry, and
+  prints them: a local commit counts as carried only when every path it touches is in the PR's
+  files and reads the same on local `main` as on `origin/main`; an empty commit or a merge never
+  does.
+
 ## R10: what Claude and Cursor sessions get, byte for byte (2026-11-16)
 
 Before any of it moves behind per-agent code, what Menkar gives the sessions it starts is recorded
