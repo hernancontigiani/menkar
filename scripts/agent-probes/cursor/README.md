@@ -14,18 +14,24 @@ need, and ask before running any.
 
 ## Running them
 
-Extract the build to check, without installing it:
+The probes run the build installed for the release check, the daily flavour:
 
 ```
-mkdir -p /tmp/menkar-build && dpkg-deb -x <menkar-sandbox_….deb> /tmp/menkar-build
+MENKAR_E2E_EXECUTABLE=/opt/Menkar/menkar scripts/agent-probes/cursor/run.sh [probe]
 ```
 
-Then, from the repository's root:
+A build not installed is extracted first, never installed:
 
 ```
-MENKAR_E2E_EXECUTABLE=/tmp/menkar-build/opt/Menkar-sandbox/menkar-sandbox \
-  scripts/agent-probes/cursor/run.sh [probe]
+mkdir -p /tmp/menkar-build && dpkg-deb -x <menkar_….deb> /tmp/menkar-build
+MENKAR_E2E_EXECUTABLE=/tmp/menkar-build/opt/Menkar/menkar scripts/agent-probes/cursor/run.sh
 ```
+
+The flavour comes from the executable's name: `menkar-sandbox` (a sandbox build,
+`opt/Menkar-sandbox/menkar-sandbox`) is the sandbox, and anything else is the daily Menkar. It names
+the app's config and cache folders and Menkar's MCP server in Cursor (`plugin-menkar-menkar`, or
+`plugin-menkar-sandbox-menkar`). Every folder is the run's own, so the human's running Menkar and its
+data are never touched.
 
 - **One probe:** name its file, such as `waker`.
 - **A given `cursor-agent`:** set `CURSOR_BIN` to its path. Otherwise the one at
@@ -39,6 +45,21 @@ MENKAR_E2E_EXECUTABLE=/tmp/menkar-build/opt/Menkar-sandbox/menkar-sandbox \
 | `worker.spec.ts` | The two integrations items turned on: in `~/.cursor/hooks.json` and `cli-config.json` only Menkar's part is added, the user's own entries kept. A worker from `start_session`: `--new-session-id`, `--add-dir`, `--plugin-dir`, `--`. The trust prompt read as `blocked`. The team block obeyed (it names itself and its orchestrator). Menkar's tools found by `GetDynamicTools` and run with no card. A skill read by its `SKILL.md`. The hook program's records, with no email in Menkar's files. Esc mid-turn. A message during a turn sent as Cursor's followup; a multi-line one whole. A team update held. `/summarize`. `last_reply`. Usage's tokens. `/new` and `/resume` followed by the tab. Both items off: hooks.json byte-identical, the permissions as the user had them. |
 | `waker.spec.ts`  | The waker, with waits on the hook log: a team update held, and handed over by the idle wake (hangup and `--resume` with the text). A draft in the box waited out, nothing typed. `/new` and `/resume` followed by the tab.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | `alone.spec.ts`  | Without the items: the real "Run this MCP tool?" card read as `blocked`, and the screen kept in the notes. A Cursor orchestrator starting a Claude worker, woken by that worker's messages: one resume per idle wake, the followup while it works.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+
+## What a run hands on
+
+The run's folder is made under `MENKAR_PROBE_ROOT`, else the system's temporary folder. `lib.ts`'s `RESULT_FILES` lists the files of the run's folder that may leave it, such as the release
+check's copy: the checks' `PASS`/`FAIL` lines, the notes, the command lines, Menkar's hook records,
+`hooks.json` and the `permissions` key as Menkar's items left them, Usage's view, the screens and screenshots.
+Nothing else: Cursor's own `cli-config.json` holds the account's email, and transcripts hold the
+model's text.
+
+## When the Cursor kit changed
+
+`kit-paths.json`, a JSON array of path prefixes, lists the paths a Cursor run is worth repeating for (decision 1.221, D4): the kit,
+the agents' shared code, and Cursor's part of the team block. `git diff --name-only <prev-tag>
+<tag> -- <paths>` says whether a release touched them; a break elsewhere in shared code is the e2e
+stand-in's to catch.
 
 ## How it stays away from the human's data
 

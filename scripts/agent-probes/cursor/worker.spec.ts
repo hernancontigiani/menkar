@@ -57,7 +57,7 @@ test('worker with both items', async () => {
     const hooksOn = readFileSync(hooksFile, 'utf8')
     const cfgOn = JSON.parse(readFileSync(cfgFile, 'utf8'))
     writeFileSync(join(RUN, 'hooks-on.json'), hooksOn)
-    writeFileSync(join(RUN, 'cli-config-on.json'), JSON.stringify(cfgOn, null, 2))
+    writeFileSync(join(RUN, 'permissions-on.json'), JSON.stringify(cfgOn.permissions, null, 2))
     const userHookKept = hooksOn.includes('"afterFileEdit": [ { "command": "true" } ]')
     check('hooks item: user hook kept byte for byte', userHookKept)
     const hj = JSON.parse(hooksOn)

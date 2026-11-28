@@ -13,7 +13,7 @@ import {
   writeFileSync,
 } from 'node:fs'
 import { homedir, tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { basename, join } from 'node:path'
 import { expect, type Page } from '@playwright/test'
 import { launchApp } from '../../../e2e/app'
 import { prepare, SESSION } from '../../../e2e/fixtures'
@@ -21,10 +21,47 @@ import { prepare, SESSION } from '../../../e2e/fixtures'
 export { SESSION }
 export const CLAUDE = 'fix the login bug'
 export const WORKER = 'client-work-t1'
-export const SERVER = 'plugin-menkar-sandbox-menkar'
+const executable = process.env.MENKAR_E2E_EXECUTABLE
+if (!executable) throw new Error('set MENKAR_E2E_EXECUTABLE to an extracted build (README.md)')
+// The flavour's folder name, from the build's executable: `menkar` (/opt/Menkar/menkar) or
+// `menkar-sandbox` (/opt/Menkar-sandbox/menkar-sandbox). It names the app's config and cache
+// folders and, through the pane's plugin folder, Menkar's MCP server in Cursor.
+export const FLAVOR_DIR = basename(executable) === 'menkar-sandbox' ? 'menkar-sandbox' : 'menkar'
+export const SERVER = `plugin-${FLAVOR_DIR}-menkar`
 
-export const RUN = mkdtempSync(join(tmpdir(), 'menkar-probe-cursor-'))
-if (!process.env.MENKAR_E2E_EXECUTABLE) throw new Error('set MENKAR_E2E_EXECUTABLE')
+export const RUN = mkdtempSync(
+  join(process.env.MENKAR_PROBE_ROOT ?? tmpdir(), 'menkar-probe-cursor-'),
+)
+// What a run may hand on, relative to RUN: the checks' lines, the notes and the screens. Nothing
+// holding Cursor's config (its cli-config.json carries the account's email) or a transcript.
+export const RESULT_FILES: readonly string[] = [
+  'worker-results.txt',
+  'waker-results.txt',
+  'alone-results.txt',
+  'worker.txt',
+  'waker.txt',
+  'alone-card.txt',
+  'alone-orch.txt',
+  'starts.txt',
+  'waker-starts.txt',
+  'alone-starts.txt',
+  'hooklog.jsonl',
+  'waker-hooklog.jsonl',
+  'hooks-on.json',
+  'permissions-on.json',
+  'usage.json',
+  'screen-trust.txt',
+  'screen-mcp-card.txt',
+  'screen-resume.txt',
+  'screen-resume-picker.txt',
+  '02-trust.png',
+  '07-after-resume.png',
+  'alone-card.png',
+  'alone-orch.png',
+  'alone-orch-after-ask.png',
+  'waker-after-idle.png',
+  'waker-end.png',
+]
 export const CURSOR = realpathSync(
   process.env.CURSOR_BIN ?? join(homedir(), '.local', 'bin', 'cursor-agent'),
 )
@@ -124,7 +161,8 @@ export async function launchTeam(options: TeamOptions = {}) {
           orchestration: { on: true, orchestrator },
         },
       ]
-      for (const folder of ['menkar', 'menkar-sandbox']) {
+      // e2e's prepare writes the daily flavour's folder; a sandbox build reads its own.
+      for (const folder of new Set(['menkar', FLAVOR_DIR])) {
         const dir = join(dirs.root, 'config', folder)
         mkdirSync(dir, { recursive: true })
         writeFileSync(
@@ -157,12 +195,12 @@ export async function launchTeam(options: TeamOptions = {}) {
       .slice(0, -1)
       .filter((l) => l.startsWith('--') && l !== '--version')
   const posts = (): string[] => jsonl(join(home, 'claude-posts.jsonl')).map((p) => p.content)
-  const cache = () => join(root, 'cache', 'menkar-sandbox')
+  const cache = () => join(root, 'cache', FLAVOR_DIR)
   const hookLog = (): Record<string, unknown>[] => jsonl(join(cache(), 'cursor-turns.jsonl'))
   const names = () =>
-    JSON.parse(read(join(root, 'config', 'menkar-sandbox', 'state.json')) || '{}').names ?? {}
+    JSON.parse(read(join(root, 'config', FLAVOR_DIR, 'state.json')) || '{}').names ?? {}
   const projectsSaved = () =>
-    JSON.parse(read(join(root, 'config', 'menkar-sandbox', 'projects.json')) || '{}')
+    JSON.parse(read(join(root, 'config', FLAVOR_DIR, 'projects.json')) || '{}')
   const dot = (session: string) =>
     page
       .locator(`.row[data-session="${session}"] .dot`)
