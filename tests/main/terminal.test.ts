@@ -7,6 +7,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 const fake = vi.hoisted(() => ({
   data: (_: string) => {},
   written: [] as string[],
+  resize: (_cols: number, _rows: number) => {},
 }))
 
 vi.mock('node-pty', () => ({
@@ -18,7 +19,7 @@ vi.mock('node-pty', () => ({
     },
     onExit: () => {},
     write: (data: string) => fake.written.push(data),
-    resize: () => {},
+    resize: (cols: number, rows: number) => fake.resize(cols, rows),
   }),
 }))
 
@@ -34,6 +35,7 @@ const make = () =>
 beforeEach(() => {
   chunks = []
   fake.written = []
+  fake.resize = () => {}
   vi.useFakeTimers()
 })
 afterEach(() => {
@@ -77,4 +79,15 @@ test("at a start the line waits until the program's output has been quiet, or un
   }
   expect(busy.buffer).toBe('.....LATE')
   expect(fake.written).toEqual([])
+})
+
+test('a resize while the terminal closes, before its exit is reported, is no error', () => {
+  const terminal = make()
+  const sizes: string[] = []
+  fake.resize = (cols, rows) => {
+    sizes.push(`${cols}x${rows}`)
+    throw new Error('ioctl(2) failed, EBADF')
+  }
+  expect(() => terminal.resize(100, 30)).not.toThrow()
+  expect(sizes).toEqual(['100x30'])
 })

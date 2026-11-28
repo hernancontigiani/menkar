@@ -7,6 +7,7 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { expect, test } from '@playwright/test'
 import * as pty from 'node-pty'
+import { WINDOW_SWITCHES } from './app'
 import { ensureDisplay } from './display'
 import { e2ePath } from './path'
 
@@ -136,8 +137,8 @@ test('decision 1.27: menkar in a terminal returns within 2 s while the app runs 
   // 24.04, no user namespace for Chromium's sandbox, so it aborts at its start. The copy is started
   // with this process's own switches.
   const args = packaged
-    ? ['--no-sandbox', '--ozone-platform=x11']
-    : ['--no-sandbox', '--ozone-platform=x11', '.']
+    ? ['--no-sandbox', ...WINDOW_SWITCHES]
+    : ['--no-sandbox', ...WINDOW_SWITCHES, '.']
   let started: number[] = []
   try {
     const startedAt = Date.now()

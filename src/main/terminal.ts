@@ -175,8 +175,16 @@ export class Terminal {
     if (!this.#exited) this.#pty.write(data)
   }
 
+  // node-pty closes the terminal's descriptor when its program's side ends, and reports the exit
+  // later: a resize in between throws EBADF. It comes from a message nobody answers, so a throw
+  // there would be uncaught, and Electron stops the app on an error box.
   resize(cols: number, rows: number): void {
-    if (!this.#exited && cols > 0 && rows > 0) this.#pty.resize(cols, rows)
+    if (this.#exited || cols <= 0 || rows <= 0) return
+    try {
+      this.#pty.resize(cols, rows)
+    } catch (error) {
+      log.warn('a terminal that is closing could not be resized', { error })
+    }
   }
 
   // Closing hangs up, as closing a terminal does: nothing is typed into the agent. SIGHUP, not
