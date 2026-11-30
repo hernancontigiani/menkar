@@ -15,6 +15,37 @@ export function parseSums(text) {
   return sums
 }
 
+// A release also carries each package under a name without its version, so a link to the latest
+// release's file never changes. Each is a copy of its versioned twin, and nothing else.
+export const FIXED_NAMES = /** @type {const} */ ({
+  'menkar_amd64.deb': /^menkar_.+_amd64\.deb$/,
+  'menkar.x86_64.rpm': /^menkar-.+\.x86_64\.rpm$/,
+})
+
+/**
+ * What is wrong with the fixed-name copies a SHA256SUMS lists: a copy whose hash is not its
+ * versioned twin's, and, when `required`, a copy it lacks.
+ * @param {Map<string, string>} sums
+ * @param {boolean} required
+ * @returns {string[]}
+ */
+export function fixedCopyProblems(sums, required) {
+  /** @type {string[]} */
+  const problems = []
+  for (const [fixed, versioned] of Object.entries(FIXED_NAMES)) {
+    const copy = sums.get(fixed)
+    if (copy === undefined) {
+      if (required) problems.push(`SHA256SUMS does not list ${fixed}`)
+      continue
+    }
+    const twins = [...sums].filter(([name]) => versioned.test(name))
+    if (twins.length !== 1) problems.push(`${fixed} has no one versioned twin in SHA256SUMS`)
+    else if (twins[0]?.[1] !== copy)
+      problems.push(`${fixed} is ${copy}, not the ${twins[0]?.[1]} of ${twins[0]?.[0]}`)
+  }
+  return problems
+}
+
 /**
  * @typedef {{ blocking: boolean, text: string }} Finding
  * @typedef {{ file: string, sha256: string, version: string }} PackageFile
@@ -33,7 +64,9 @@ export function bind(summary, probes, sumsText) {
     block(`summary.json is a ${summary.mode} result (a rehearsal or local run), not a release's`)
   if (summary.tag !== undefined && summary.tag !== probes.tag)
     block(`summary.json is about ${summary.tag}, probes.json about ${probes.tag}`)
+  for (const problem of fixedCopyProblems(sums, false)) block(problem)
   for (const [file, sha256] of sums) {
+    if (Object.hasOwn(FIXED_NAMES, file)) continue
     const checked = summary.packages.find((pkg) => pkg.file === file)
     if (checked === undefined) block(`summary.json does not list ${file}`)
     else if (checked.sha256 !== sha256)

@@ -12,7 +12,14 @@ import { toMarkdown } from 'mdast-util-to-markdown'
 import { directive } from 'micromark-extension-directive'
 import { gfm } from 'micromark-extension-gfm'
 import { SKIP, visit } from 'unist-util-visit'
-import { createMenkar, localeOf, markdownPath, transformNode } from '../remark/menkar.mjs'
+import {
+  cardForMarkdown,
+  createMenkar,
+  localeOf,
+  markdownPath,
+  routeOf,
+  transformNode,
+} from '../remark/menkar.mjs'
 
 const images = import.meta.glob<{ default: ImageMetadata }>('../assets/captures/*/*/*.png', {
   eager: true,
@@ -26,14 +33,19 @@ function routeId(entry: CollectionEntry<'docs'>): string {
 
 export const getStaticPaths = (async () => {
   const entries = await getCollection('docs')
+  // A ::card names its page by link; its text is that page's title.
+  const titles = new Map(entries.map((entry) => [routeId(entry), entry.data.title]))
   return entries.map((entry) => ({
     params: { slug: markdownPath(routeId(entry)).replace(/\.md$/, '') },
-    props: { entry },
+    props: { entry, titles },
   }))
 }) satisfies GetStaticPaths
 
-export const GET: APIRoute<{ entry: CollectionEntry<'docs'> }> = ({ props, site }) => {
-  const { entry } = props
+export const GET: APIRoute<{
+  entry: CollectionEntry<'docs'>
+  titles: Map<string, string>
+}> = ({ props, site }) => {
+  const { entry, titles } = props
   const locale = localeOf(`/content/docs/${entry.id}`)
   const imageUrl = (path: string): string => {
     const key = `../assets/captures/${path}`
@@ -48,6 +60,11 @@ export const GET: APIRoute<{ entry: CollectionEntry<'docs'> }> = ({ props, site 
   const context = {
     locale,
     shot: (slug: string) => menkar.shotForMarkdown(slug, locale, imageUrl),
+    card: (href: string) => {
+      const title = titles.get(routeOf(href))
+      if (title === undefined) throw new Error(`::card{href="${href}"} is no page of the site`)
+      return cardForMarkdown(href, title)
+    },
   }
   visit(tree, (node: Nodes, index, parent: Parents | undefined) => {
     if (parent === undefined || index === undefined) return

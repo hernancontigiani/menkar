@@ -1,0 +1,33 @@
+/* A ::card: Starlight's pagination card, smaller. Cards in a row wrap side by side. */
+.sl-markdown-content .menkar-card {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-block: 0.25rem;
+  margin-inline-end: 0.75rem;
+  padding: 0.5rem 0.9rem;
+  border: 1px solid var(--sl-color-gray-5);
+  border-radius: 0.5rem;
+  box-shadow: var(--sl-shadow-sm);
+  text-decoration: none;
+  color: var(--sl-color-gray-2);
+  overflow-wrap: anywhere;
+}
+.sl-markdown-content .menkar-card:hover {
+  border-color: var(--sl-color-gray-2);
+}
+.menkar-card-text {
+  display: flex;
+  flex-direction: column;
+}
+.menkar-card-label {
+  font-size: var(--sl-text-xs);
+}
+.menkar-card-title {
+  font-size: var(--sl-text-base);
+  line-height: var(--sl-line-height-headings);
+  color: var(--sl-color-white);
+}
+.menkar-card-arrow {
+  font-size: var(--sl-text-xl);
+}

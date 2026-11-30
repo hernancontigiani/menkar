@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, test } from 'vitest'
-import { bind } from '../../scripts/release-check/bind.mjs'
+import { bind, fixedCopyProblems, parseSums } from '../../scripts/release-check/bind.mjs'
 import { EXPECTED_CHECKS, type Summary, settle } from '../../scripts/release-check/checks.mjs'
 import { writeEvidence } from '../../scripts/release-check/evidence.mjs'
 import type { Call, Exec } from '../../scripts/release-check/exec.mjs'
@@ -253,16 +253,88 @@ describe('the evidence is about the draft', () => {
     missing.packages = missing.packages.slice(0, 1)
     expect(bind(missing, probes(), sums).map((finding) => finding.blocking)).toEqual([true])
   })
+
+  const withCopies = `${sums}${DEB_SHA}  menkar_amd64.deb\n${RPM_SHA}  menkar.x86_64.rpm\n`
+
+  test('the fixed-name copies of the two packages give no finding', () => {
+    expect(bind(summary(), probes(), withCopies)).toEqual([])
+  })
+
+  test('a fixed-name copy that is not its twin blocks, naming both', () => {
+    const findings = bind(
+      summary(),
+      probes(),
+      withCopies.replace(`${RPM_SHA}  menkar.x86_64`, `${'e'.repeat(64)}  menkar.x86_64`),
+    )
+    expect(findings).toHaveLength(1)
+    expect(findings[0]?.blocking).toBe(true)
+    expect(findings[0]?.text).toContain('menkar.x86_64.rpm')
+    expect(findings[0]?.text).toContain(RPM)
+  })
+})
+
+describe('the fixed-name copies', () => {
+  test("a release's verify fails without them and passes with them", async () => {
+    const verified = async (sumsText?: string) => {
+      const dir = packages()
+      if (sumsText !== undefined) writeFileSync(join(dir, 'SHA256SUMS'), sumsText)
+      const out = temp()
+      const { exec } = recorder((call) =>
+        call.command === 'dpkg-deb' ? { stdout: '0.1.0-12.gabcdef12\n' } : {},
+      )
+      await run(['--packages', dir, '--tag', 'v0.1.0', '--only', 'verify', '--out', out], {
+        ...quiet,
+        exec,
+        env: {},
+      }).catch(() => undefined)
+      const summary = JSON.parse(readFileSync(join(out, 'summary.json'), 'utf8')) as Summary
+      return summary.checks.find((check) => check.id === 'verify.sha256sums')
+    }
+    const missing = await verified()
+    expect(missing?.status).toBe('fail')
+    expect(missing?.detail).toContain('menkar_amd64.deb')
+    const present = await verified(
+      `${DEB_SHA}  ${DEB}\n${RPM_SHA}  ${RPM}\n${DEB_SHA}  menkar_amd64.deb\n${RPM_SHA}  menkar.x86_64.rpm\n`,
+    )
+    expect(present).toMatchObject({ status: 'pass', detail: `${DEB}, ${RPM}` })
+  })
+
+  const sums = (text: string) => parseSums(text)
+  const both = `${DEB_SHA}  ${DEB}\n${RPM_SHA}  ${RPM}\n`
+
+  test('are optional unless required, and then each one missing is named', () => {
+    expect(fixedCopyProblems(sums(both), false)).toEqual([])
+    expect(fixedCopyProblems(sums(both), true)).toEqual([
+      'SHA256SUMS does not list menkar_amd64.deb',
+      'SHA256SUMS does not list menkar.x86_64.rpm',
+    ])
+  })
+
+  test('are never taken for a second versioned package', () => {
+    const dir = packages()
+    writeFileSync(
+      join(dir, 'SHA256SUMS'),
+      `${both}${DEB_SHA}  menkar_amd64.deb\n${RPM_SHA}  menkar.x86_64.rpm\n`,
+    )
+    expect(fixedCopyProblems(sums(readFileSync(join(dir, 'SHA256SUMS'), 'utf8')), true)).toEqual([])
+  })
+
+  test('a copy with no versioned twin is named', () => {
+    expect(fixedCopyProblems(sums(`${DEB_SHA}  menkar_amd64.deb\n`), false)).toEqual([
+      'menkar_amd64.deb has no one versioned twin in SHA256SUMS',
+    ])
+  })
 })
 
 const DOC = readFileSync(join(__dirname, '../../docs/packaging.md'), 'utf8')
 
 describe('the repository stage runs the doc’s own commands', () => {
   test("it extracts docs/packaging.md's two blocks byte for byte, and the fingerprint", () => {
-    const { deb, rpm, fingerprint } = installBlocks(DOC)
+    const { deb, rpm, keyCheck, fingerprint } = installBlocks(DOC)
     expect(DOC).toContain(`\`\`\`sh\n${deb}\`\`\``)
     expect(DOC).toContain(`\`\`\`sh\n${rpm}\`\`\``)
-    expect(deb).toMatch(/^sudo apt install menkar$/m)
+    expect(deb).toMatch(/^sudo apt update && sudo apt install menkar$/m)
+    expect(keyCheck).toMatch(/\| gpg --show-keys$/m)
     expect(rpm).toMatch(/^sudo dnf install menkar$/m)
     expect(fingerprint).toMatch(/^[0-9A-F]{4}( +[0-9A-F]{4}){9}$/)
   })
@@ -288,9 +360,22 @@ describe('the repository stage runs the doc’s own commands', () => {
     },
   )
 
+  test('Ubuntu runs the key check, then the install, both as the doc writes them', () => {
+    const inputs: string[] = []
+    const { exec } = recorder((call) => {
+      if (call.args[0] === 'run' && call.args[3] === 'ubuntu:24.04') inputs.push(call.input ?? '')
+      return call.args[0] === 'run'
+        ? { stdout: 'RC-DOC-START\nRC-DOC-END\nRC-VERSION 1.0.0-700.gabcdef12\n' }
+        : {}
+    })
+    repositoryRun({ exec, env: {}, ...quiet, sleep: () => {}, tag: 'v1.0.0', out: temp() })
+    const { deb, keyCheck } = installBlocks(DOC)
+    expect(inputs).toEqual([containerScript('deb', `${keyCheck}${deb}`)])
+  })
+
   test('a doc that lost a block fails here', () => {
     const one = DOC.replace(/\*\*Fedora[\s\S]*?```sh\n[\s\S]*?^```$/m, '')
-    expect(() => installBlocks(one)).toThrow(/not 2/)
+    expect(() => installBlocks(one)).toThrow(/not 5/)
   })
 })
 

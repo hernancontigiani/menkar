@@ -1,11 +1,18 @@
 // The site's Markdown extensions, over a registry of the test's own: a capture resolves to its dark
 // image in the page's locale, whatever the page's theme, a label to the app's text, and anything unknown throws, so a
 // page that names it does not build.
+
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { describe, expect, test } from 'vitest'
 import {
+  cardForMarkdown,
+  cardForPage,
   createMenkar,
   localeOf,
   markdownPath,
+  pageTitle,
   shortcutsNodes,
   transformNode,
   uiLabel,
@@ -96,6 +103,67 @@ describe(':ui[key]', () => {
     expect(transformNode({ type: 'textDirective', name: 'kbd', children: [] }, context)).toBe(
       undefined,
     )
+  })
+})
+
+describe('::card', () => {
+  const docs = mkdtempSync(join(tmpdir(), 'menkar-docs-'))
+  mkdirSync(join(docs, 'es/orchestration'), { recursive: true })
+  writeFileSync(
+    join(docs, 'es/orchestration/index.md'),
+    '---\ntitle: Dejá que una sesión dirija\n---\n',
+  )
+  writeFileSync(join(docs, 'es/orchestration/board.md'), "---\ntitle: 'Mirá todo'\n---\n")
+
+  test("shows the linked page's own title, from a folder's index or a page", () => {
+    expect(pageTitle('/menkar/es/orchestration/', docs)).toBe('Dejá que una sesión dirija')
+    expect(pageTitle('/menkar/es/orchestration/board/', docs)).toBe('Mirá todo')
+  })
+
+  test('a link to no page, or not to the site, fails the build', () => {
+    expect(() => pageTitle('/menkar/es/nowhere/', docs)).toThrow('is no page of the site')
+    expect(() => pageTitle('https://example.com/', docs)).toThrow("::card needs a page's link")
+  })
+
+  test('the page gets a link with the label, the title and an arrow; the .md a plain link', () => {
+    const [card] = cardForPage('/menkar/es/orchestration/board/', 'es', docs)
+    expect(card?.data).toEqual({
+      hName: 'a',
+      hProperties: {
+        href: '/menkar/es/orchestration/board/',
+        className: ['menkar-card', 'not-content'],
+      },
+    })
+    expect(JSON.stringify(card)).toContain('"value":"Leé más"')
+    expect(JSON.stringify(card)).toContain('"value":"Mirá todo"')
+    expect(cardForMarkdown('/menkar/es/orchestration/board/', 'Mirá todo')).toEqual([
+      {
+        type: 'paragraph',
+        children: [
+          {
+            type: 'link',
+            url: '/menkar/es/orchestration/board/',
+            children: [{ type: 'text', value: 'Mirá todo' }],
+          },
+        ],
+      },
+    ])
+  })
+
+  test('the directive goes through the context, and needs its link', () => {
+    const context = {
+      locale: 'en' as const,
+      shot: () => [],
+      card: (href: string) => cardForMarkdown(href, 'T'),
+    }
+    const node = {
+      type: 'leafDirective',
+      name: 'card',
+      attributes: { href: '/menkar/' },
+      children: [],
+    }
+    expect(transformNode(node, context)).toEqual(cardForMarkdown('/menkar/', 'T'))
+    expect(() => transformNode({ ...node, attributes: {} }, context)).toThrow('::card needs a link')
   })
 })
 

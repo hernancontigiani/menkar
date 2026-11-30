@@ -69,7 +69,10 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/packages"
           cp release/menkar_*_amd64.deb release/menkar-*.x86_64.rpm "$RUNNER_TEMP/packages/"
-          (cd "$RUNNER_TEMP/packages" && sha256sum menkar_*_amd64.deb menkar-*.x86_64.rpm > SHA256SUMS)
+          (cd "$RUNNER_TEMP/packages" &&
+            cp menkar_*_amd64.deb menkar_amd64.deb && cp menkar-*.x86_64.rpm menkar.x86_64.rpm &&
+            sha256sum menkar_*_amd64.deb menkar-*.x86_64.rpm \
+              menkar_amd64.deb menkar.x86_64.rpm > SHA256SUMS)
           sha="$(git rev-parse HEAD)"
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
           echo "artifact=packages-${sha:0:8}" >> "$GITHUB_OUTPUT"

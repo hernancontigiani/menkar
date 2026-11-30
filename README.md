@@ -17,15 +17,10 @@ upgrade` brings each new version.
 **Debian, Ubuntu and their derivatives:**
 
 ```sh
-curl -fsSL -o /tmp/menkar.key https://dl.cloudsmith.io/public/menkar/menkar-packages/gpg.32B297F2B56D38CD.key
-gpg --show-keys /tmp/menkar.key
-sudo gpg --dearmor --yes -o /usr/share/keyrings/menkar-archive-keyring.gpg /tmp/menkar.key
+curl -fsSL https://dl.cloudsmith.io/public/menkar/menkar-packages/gpg.32B297F2B56D38CD.key | sudo gpg --dearmor --yes -o /usr/share/keyrings/menkar-archive-keyring.gpg
 echo "deb [signed-by=/usr/share/keyrings/menkar-archive-keyring.gpg] https://dl.cloudsmith.io/public/menkar/menkar-packages/deb/any-distro any-version main" | sudo tee /etc/apt/sources.list.d/menkar.list
-sudo apt update
-sudo apt install menkar
+sudo apt update && sudo apt install menkar
 ```
-
-`gpg --show-keys` must print the fingerprint `4D80 2D23 F528 B669 95C6  529D 32B2 97F2 B56D 38CD`.
 
 **Fedora and other dnf systems:**
 
@@ -43,12 +38,29 @@ EOF
 sudo dnf install menkar
 ```
 
-Installing from the repository means apt or dnf contacts Cloudsmith, which logs the address of each
-download; Menkar itself connects to nothing. To avoid it, download the `.deb` or `.rpm` and
-`SHA256SUMS` from the [latest release](https://github.com/hernancontigiani/menkar/releases/latest),
-check them with `sha256sum --check --ignore-missing SHA256SUMS`, then `sudo apt install
-./menkar_*_amd64.deb` or `sudo dnf install ./menkar-*.x86_64.rpm`. A single file gets no updates:
-each new version is installed the same way.
+**To check the key first** (optional): this must print the fingerprint `4D80 2D23 F528 B669 95C6  529D 32B2 97F2 B56D 38CD`,
+and dnf's offer to import a key must show the same.
+
+```sh
+curl -fsSL https://dl.cloudsmith.io/public/menkar/menkar-packages/gpg.32B297F2B56D38CD.key | gpg --show-keys
+```
+
+**Without the package repository**, for a machine that should not contact Cloudsmith, which logs the
+address of each download: every release also carries its packages under fixed names, so the latest
+one is always at the same URL. A package installed this way gets no updates: each new version is
+installed the same way.
+
+```sh
+cd /tmp
+curl -fLO https://github.com/hernancontigiani/menkar/releases/latest/download/menkar_amd64.deb
+sudo apt install ./menkar_amd64.deb
+```
+
+```sh
+cd /tmp
+curl -fLO https://github.com/hernancontigiani/menkar/releases/latest/download/menkar.x86_64.rpm
+sudo dnf install ./menkar.x86_64.rpm
+```
 
 Package repository hosting is graciously provided by [Cloudsmith](https://cloudsmith.com).
 

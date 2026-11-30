@@ -2,7 +2,12 @@ import type { Exec } from './exec.mjs'
 export const REPO_RETRY_MS: number
 export const IMAGES: { deb: string; rpm: string }
 export const PRELUDE: { deb: string; rpm: string }
-export function installBlocks(doc: string): { deb: string; rpm: string; fingerprint: string }
+export function installBlocks(doc: string): {
+  deb: string
+  rpm: string
+  keyCheck: string
+  fingerprint: string
+}
 export function containerScript(kind: 'deb' | 'rpm', block: string): string
 export function readAttempt(
   kind: 'deb' | 'rpm',

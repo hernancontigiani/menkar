@@ -31,6 +31,8 @@ rather than appending an exception to it.
 - A link to another page or section is checked by the build, because a renamed heading breaks it
   silently.
 - Steps go in numbered lists; reference data (keys, settings, commands) in tables.
+- A section of the home ends in a `::card{href=…}` to the page that goes deeper, not in an inline
+  link; the home ends in the Next card to the first page after it.
 
 ## Words
 - One name per thing, in each language: the table below. A word in its last column is never used
@@ -65,6 +67,8 @@ rather than appending an exception to it.
 ## Commands and labels
 - A command is complete and copyable, in a code block; a step that shows it does not also
   explain it word by word.
+- An install is one block to paste with nothing to edit, first; a check the reader may skip (a
+  key's fingerprint) and another way to install go below it, said to be optional.
 - A label of the app is written `:ui[key]`, never typed by hand, so it matches the app in each
   language. An unknown key fails the build.
 

@@ -4,7 +4,9 @@
 //   ![](shot:<slug>)  a capture from the registry, in the page's locale
 //   :ui[<key>]        a label of the app, from the app's own catalog
 //   ::shortcuts       the keyboard table, from the keys the app handles
+//   ::card{href=…}    a small card linking to another page of the site, with that page's title
 // Anything unknown throws: a page that names a missing label or capture must not build.
+import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join, relative, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { CAPTURES, THEMES } from '../../../e2e/captures/registry.ts'
@@ -35,6 +37,76 @@ export function markdownPath(id) {
 export function uiLabel(key, locale) {
   if (!Object.hasOwn(appEn, key)) throw new Error(`:ui[${key}] is not a key of the app's catalog`)
   return APP[locale]?.[key] ?? appEn[key]
+}
+
+const BASE = '/menkar/'
+
+/**
+ * The route id a site link points at (`''` is the splash); a link of another shape throws.
+ * @param {string} href as a page writes it, `/menkar/…/`
+ */
+export function routeOf(href) {
+  if (!href.startsWith(BASE) || !href.endsWith('/'))
+    throw new Error(`::card needs a page's link, as ::card{href="/menkar/…/"}, not ${href}`)
+  return href.slice(BASE.length, -1)
+}
+
+/**
+ * The title of the page a site link points at, from its frontmatter; a link to no page throws.
+ * @param {string} href
+ * @param {string} docs the docs folder
+ */
+export function pageTitle(href, docs) {
+  const path = routeOf(href)
+  const files = path ? [`${path}.md`, `${path}/index.md`] : ['index.md']
+  const file = files.map((name) => join(docs, name)).find((name) => existsSync(name))
+  if (file === undefined) throw new Error(`::card{href="${href}"} is no page of the site`)
+  const title = /^---\n[\s\S]*?^title: *(.+?) *$/m.exec(readFileSync(file, 'utf8'))?.[1]
+  if (title === undefined) throw new Error(`${file} has no title`)
+  return title.replace(/^(['"])(.*)\1$/, '$2')
+}
+
+/** mdast for the HTML page: a bordered link with a label, the page's title and an arrow. */
+export function cardForPage(href, locale, docs) {
+  const span = (className, value) => ({
+    type: 'menkarCardPart',
+    data: { hName: 'span', hProperties: { className: [className] } },
+    children: [{ type: 'text', value }],
+  })
+  return [
+    {
+      type: 'menkarCard',
+      data: { hName: 'a', hProperties: { href, className: ['menkar-card', 'not-content'] } },
+      children: [
+        {
+          type: 'menkarCardText',
+          data: { hName: 'span', hProperties: { className: ['menkar-card-text'] } },
+          children: [
+            span('menkar-card-label', siteString('menkar.card', locale)),
+            span('menkar-card-title', pageTitle(href, docs)),
+          ],
+        },
+        {
+          type: 'menkarCardArrow',
+          data: {
+            hName: 'span',
+            hProperties: { className: ['menkar-card-arrow'], ariaHidden: 'true' },
+          },
+          children: [{ type: 'text', value: '→' }],
+        },
+      ],
+    },
+  ]
+}
+
+/** mdast for the `.md`: a paragraph with the link, the page's title as its text. */
+export function cardForMarkdown(href, title) {
+  return [
+    {
+      type: 'paragraph',
+      children: [{ type: 'link', url: href, children: [{ type: 'text', value: title }] }],
+    },
+  ]
 }
 
 function siteString(key, locale) {
@@ -136,22 +208,35 @@ function directiveKey(node) {
 
 /**
  * Replaces each extension in an mdast tree through `replace(node, nodes)`; shared by the HTML
- * plugin and the `.md` endpoint. `shot(slug)` returns the nodes for a capture.
+ * plugin and the `.md` endpoint. `shot(slug)` returns the nodes for a capture, `card(href)` those for
+ * a card.
  */
-export function transformNode(node, { locale, shot }) {
+export function transformNode(node, { locale, shot, card }) {
   if (node.type === 'textDirective') {
     if (node.name !== 'ui') return undefined
     return [uiNode(directiveKey(node), locale)]
   }
   if (node.type === 'leafDirective') {
-    if (node.name !== 'shortcuts') return undefined
-    return shortcutsNodes(locale)
+    if (node.name === 'shortcuts') return shortcutsNodes(locale)
+    if (node.name !== 'card') return undefined
+    const href = node.attributes?.href
+    if (!href) throw new Error('::card needs a link, as ::card{href="/menkar/…/"}')
+    if (!card) throw new Error('::card is not rendered here')
+    return card(href)
   }
   if (node.type === 'image' && node.url.startsWith('shot:')) {
     const nodes = shot(node.url.slice('shot:'.length))
     return Array.isArray(nodes) ? nodes : [nodes]
   }
   return undefined
+}
+
+/** The docs folder a page's file lies in. */
+function docsOf(pagePath) {
+  const posix = pagePath.split(sep).join('/')
+  const at = posix.indexOf('/content/docs/')
+  if (at < 0) throw new Error(`${pagePath} is not under content/docs/`)
+  return posix.slice(0, at + '/content/docs/'.length)
 }
 
 /** The Sätteri mdast plugin of the HTML build. */
@@ -161,7 +246,11 @@ export function menkarPlugin(options) {
     if (!fileURL) return null
     const pagePath = fileURLToPath(fileURL)
     const locale = localeOf(pagePath)
-    const context = { locale, shot: (slug) => menkar.shotForPage(slug, locale, pagePath) }
+    const context = {
+      locale,
+      shot: (slug) => menkar.shotForPage(slug, locale, pagePath),
+      card: (href) => cardForPage(href, locale, docsOf(pagePath)),
+    }
     const visit = (node, ctx) => {
       const nodes = transformNode(node, context)
       if (nodes) ctx.replaceNode(node, nodes)

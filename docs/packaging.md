@@ -217,7 +217,9 @@ release:check --bind <evidence-dir> --probes <probes-dir> --sums <SHA256SUMS>
   VM-only checks (`deb.sysctl`, `deb.apparmor-file`, `deb.apparmor-loaded`,
   `remove.apparmor-unloaded`) read `skipped`, "dev container".
 - **The stages**, in the order a run takes them:
-  - **verify**: `sha256sum --check --strict SHA256SUMS`; the `.deb`'s Version (`dpkg-deb -f`)
+  - **verify**: `sha256sum --check --strict SHA256SUMS`; with `--tag`, `SHA256SUMS` also lists the
+    fixed-name copies (`menkar_amd64.deb`, `menkar.x86_64.rpm`), each with its versioned twin's
+    hash, and `--bind` holds the draft's to the same; the `.deb`'s Version (`dpkg-deb -f`)
     equals the `.rpm`'s Version-Release (read from its header) and, with `--tag`, the tag's version
     plus a build revision. Each file's name, SHA-256 and full Version go into `summary.json`.
   - **depends**: the `.deb` in a stock `ubuntu:24.04` container; `ldd` on every ELF file under
@@ -262,8 +264,9 @@ release:check --bind <evidence-dir> --probes <probes-dir> --sums <SHA256SUMS>
   - In **local** mode smoke and shots run on a `dpkg-deb -x` extraction on the developer's
     machine, and sandboxed is skipped ("needs the runner").
 - **After Publish**, `release:check --repository --tag <tag>` (`scripts/release-check/repo.mjs`)
-  runs the two fenced blocks of "Installing from the repository" below, as they are, in fresh
-  `ubuntu:24.04` and `fedora:latest` containers. It adds only what a stock image lacks (`sudo`,
+  runs the install blocks of "Installing from the repository" below, as they are, in fresh
+  `ubuntu:24.04` (the key check first, then Debian's block) and `fedora:latest` containers; the
+  section's five blocks are read in their order, so one added or removed fails the stage. It adds only what a stock image lacks (`sudo`,
   `curl`, `gpg`) and a yes to every prompt (`APT::Get::Assume-Yes`, `assumeyes=1`); it checks that
   `gpg --show-keys` prints the fingerprint named here, that the doc's commands print no `W:` or
   `E:` line, that this version installs with apt and dnf, and that rpm imported the key with that
@@ -448,19 +451,17 @@ their system. The lines are those Cloudsmith serves for this repository
 `…/cfg/setup/config.rpm.txt?distro=any-distro&codename=any-version`, read 2026-11-23), with the
 keyring and the files named after Menkar instead of `menkar-menkar-packages`, and the `.repo` file
 keeping only the architecture's section (Menkar ships no `noarch` package and no source package).
+The single files are fetched into `/tmp` because apt installs a file under the home folder as root
+and says so with a notice, its `_apt` user being unable to read it there. Their fixed names are
+copies `release.yml` attaches beside the versioned packages ("Cutting a release").
 
 **Debian, Ubuntu and their derivatives:**
 
 ```sh
-curl -fsSL -o /tmp/menkar.key https://dl.cloudsmith.io/public/menkar/menkar-packages/gpg.32B297F2B56D38CD.key
-gpg --show-keys /tmp/menkar.key
-sudo gpg --dearmor --yes -o /usr/share/keyrings/menkar-archive-keyring.gpg /tmp/menkar.key
+curl -fsSL https://dl.cloudsmith.io/public/menkar/menkar-packages/gpg.32B297F2B56D38CD.key | sudo gpg --dearmor --yes -o /usr/share/keyrings/menkar-archive-keyring.gpg
 echo "deb [signed-by=/usr/share/keyrings/menkar-archive-keyring.gpg] https://dl.cloudsmith.io/public/menkar/menkar-packages/deb/any-distro any-version main" | sudo tee /etc/apt/sources.list.d/menkar.list
-sudo apt update
-sudo apt install menkar
+sudo apt update && sudo apt install menkar
 ```
-
-`gpg --show-keys` must print the fingerprint `4D80 2D23 F528 B669 95C6  529D 32B2 97F2 B56D 38CD`.
 
 **Fedora and other dnf systems:**
 
@@ -478,13 +479,29 @@ EOF
 sudo dnf install menkar
 ```
 
-**The single file**, for a machine that should not contact Cloudsmith: the `.deb` or `.rpm` and
-`SHA256SUMS` from `https://github.com/hernancontigiani/menkar/releases/latest`, checked with
-`sha256sum --check --ignore-missing SHA256SUMS`, then `sudo apt install ./menkar_*_amd64.deb` or
-`sudo dnf install ./menkar-*.x86_64.rpm`. apt installs a file under the home folder as root and
-says so with a notice, because its `_apt` user cannot read it there; a copy in `/tmp`, or `sudo
-dpkg -i` followed by `sudo apt -f install`, avoids the notice. A single file gets no updates: each
-new version is installed the same way.
+**To check the key first** (optional): this must print the fingerprint `4D80 2D23 F528 B669 95C6  529D 32B2 97F2 B56D 38CD`,
+and dnf's offer to import a key must show the same.
+
+```sh
+curl -fsSL https://dl.cloudsmith.io/public/menkar/menkar-packages/gpg.32B297F2B56D38CD.key | gpg --show-keys
+```
+
+**Without the package repository**, for a machine that should not contact Cloudsmith, which logs the
+address of each download: every release also carries its packages under fixed names, so the latest
+one is always at the same URL. A package installed this way gets no updates: each new version is
+installed the same way.
+
+```sh
+cd /tmp
+curl -fLO https://github.com/hernancontigiani/menkar/releases/latest/download/menkar_amd64.deb
+sudo apt install ./menkar_amd64.deb
+```
+
+```sh
+cd /tmp
+curl -fLO https://github.com/hernancontigiani/menkar/releases/latest/download/menkar.x86_64.rpm
+sudo dnf install ./menkar.x86_64.rpm
+```
 
 ## Cutting a release
 
@@ -496,6 +513,10 @@ the human.
 2. `npm run ci` and `npm run ui-check` green on the tree being released.
 3. The pushed `v*` tag runs `release.yml`: the packages built, `package:check`, `package:smoke`,
    then the release check on a throwaway runner VM ("Checks"). Only a green check makes the draft.
+   The draft carries each package twice, versioned and as `menkar_amd64.deb` /
+   `menkar.x86_64.rpm` (byte-identical copies, listed in `SHA256SUMS`), so
+   `releases/latest/download/<fixed name>` always serves the latest; Cloudsmith gets only the
+   versioned files.
 4. The release-reviewer compares the packages' size and entry count, and the app's `warn` lines,
    with the previous release's `baseline.json` (`.claude/skills/release-reviewer/SKILL.md`).
 5. `README.md` "Install" names the version.

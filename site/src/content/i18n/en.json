@@ -11,5 +11,8 @@
   "menkar.openChatGpt": "Open in ChatGPT",
   "menkar.prompt": "Read {{url}} and answer my questions about Menkar.",
   "menkar.shortcuts.action": "Action",
-  "menkar.shortcuts.keys": "Keys"
+  "menkar.shortcuts.keys": "Keys",
+  "menkar.askAi": "Ask an AI about Menkar",
+  "menkar.askAiPrompt": "Read {{url}}. Explain what Menkar is, help me install it on my system step by step, and then walk me through my first sessions.",
+  "menkar.card": "Read more"
 }

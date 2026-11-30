@@ -42,7 +42,7 @@ jobs:
           cd "$RUNNER_TEMP/assets"
           gh release download "$TAG" --repo "$GITHUB_REPOSITORY" \
             --pattern "menkar_${version}_amd64.deb" --pattern "menkar-${version}.x86_64.rpm" \
-            --pattern SHA256SUMS
+            --pattern menkar_amd64.deb --pattern menkar.x86_64.rpm --pattern SHA256SUMS
           sha256sum --check --strict SHA256SUMS
           {
             echo "DEB=$RUNNER_TEMP/assets/menkar_${version}_amd64.deb"

@@ -79,3 +79,28 @@ A release is cut by a session and checked by the human; nothing is published any
     are its descendants by `PPid`, because a sandboxed child's `exe` link is unreadable from
     outside its namespace, and Chromium's children rewrite their command line as one
     space-separated string.
+
+## Checks
+
+> Left on 2026-11-30 (the human, task 261): the install became one block to paste, the key check optional, and the single file a fixed name from the latest release.
+  - **verify**: `sha256sum --check --strict SHA256SUMS`; the `.deb`'s Version (`dpkg-deb -f`)
+  runs the two fenced blocks of "Installing from the repository" below, as they are, in fresh
+  `ubuntu:24.04` and `fedora:latest` containers. It adds only what a stock image lacks (`sudo`,
+
+## Installing from the repository
+
+> Left on 2026-11-30 (the human, task 261): the install became one block to paste, the key check optional, and the single file a fixed name from the latest release.
+curl -fsSL -o /tmp/menkar.key https://dl.cloudsmith.io/public/menkar/menkar-packages/gpg.32B297F2B56D38CD.key
+gpg --show-keys /tmp/menkar.key
+sudo gpg --dearmor --yes -o /usr/share/keyrings/menkar-archive-keyring.gpg /tmp/menkar.key
+sudo apt update
+sudo apt install menkar
+`gpg --show-keys` must print the fingerprint `4D80 2D23 F528 B669 95C6  529D 32B2 97F2 B56D 38CD`.
+
+**The single file**, for a machine that should not contact Cloudsmith: the `.deb` or `.rpm` and
+`SHA256SUMS` from `https://github.com/hernancontigiani/menkar/releases/latest`, checked with
+`sha256sum --check --ignore-missing SHA256SUMS`, then `sudo apt install ./menkar_*_amd64.deb` or
+`sudo dnf install ./menkar-*.x86_64.rpm`. apt installs a file under the home folder as root and
+says so with a notice, because its `_apt` user cannot read it there; a copy in `/tmp`, or `sudo
+dpkg -i` followed by `sudo apt -f install`, avoids the notice. A single file gets no updates: each
+new version is installed the same way.
