@@ -1649,6 +1649,11 @@ function bindPane(pane: Pane, from: string, to: string, pending: Pending): void 
   if (stop?.sessionId === from) stopRequests.set(pane.id, { ...stop, sessionId: to })
   const renewal = renewRequests.get(pane.id)
   if (renewal?.sessionId === from) renewRequests.set(pane.id, { ...renewal, sessionId: to })
+  const review = reviews.get(from)
+  if (review) {
+    reviews.delete(from)
+    reviews.set(to, review)
+  }
   if (pane.promptedUnbound) {
     pane.promptedUnbound = undefined
     recordPromptedStart(to, projectOf(projects, to)?.id)
@@ -3118,7 +3123,9 @@ function turnEnd(paneId: string, sessionId: string, agent: AgentId | null): void
     reviewPending: review !== undefined,
     renewing: renewRequests.has(paneId) || renewing.has(paneId),
   }
-  const name = sessionName(sessionId)
+  // A turn that ends as its pane binds is listed, for a moment, under the title its agent derived
+  // from its first message: the name it was started with has not followed the new id yet.
+  const name = ownName(sessionId) ?? sessionName(sessionId)
   const act = (where: Route) => {
     if (where === 'wake' && review) {
       inboxes.retract(project.id, `turn:${sessionId}`)

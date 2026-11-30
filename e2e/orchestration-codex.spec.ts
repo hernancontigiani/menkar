@@ -517,6 +517,60 @@ test('a Claude orchestrator and a Codex worker: started for a task, it reports a
   }
 })
 
+// Codex picks its thread's id at its first message, so a worker can set its task to review before
+// its pane knows that id: the review follows the id when the pane binds, and its turn's end, seen
+// under the new id, still wakes the orchestrator.
+test('a Codex worker that sets its task to review before its pane binds its thread still wakes the orchestrator at its turn’s end', async () => {
+  const app = await teamApp()
+  const WORKER = 'client-work-t1'
+  const posts = (): string[] =>
+    app
+      .read('claude-posts.jsonl')
+      .split('\n')
+      .filter(Boolean)
+      .map((l) => JSON.parse(l).content)
+  try {
+    await app.page.locator('.row').first().dblclick()
+    await expect(app.page.locator('.xterm-rows')).toContainText('stand-in claude ready')
+    expect(await callAsClaude(app.home, 'task_add', { title: 'build the thing' })).toContain(
+      'Task 1 added.',
+    )
+    // Its first message and the next line are tool calls: no message yet, so no thread and no
+    // rollout.
+    expect(
+      await callAsClaude(app.home, 'start_session', {
+        agent: 'codex',
+        task: 1,
+        prompt: `/menkar task_steps ${JSON.stringify({ number: 1, steps: ['build', 'check', 'report'] })}`,
+      }),
+    ).toContain(`Started "${WORKER}" for task 1`)
+    await app.page.locator(`.row[data-session="${SESSION}"] .team-fold`).click()
+    await app.page.locator('.row', { hasText: WORKER }).click()
+    await expect(app.page.locator('.xterm-rows:visible')).toContainText(
+      'TOOL task_steps: Task 1 has 3 steps',
+    )
+    const take = app.page.locator('.pane-banner button:visible', { hasText: 'Take control' })
+    await take.click()
+    await expect(take).toHaveCount(0)
+    await typeIn(app.page, `/menkar task_review ${JSON.stringify({ number: 1, note: 'ready' })}`)
+    await expect(app.page.locator('.xterm-rows:visible')).toContainText(
+      'TOOL task_review: Task 1 is to review',
+    )
+    expect(app.read('codex-threads.txt')).toBe('')
+
+    // Its first turn makes the thread: the pane binds to it and the turn ends under that id.
+    await typeIn(app.page, 'wrap up')
+    await expect(app.page.locator('.xterm-rows:visible')).toContainText('Done: wrap up')
+    expect(app.read('codex-threads.txt').trim()).not.toBe('')
+    const review = new RegExp(`^\\[Menkar\\] ${WORKER} set task 1 to review: ready ${TIME}`)
+    await expect
+      .poll(() => posts().filter((p) => review.test(p)), { timeout: 15_000 })
+      .toHaveLength(1)
+  } finally {
+    await app.launched.close()
+  }
+})
+
 // A pane's banner acts on the session the pane runs now: a worker whose id changed while its
 // banner showed (a Claude `/clear`, a Codex thread binding) is handed back under its new id.
 test('a Claude worker taken control of, then cleared: "Back to reporting" hands back the new session', async () => {
