@@ -101,3 +101,17 @@ describe('release.yml', () => {
     }
   })
 })
+
+describe('the release workflows', () => {
+  // A step may run gh outside the checkout (the draft job works in the packages' folder), where gh
+  // cannot read the repository from git: v1.0.0's draft failed on "not a git repository".
+  test('every gh call names the repository', () => {
+    const calls = ['release.yml', 'publish.yml'].flatMap((file) =>
+      readFileSync(join(__dirname, `../../.github/workflows/${file}`), 'utf8')
+        .split('\n')
+        .filter((line) => /^\s*(?:run: )?gh (?:release|workflow|run|api)\b/.test(line)),
+    )
+    expect(calls.length).toBeGreaterThanOrEqual(3)
+    for (const call of calls) expect(call).toContain('--repo "$GITHUB_REPOSITORY"')
+  })
+})

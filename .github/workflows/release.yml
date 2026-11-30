@@ -156,7 +156,8 @@ jobs:
         run: |
           cd "$RUNNER_TEMP/packages"
           sha256sum --check --strict SHA256SUMS
-          gh release create "$TAG" --draft --verify-tag --title "Menkar $VERSION" \
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --draft --verify-tag \
+            --title "Menkar $VERSION" \
             --notes-file "$RUNNER_TEMP/notes.md" \
             "menkar_${VERSION}_amd64.deb" "menkar-${VERSION}.x86_64.rpm" \
             menkar_amd64.deb menkar.x86_64.rpm SHA256SUMS
