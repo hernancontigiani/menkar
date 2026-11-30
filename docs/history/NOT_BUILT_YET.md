@@ -301,3 +301,11 @@ inbox to the model off the human's screen.
 > Left on 2026-11-28: the Wayland start was dropped, D10 (`set`); its entry rewritten.
 - **The human's own GNOME session**: the start is checked under Xvfb and under a headless Wayland
   compositor, not under GNOME Shell. **Trigger:** a start that works on both and fails on GNOME.
+
+## Plan names in four entries
+
+> Replaced on 2026-11-28: plans 44 and 48 were closed, so the entries name their decisions instead.
+2026-11-19 (plan 44, D1): `menkar usage now` requires `--json`; the reading is for the human's own
+2026-11-19 (plan 44, D3): the reading is every project's; away is already every project's, and a
+2026-11-19 (plan 44): checked on Linux only, where reading `journal.jsonl` while the app renames
+2026-11-28 (decision 1.221, plan 48): the release check and the release-reviewer stop at these.
