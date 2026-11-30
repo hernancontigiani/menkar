@@ -154,7 +154,11 @@ export async function launchApp(options: LaunchOptions = {}): Promise<LaunchedAp
           )
         },
       )
-      await bounded(app.close(), 15_000, 'closing the app')
+      await bounded(app.close(), 15_000, 'closing the app').catch(async (error: unknown) => {
+        throw new Error(
+          `${error instanceof Error ? error.message : String(error)}; ${await responsive(app, stderr)}`,
+        )
+      })
       rmSync(root, { recursive: true, force: true })
       if (thrown.length > 0)
         throw new Error(`the main process threw, uncaught:\n${thrown.join('\n---\n')}`)

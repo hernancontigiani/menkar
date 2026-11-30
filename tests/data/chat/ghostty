@@ -1,4 +1,5 @@
 #!/bin/sh
 # A stand-in for Ghostty: it records its arguments and exits.
-[ -n "$FAKE_CHAT_LOG" ] && printf '%s\n' "$@" > "$FAKE_CHAT_LOG/ghostty.txt"
+# Written aside and renamed: the test waits for the file to exist, and must never read it half written.
+[ -n "$FAKE_CHAT_LOG" ] && { printf '%s\n' "$@" > "$FAKE_CHAT_LOG/ghostty.tmp"; mv "$FAKE_CHAT_LOG/ghostty.tmp" "$FAKE_CHAT_LOG/ghostty.txt"; }
 exit 0
