@@ -79,3 +79,10 @@ real Electron app under `xvfb-run`) for anything the user sees.
   history). `set` works on a branch (`feature/…`, `fix/…`), commits after reviewing, when the human
   has asked it to, **with `-s`** (the DCO sign-off the CI checks), pushes the branch and opens the
   PR. Releases are `vX.Y.Z` tags; a fix for an older version goes on `release/X.Y`, cut from its tag.
+
+> Replaced 2026-11-30 (task 255): Menkar runs four coding agents, not Claude Code and Cursor.
+Menkar is a desktop app for working with several Claude Code (and Cursor) sessions at once: a
+session list on the left, the real agent running in an embedded terminal on the right, with
+projects, tabs, split panes, several windows, usage tracking and file tabs. It runs the real
+`claude` CLI; it does not reimplement the agent. **Linux (Ubuntu first); macOS experimental, after
+1.0 (1.191); no native Windows** (1.190).
