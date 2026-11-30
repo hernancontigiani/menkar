@@ -12,7 +12,8 @@ Windows version.
 
 Menkar ships as a `.deb` for Debian, Ubuntu and their derivatives, and an `.rpm` for Fedora and
 other dnf systems, for amd64. Install it from the package repository, so `apt upgrade` or `dnf
-upgrade` brings each new version.
+upgrade` brings each new version. The current release is 1.0.0; what each release changed is in
+`CHANGELOG.md`.
 
 **Debian, Ubuntu and their derivatives:**
 
