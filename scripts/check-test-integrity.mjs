@@ -4,9 +4,10 @@
 // look identical to a green run.
 //
 // Two structural checks against the baseline branch: the number of test declarations never goes
-// down, and the diff never removes an `expect(` line. Neither has an override, deliberately: a
-// legitimate refactor that trips this is read by a person, not passed with a flag the next agent
-// learns.
+// down, and the diff never removes an `expect(` line. The one override is a line in a pull
+// request's body from an author with write access, read from the event by the hosted CI: an agent
+// running the check locally has no flag to learn, and what it removes is still printed for the
+// person who merges.
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -82,6 +83,44 @@ export function removedExpects(diff) {
   return diff
     .split('\n')
     .filter((line) => line.startsWith('-') && !line.startsWith('---') && line.includes('expect('))
+}
+
+export const OVERRIDE_PREFIX = 'Test-integrity: removed on purpose — '
+// GitHub's `author_association` values for someone who can push to the repository.
+const WRITE_ACCESS = new Set(['OWNER', 'MEMBER', 'COLLABORATOR'])
+
+/**
+ * The override a pull request asks for: `null` when there is no pull request body (a local run, a
+ * push, a tag), else whether its body's override line holds and why. The access comes from the
+ * event's `author_association`, never from the body the author wrote.
+ * @param {Readonly<Record<string, string | undefined>>} env
+ * @returns {null | { accepted: true, why: string } | { accepted: false, reason: string }}
+ */
+export function override(env) {
+  const body = env.MENKAR_PR_BODY
+  if (body === undefined || body === '') return null
+  const line = body
+    .split(/\r?\n/)
+    .map((text) => text.trim())
+    .find((text) => text.startsWith(OVERRIDE_PREFIX.trim()))
+  if (line === undefined) {
+    return {
+      accepted: false,
+      reason: `the pull request's body has no \`${OVERRIDE_PREFIX}<why>\` line`,
+    }
+  }
+  const why = line.startsWith(OVERRIDE_PREFIX) ? line.slice(OVERRIDE_PREFIX.length).trim() : ''
+  if (why === '') {
+    return { accepted: false, reason: `its \`${OVERRIDE_PREFIX}<why>\` line gives no why` }
+  }
+  const association = env.MENKAR_PR_AUTHOR_ASSOCIATION ?? ''
+  if (!WRITE_ACCESS.has(association)) {
+    return {
+      accepted: false,
+      reason: `the override needs an author with write access, and this one is ${association || 'unknown'}`,
+    }
+  }
+  return { accepted: true, why }
 }
 
 /** @param {string[]} args */
@@ -183,8 +222,17 @@ function main() {
     for (const line of removed.slice(0, 10)) problems.push(`    ${line.trim()}`)
   }
   if (problems.length) {
+    const asked = override(process.env)
+    if (asked?.accepted) {
+      console.log(`check-test-integrity: the suite lost coverage against '${BASELINE}':`)
+      for (const problem of problems) console.log(`  ${problem}`)
+      for (const line of removed.slice(10)) console.log(`    ${line.trim()}`)
+      console.log(`  Accepted by the pull request's override: ${asked.why}`)
+      return
+    }
     console.error(`✗ check-test-integrity: the suite lost coverage against '${BASELINE}':`)
     for (const problem of problems) console.error(`  ${problem}`)
+    if (asked) console.error(`  Not overridden: ${asked.reason}.`)
     console.error(
       '  A test that cannot be fixed goes to e2e/FLAKY.md with a date, or is deleted on',
     )
