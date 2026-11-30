@@ -3,6 +3,8 @@
 Thank you for helping. Menkar is GPL-3.0-or-later; a contribution is accepted under the same
 licence, certified by the sign-off below. There is no CLA.
 
+Everyone taking part follows the [Code of Conduct](CODE_OF_CONDUCT.md).
+
 ## Before you start
 
 For anything larger than a small fix, open an issue first, so the change is agreed before it is
