@@ -4,7 +4,7 @@
 import { createHash } from 'node:crypto'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { parseSums } from './bind.mjs'
+import { fixedCopyProblems, parseSums } from './bind.mjs'
 
 /**
  * The .deb and the .rpm a run checks: the ones SHA256SUMS names when it exists, else the only
@@ -88,7 +88,12 @@ export function verifyStage(ctx) {
       args: ['--check', '--strict', 'SHA256SUMS'],
       cwd: ctx.packages,
     })
-    if (checked.status === 0 && deb !== undefined && rpm !== undefined)
+    // A release's draft attaches the fixed-name copies, so its check requires them.
+    const copies = fixedCopyProblems(
+      parseSums(readFileSync(join(ctx.packages, 'SHA256SUMS'), 'utf8')),
+      ctx.tag !== undefined,
+    )
+    if (checked.status === 0 && deb !== undefined && rpm !== undefined && copies.length === 0)
       ctx.record('verify.sha256sums', 'pass', `${deb}, ${rpm}`)
     else
       ctx.record(
@@ -96,7 +101,9 @@ export function verifyStage(ctx) {
         'fail',
         deb === undefined || rpm === undefined
           ? 'SHA256SUMS does not name one .deb and one .rpm'
-          : `${checked.stdout}${checked.stderr}`.trim(),
+          : checked.status !== 0
+            ? `${checked.stdout}${checked.stderr}`.trim()
+            : copies.join('; '),
       )
   }
   if (deb === undefined || rpm === undefined) {

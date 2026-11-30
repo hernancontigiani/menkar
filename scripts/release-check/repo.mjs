@@ -1,6 +1,7 @@
 // Stage repo, after Publish: a fresh Ubuntu and a fresh Fedora run the install commands of
 // docs/packaging.md's "Installing from the repository", taken from that file's fenced blocks, so
-// the doc itself is what is tested and a drifted doc fails. The container only gets what a stock
+// the doc itself is what is tested and a drifted doc fails. Ubuntu runs the optional key check
+// first, as a careful reader would, so the fingerprint the doc names is the one gpg prints. The container only gets what a stock
 // image lacks and a terminal would answer (sudo, curl, gpg; yes to every prompt); no command of the
 // doc is changed.
 import { readFileSync } from 'node:fs'
@@ -18,10 +19,15 @@ const RETRY_EVERY_MS = 60_000
 
 export const IMAGES = { deb: 'ubuntu:24.04', rpm: 'fedora:latest' }
 
+// The section's blocks in order: Debian's install, Fedora's, the key check, then the two single
+// files from the latest release, which exist only once a release is out.
+const BLOCKS = ['deb', 'rpm', 'keyCheck', 'debFile', 'rpmFile']
+
 /**
- * The section's two fenced blocks, byte for byte, and the fingerprint the doc says `gpg` prints.
+ * The section's install blocks and its key check, byte for byte, and the fingerprint the doc says
+ * `gpg` prints.
  * @param {string} doc
- * @returns {{ deb: string, rpm: string, fingerprint: string }}
+ * @returns {{ deb: string, rpm: string, keyCheck: string, fingerprint: string }}
  */
 export function installBlocks(doc) {
   const start = doc.indexOf(SECTION)
@@ -31,10 +37,18 @@ export function installBlocks(doc) {
   const section = next < 0 ? rest : rest.slice(0, next)
   const blocks = [...section.matchAll(/^```sh\n([\s\S]*?)^```$/gm)].map((match) => match[1] ?? '')
   const fingerprint = /must print the fingerprint `([0-9A-F ]+)`/.exec(section)?.[1]
-  if (blocks.length !== 2 || blocks[0] === undefined || blocks[1] === undefined)
-    throw new Error(`"${SECTION}" has ${blocks.length} sh blocks, not 2 (Debian's, then Fedora's)`)
+  const [deb, rpm, keyCheck] = blocks
+  if (
+    blocks.length !== BLOCKS.length ||
+    deb === undefined ||
+    rpm === undefined ||
+    keyCheck === undefined
+  )
+    throw new Error(
+      `"${SECTION}" has ${blocks.length} sh blocks, not ${BLOCKS.length} (${BLOCKS.join(', ')})`,
+    )
   if (fingerprint === undefined) throw new Error(`"${SECTION}" names no fingerprint`)
-  return { deb: blocks[0], rpm: blocks[1], fingerprint }
+  return { deb, rpm, keyCheck, fingerprint }
 }
 
 /** What a stock image lacks to run the doc's commands as a person would, and nothing else. */
@@ -131,7 +145,7 @@ const sleepFor = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 
 export function repositoryRun(deps) {
   const sleep = deps.sleep ?? sleepFor
   const retryMs = Number(deps.env.MENKAR_REPO_RETRY_MS ?? REPO_RETRY_MS)
-  const { deb, rpm, fingerprint } = installBlocks(deps.doc ?? readFileSync(DOC, 'utf8'))
+  const { deb, rpm, keyCheck, fingerprint } = installBlocks(deps.doc ?? readFileSync(DOC, 'utf8'))
   const evidence = evidenceWriter(deps.out)
   /** @type {import('./checks.mjs').Summary} */
   const summary = {
@@ -145,7 +159,7 @@ export function repositoryRun(deps) {
   }
   const started = deps.now().getTime()
   for (const [kind, block] of /** @type {const} */ ([
-    ['deb', deb],
+    ['deb', `${keyCheck}${deb}`],
     ['rpm', rpm],
   ])) {
     const image = IMAGES[kind]

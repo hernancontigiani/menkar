@@ -37,11 +37,13 @@ tree that cannot build.
 
 - **Plain Markdown, not MDX**, so the `.md` an agent copies is the page itself, with no imports or
   components in it.
-- **One Markdown plugin** (`site/src/remark/menkar.mjs`) gives the pages three extensions, for the
+- **One Markdown plugin** (`site/src/remark/menkar.mjs`) gives the pages four extensions, for the
   HTML and the `.md` alike: `![](shot:<slug>)` (a capture), `:ui[<i18n key>]` (an app label, bold,
-  from the app's own catalogs, so a renamed label changes the docs with it) and `::shortcuts` (the
-  keyboard page's tables, from `SHORTCUTS`, so they cannot drift from the keys). An unknown slug or
-  key fails the build. **Astro 7's Markdown processor is Sätteri, not remark**: the plugin is a
+  from the app's own catalogs, so a renamed label changes the docs with it), `::shortcuts` (the
+  keyboard page's tables, from `SHORTCUTS`, so they cannot drift from the keys) and
+  `::card{href="/menkar/…/"}` (a small bordered link, Starlight's pagination card made smaller,
+  whose title is the linked page's own; a plain link in the `.md`). An unknown slug, key or page
+  fails the build. **Astro 7's Markdown processor is Sätteri, not remark**: the plugin is a
   Sätteri mdast plugin registered ahead of Starlight's, whose directive restoration turns any
   directive left unclaimed back into text. `markdown.remarkPlugins` would never run.
 - **A shot is one image**, the page locale's dark capture, in a light page as in a dark one: in
@@ -54,13 +56,17 @@ tree that cannot build.
 - **Links are absolute with the base** (`/menkar/…`, `/menkar/es/…`), and the links validator
   checks every one, the splash's buttons included.
 
-## The Copy page menu and `llms.txt`
+## The Copy page menu, the hero and `llms.txt`
 
 Every page but the splash has a menu of our own (`site/src/components/PageTitle.astro`, overriding
 Starlight's title): Copy page (fetches the page's own `.md` and copies it), View as Markdown,
 `llms.txt`, Open in Claude (copies a prompt naming the page's `.md` and opens claude.ai, which is
 reported not to prefill from the URL) and Open in ChatGPT (a `?q=` link). It is a `<details>`, so
-it opens without script. Each page's `.md` is built by `site/src/pages/[...slug].md.ts` through the
+it opens without script. The splash's hero is ours too (`site/src/components/Hero.astro`), because
+Starlight's frontmatter actions are plain links: after them it adds **Ask an AI about Menkar**, the
+same menu (`Menu.astro`) with only Open in Claude and Open in ChatGPT (`Ask.astro`), whose prompt
+names `llms-full.txt`. It draws no hero image, and a splash that sets one fails the build. The
+splash's last card is Starlight's own Next, set by its frontmatter `next`. Each page's `.md` is built by `site/src/pages/[...slug].md.ts` through the
 same plugin. `llms.txt` comes from `starlight-llms-txt`, English only (the plugin reads the default
 locale); its `llms-full.txt` carries each shot's image.
 

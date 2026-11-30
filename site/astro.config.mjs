@@ -25,7 +25,11 @@ export default defineConfig({
   integrations: [
     starlight({
       title: 'Menkar',
-      components: { PageTitle: './src/components/PageTitle.astro' },
+      components: {
+        PageTitle: './src/components/PageTitle.astro',
+        Hero: './src/components/Hero.astro',
+      },
+      customCss: ['./src/styles/menkar.css'],
       defaultLocale: 'root',
       locales: {
         root: { label: 'English', lang: 'en' },

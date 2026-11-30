@@ -1,0 +1,21 @@
+---
+// Open in Claude and Open in ChatGPT for one prompt. claude.ai is reported not to prefill from its
+// URL, so that link copies the prompt and says to paste it; ChatGPT takes it in `?q=`.
+interface Props {
+  prompt: string
+}
+const { prompt } = Astro.props
+const { t } = Astro.locals
+---
+
+<li>
+  <a href="https://claude.ai/new" target="_blank" rel="noopener noreferrer" data-copy-prompt={prompt}>
+    <span class="label">{t('menkar.openClaude')} ↗</span>
+    <span class="hint" data-prompt-note hidden>{t('menkar.openClaudeHint')}</span>
+  </a>
+</li>
+<li>
+  <a href={`https://chatgpt.com/?q=${encodeURIComponent(prompt)}`} target="_blank" rel="noopener noreferrer">
+    <span class="label">{t('menkar.openChatGpt')} ↗</span>
+  </a>
+</li>

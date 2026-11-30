@@ -98,10 +98,15 @@ jobs:
       - run: npm run package -- --targets deb,rpm
       - run: npm run package:check -- --targets deb,rpm
       - run: npm run package:smoke
-      - name: Checksums
+      # Each package also goes under a name without the version, so the site's link to the latest
+      # release's file never changes.
+      - name: The fixed-name copies and the checksums
         run: |
           (cd release &&
-            sha256sum "menkar_${VERSION}_amd64.deb" "menkar-${VERSION}.x86_64.rpm" > SHA256SUMS)
+            cp "menkar_${VERSION}_amd64.deb" menkar_amd64.deb &&
+            cp "menkar-${VERSION}.x86_64.rpm" menkar.x86_64.rpm &&
+            sha256sum "menkar_${VERSION}_amd64.deb" "menkar-${VERSION}.x86_64.rpm" \
+              menkar_amd64.deb menkar.x86_64.rpm > SHA256SUMS)
       # The check and the draft take these very files: what is checked is what is published.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -109,6 +114,8 @@ jobs:
           path: |
             release/menkar_${{ env.VERSION }}_amd64.deb
             release/menkar-${{ env.VERSION }}.x86_64.rpm
+            release/menkar_amd64.deb
+            release/menkar.x86_64.rpm
             release/SHA256SUMS
           retention-days: 30
           if-no-files-found: error
@@ -151,4 +158,5 @@ jobs:
           sha256sum --check --strict SHA256SUMS
           gh release create "$TAG" --draft --verify-tag --title "Menkar $VERSION" \
             --notes-file "$RUNNER_TEMP/notes.md" \
-            "menkar_${VERSION}_amd64.deb" "menkar-${VERSION}.x86_64.rpm" SHA256SUMS
+            "menkar_${VERSION}_amd64.deb" "menkar-${VERSION}.x86_64.rpm" \
+            menkar_amd64.deb menkar.x86_64.rpm SHA256SUMS

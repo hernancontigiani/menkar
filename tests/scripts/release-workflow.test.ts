@@ -81,4 +81,23 @@ describe('release.yml', () => {
     ])
       expect(draft).toContain(asset)
   })
+
+  test('every step that names the packages also names their fixed-name copies', () => {
+    const sums = (release.jobs.package?.steps ?? []).find((s) => s.run?.includes('> SHA256SUMS'))
+    const upload = (release.jobs.package?.steps ?? []).find((s) =>
+      s.uses?.startsWith('actions/upload-artifact'),
+    )
+    const draft = (release.jobs.draft?.steps ?? []).find((s) =>
+      s.run?.includes('gh release create'),
+    )
+    const publish = readFileSync(join(__dirname, '../../.github/workflows/publish.yml'), 'utf8')
+    for (const copy of ['menkar_amd64.deb', 'menkar.x86_64.rpm']) {
+      expect(sums?.run).toMatch(new RegExp(`cp "[^"]+" ${copy.replace('.', '\\.')}`))
+      expect(sums?.run?.split('> SHA256SUMS')[0]).toContain(copy)
+      expect(String(upload?.with?.path)).toContain(`release/${copy}`)
+      expect(draft?.run).toContain(copy)
+      // publish.yml checks SHA256SUMS strictly: every file it lists must be downloaded.
+      expect(publish).toContain(`--pattern ${copy}`)
+    }
+  })
 })

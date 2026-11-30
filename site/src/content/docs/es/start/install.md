@@ -23,43 +23,21 @@ Menkar corre el agente de código que ya usás; no trae uno. Instalá al menos u
 
 ## Instalá en Debian o Ubuntu
 
-1. Descargá la clave de firma del repositorio y mostrala:
+Pegá esto en una terminal:
 
-   ```sh
-   curl -fsSL -o /tmp/menkar.key https://dl.cloudsmith.io/public/menkar/menkar-packages/gpg.32B297F2B56D38CD.key
-   gpg --show-keys /tmp/menkar.key
-   ```
+```sh
+curl -fsSL https://dl.cloudsmith.io/public/menkar/menkar-packages/gpg.32B297F2B56D38CD.key | sudo gpg --dearmor --yes -o /usr/share/keyrings/menkar-archive-keyring.gpg
+echo "deb [signed-by=/usr/share/keyrings/menkar-archive-keyring.gpg] https://dl.cloudsmith.io/public/menkar/menkar-packages/deb/any-distro any-version main" | sudo tee /etc/apt/sources.list.d/menkar.list
+sudo apt update && sudo apt install menkar
+```
 
-   Seguí solo si muestra la huella `4D80 2D23 F528 B669 95C6  529D 32B2 97F2 B56D 38CD`.
-
-2. Agregá la clave y el repositorio, e instalá:
-
-   ```sh
-   sudo gpg --dearmor --yes -o /usr/share/keyrings/menkar-archive-keyring.gpg /tmp/menkar.key
-   echo "deb [signed-by=/usr/share/keyrings/menkar-archive-keyring.gpg] https://dl.cloudsmith.io/public/menkar/menkar-packages/deb/any-distro any-version main" | sudo tee /etc/apt/sources.list.d/menkar.list
-   sudo apt update
-   sudo apt install menkar
-   ```
-
-Después, `sudo apt upgrade` trae cada versión nueva. El alojamiento del repositorio de paquetes lo
-brinda generosamente [Cloudsmith](https://cloudsmith.com), que registra la dirección de cada
-descarga. Para que tu máquina no lo contacte, instalá en cambio el paquete de la última versión:
-
-1. Descargá `menkar_<versión>_amd64.deb` y `SHA256SUMS` de la
-   [última versión](https://github.com/hernancontigiani/menkar/releases/latest) en una misma carpeta.
-2. En esa carpeta, verificá la descarga e instalala:
-
-   ```sh
-   sha256sum --check --ignore-missing SHA256SUMS
-   sudo apt install ./menkar_*_amd64.deb
-   ```
-
-El paquete también instala un perfil de AppArmor, `/etc/apparmor.d/menkar`, que le permite a Menkar
-correr con el sandbox de Chromium en Ubuntu 24.04 y posteriores.
+Después, `sudo apt upgrade` trae cada versión nueva. El paquete también instala un perfil de
+AppArmor, `/etc/apparmor.d/menkar`, que le permite a Menkar correr con el sandbox de Chromium en
+Ubuntu 24.04 y posteriores.
 
 ## Instalá en Fedora
 
-Agregá el repositorio e instalá, así `sudo dnf upgrade` trae cada versión nueva:
+Pegá esto en una terminal:
 
 ```sh
 sudo rpm --import https://dl.cloudsmith.io/public/menkar/menkar-packages/gpg.32B297F2B56D38CD.key
@@ -75,18 +53,42 @@ EOF
 sudo dnf install menkar
 ```
 
-Si dnf pide importar una clave, aceptala solo si su huella es `4D80 2D23 F528 B669 95C6  529D 32B2 97F2 B56D 38CD`. dnf descarga de Cloudsmith,
-que registra la dirección de cada descarga. Para que tu máquina no lo contacte, instalá en cambio el
-paquete de la última versión:
+Después, `sudo dnf upgrade` trae cada versión nueva.
 
-1. Descargá `menkar-<versión>.x86_64.rpm` y `SHA256SUMS` de la
-   [última versión](https://github.com/hernancontigiani/menkar/releases/latest) en una misma carpeta.
-2. En esa carpeta, verificá la descarga e instalala:
+El alojamiento del repositorio de paquetes lo brinda generosamente [Cloudsmith](https://cloudsmith.com).
 
-   ```sh
-   sha256sum --check --ignore-missing SHA256SUMS
-   sudo dnf install ./menkar-*.x86_64.rpm
-   ```
+## Verificá la clave de firma primero
+
+Es opcional. Para ver la clave del repositorio antes de confiar en ella, corré:
+
+```sh
+curl -fsSL https://dl.cloudsmith.io/public/menkar/menkar-packages/gpg.32B297F2B56D38CD.key | gpg --show-keys
+```
+
+Seguí solo si muestra la huella `4D80 2D23 F528 B669 95C6  529D 32B2 97F2 B56D 38CD`. En Fedora,
+aceptá que dnf importe una clave solo si muestra esa misma huella.
+
+## Instalá sin el repositorio de paquetes
+
+Cloudsmith registra la dirección de cada descarga. Para que tu máquina no lo contacte, instalá en
+cambio el paquete de la última versión. Un paquete instalado así no recibe actualizaciones:
+instalá cada versión nueva de la misma forma.
+
+En Debian o Ubuntu:
+
+```sh
+cd /tmp
+curl -fLO https://github.com/hernancontigiani/menkar/releases/latest/download/menkar_amd64.deb
+sudo apt install ./menkar_amd64.deb
+```
+
+En Fedora:
+
+```sh
+cd /tmp
+curl -fLO https://github.com/hernancontigiani/menkar/releases/latest/download/menkar.x86_64.rpm
+sudo dnf install ./menkar.x86_64.rpm
+```
 
 ## Abrí Menkar
 

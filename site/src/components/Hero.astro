@@ -1,0 +1,86 @@
+---
+// Starlight's hero with one more button, Ask an AI about Menkar: frontmatter actions are plain
+// links, and this one opens a menu. The splash has no hero image, so this hero draws none and a
+// page that sets one fails the build rather than lose it.
+import { LinkButton } from '@astrojs/starlight/components'
+import Ask from './Ask.astro'
+import Menu from './Menu.astro'
+
+const { t } = Astro.locals
+const { data } = Astro.locals.starlightRoute.entry
+const { title = data.title, tagline, image, actions = [] } = data.hero ?? {}
+if (image) throw new Error('the site\'s hero draws no image: add it to site/src/components/Hero.astro')
+const llms = new URL(`${import.meta.env.BASE_URL.replace(/\/$/, '')}/llms-full.txt`, Astro.site).href
+---
+
+<div class="hero">
+  <div class="sl-flex stack">
+    <div class="sl-flex copy">
+      {/* Starlight's skip link and table of contents point at this id. */}
+      <h1 id="_top" data-page-title set:html={title} />
+      {tagline && <div class="tagline" set:html={tagline} />}
+    </div>
+    <div class="sl-flex actions">
+      {
+        actions.map(({ attrs: { class: className, ...attrs } = {}, icon, link: href, text, variant }) => (
+          <LinkButton {href} {variant} icon={icon?.name} class:list={[className]} {...attrs}>
+            {text}
+            {icon?.html && <Fragment set:html={icon.html} />}
+          </LinkButton>
+        ))
+      }
+      <Menu label={t('menkar.askAi')} look="hero">
+        <Ask prompt={t('menkar.askAiPrompt', { url: llms })} />
+      </Menu>
+    </div>
+  </div>
+</div>
+
+<style>
+  .hero {
+    padding-bottom: 1rem;
+  }
+  .stack {
+    flex-direction: column;
+    gap: clamp(1.5rem, calc(1.5rem + 1vw), 2rem);
+    text-align: center;
+  }
+  .copy {
+    flex-direction: column;
+    gap: 1rem;
+    align-items: center;
+  }
+  .copy > * {
+    max-width: 50ch;
+  }
+  h1 {
+    font-size: clamp(var(--sl-text-3xl), calc(0.25rem + 5vw), var(--sl-text-6xl));
+    line-height: var(--sl-line-height-headings);
+    font-weight: 600;
+    color: var(--sl-color-white);
+  }
+  .tagline {
+    font-size: clamp(var(--sl-text-base), calc(0.0625rem + 2vw), var(--sl-text-xl));
+    color: var(--sl-color-gray-2);
+  }
+  .actions {
+    gap: 1rem 2rem;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+  }
+  @media (min-width: 50rem) {
+    .hero {
+      padding-block: clamp(2.5rem, calc(1rem + 10vmin), 10rem);
+    }
+    .stack {
+      text-align: start;
+    }
+    .copy {
+      align-items: flex-start;
+    }
+    .actions {
+      justify-content: flex-start;
+    }
+  }
+</style>

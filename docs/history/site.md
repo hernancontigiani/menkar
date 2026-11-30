@@ -38,3 +38,17 @@ the committed images weigh about 5 MB.
 - **Time is the seed's**: every timestamp derives from the `now` it is given. Today's events are
   squeezed in order after midnight when the day is young, so "Done today" holds whenever it runs;
   near midnight the run waits rather than straddle it.
+
+## Pages
+
+> Left on 2026-11-30 (the human, task 261): the hero's Ask an AI menu and the home's `::card` links.
+- **One Markdown plugin** (`site/src/remark/menkar.mjs`) gives the pages three extensions, for the
+  from the app's own catalogs, so a renamed label changes the docs with it) and `::shortcuts` (the
+  keyboard page's tables, from `SHORTCUTS`, so they cannot drift from the keys). An unknown slug or
+  key fails the build. **Astro 7's Markdown processor is Sätteri, not remark**: the plugin is a
+
+## The Copy page menu and `llms.txt`
+
+> Left on 2026-11-30 (the human, task 261): the hero's Ask an AI menu and the home's `::card` links.
+## The Copy page menu and `llms.txt`
+it opens without script. Each page's `.md` is built by `site/src/pages/[...slug].md.ts` through the

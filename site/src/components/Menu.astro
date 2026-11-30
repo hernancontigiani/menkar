@@ -1,0 +1,141 @@
+---
+// A menu that opens without script: a <details>, closed by a click outside. Its items come in the
+// slot; `Ask` gives the Open in Claude and Open in ChatGPT pair.
+interface Props {
+  label: string
+  /** `page`: the small button beside a page's title; `hero`: one of the splash's buttons. */
+  look: 'page' | 'hero'
+}
+const { label, look } = Astro.props
+---
+
+<details class:list={['menkar-menu', look]} data-menkar-menu>
+  <summary>
+    <slot name="icon" />
+    <span>{label}</span>
+    {
+      look === 'hero' && (
+        <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20">
+          <path fill="currentColor" d="M7 10l5 5 5-5H7Z" />
+        </svg>
+      )
+    }
+  </summary>
+  <ul role="list">
+    <slot />
+  </ul>
+</details>
+
+<script>
+  for (const link of document.querySelectorAll<HTMLAnchorElement>('[data-copy-prompt]')) {
+    link.addEventListener('click', () => {
+      navigator.clipboard.writeText(link.dataset.copyPrompt ?? '').then(
+        () => link.querySelector<HTMLElement>('[data-prompt-note]')?.removeAttribute('hidden'),
+        (error: unknown) => console.warn('menkar: the prompt could not be copied', error),
+      )
+    })
+  }
+  document.addEventListener('click', (event) => {
+    for (const menu of document.querySelectorAll<HTMLDetailsElement>('[data-menkar-menu][open]')) {
+      if (!menu.contains(event.target as Node)) menu.open = false
+    }
+  })
+</script>
+
+<style>
+  .menkar-menu {
+    position: relative;
+  }
+  summary {
+    display: inline-flex;
+    align-items: center;
+    cursor: pointer;
+    list-style: none;
+    user-select: none;
+  }
+  summary::-webkit-details-marker {
+    display: none;
+  }
+  .page summary {
+    gap: 0.4rem;
+    padding: 0.3rem 0.7rem;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 0.4rem;
+    font-size: var(--sl-text-sm);
+    color: var(--sl-color-gray-2);
+    background: var(--sl-color-bg);
+  }
+  .page summary:hover,
+  .page[open] summary {
+    color: var(--sl-color-white);
+    border-color: var(--sl-color-gray-4);
+  }
+  /* The look of Starlight's secondary link button, so it sits in the hero's row. */
+  .hero summary {
+    gap: 0.5em;
+    padding: 0.4375rem 1.125rem;
+    border: 1px solid var(--sl-color-gray-4);
+    border-radius: 999rem;
+    font-size: var(--sl-text-sm);
+    line-height: 1.1875;
+    color: var(--sl-color-white);
+  }
+  .hero summary:hover,
+  .hero[open] summary {
+    border-color: var(--sl-color-white);
+  }
+  @media (min-width: 50rem) {
+    .hero summary {
+      font-size: var(--sl-text-base);
+      padding: 0.9375rem 1.25rem;
+    }
+  }
+  ul {
+    position: absolute;
+    z-index: 10;
+    min-width: 16rem;
+    margin: 0.3rem 0 0;
+    padding: 0.3rem;
+    list-style: none;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 0.5rem;
+    background: var(--sl-color-bg-nav);
+    box-shadow: var(--sl-shadow-md);
+    font-size: var(--sl-text-sm);
+    text-align: start;
+  }
+  .page ul {
+    inset-inline-end: 0;
+  }
+  .hero ul {
+    inset-inline-start: 0;
+  }
+  ul :global(li) {
+    margin: 0;
+  }
+  ul :global(li a),
+  ul :global(li button) {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    padding: 0.4rem 0.6rem;
+    border: 0;
+    border-radius: 0.3rem;
+    font: inherit;
+    text-align: start;
+    text-decoration: none;
+    color: var(--sl-color-white);
+    background: none;
+    cursor: pointer;
+  }
+  ul :global(li a:hover),
+  ul :global(li button:hover),
+  ul :global(li a:focus-visible),
+  ul :global(li button:focus-visible) {
+    background: var(--sl-color-gray-6);
+  }
+  ul :global(.hint) {
+    font-size: var(--sl-text-xs);
+    color: var(--sl-color-gray-3);
+  }
+</style>
