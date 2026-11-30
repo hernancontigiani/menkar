@@ -301,3 +301,74 @@ test('decision 1.184: Your time draws the day by the hour — bursts, away, the 
     }
   }
 })
+
+// Yesterday, three short bursts more than the gap apart but close on a day's lane: 14:00–14:06,
+// 14:17–14:38 and 14:49–14:55. Each is too narrow for its length inside the band.
+function seedClose(root: string): void {
+  const events: Record<string, unknown>[] = []
+  for (const [from, to] of [
+    [local(1, 14, 0), local(1, 14, 6)],
+    [local(1, 14, 17), local(1, 14, 38)],
+    [local(1, 14, 49), local(1, 14, 55)],
+  ] as const) {
+    for (let at = from; at <= to; at += 3 * 60)
+      events.push({ v: 1, id: `e${events.length}`, at, kind: 'present', projectId: SHOP })
+  }
+  const activity = join(root, 'data', 'menkar', 'activity')
+  mkdirSync(activity, { recursive: true })
+  writeFileSync(
+    join(activity, 'journal.jsonl'),
+    `${events.map((e) => JSON.stringify(e)).join('\n')}\n`,
+  )
+  const config = join(root, 'config', 'menkar')
+  mkdirSync(config, { recursive: true })
+  writeFileSync(
+    join(config, 'projects.json'),
+    JSON.stringify({
+      version: 1,
+      current: SHOP,
+      projects: [{ id: SHOP, name: 'Shop', members: [], groups: [] }],
+      windows: [],
+    }),
+  )
+}
+
+test('Your time leaves out a length under the lane that would run into the one before it', async () => {
+  const launched = await launchApp({
+    prepare: ({ root }) => {
+      seedClose(root)
+      return undefined
+    },
+  })
+  try {
+    const usage = await openUsage(launched.app, launched.window)
+    await usage.locator('[data-section="time"][role="tab"]').click()
+    await settled(usage)
+    await usage.locator('[data-toggles="period"] [data-value="week"]').click()
+    await settled(usage)
+    await usage.locator(`[data-day="${dayKey(1)}"]`).click()
+    await settled(usage)
+    const bursts = usage.locator('[data-chart="day"] [data-burst]')
+    await expect(bursts).toHaveCount(3)
+    const lengths = usage.locator('[data-chart="day"] [data-key="below-length"]')
+    await expect(lengths).toHaveCount(2)
+    await expect(lengths).toHaveText(['6m', '6m'])
+    const boxes = await lengths.evaluateAll((all) =>
+      all.map((node) => {
+        const { x, width } = (node as SVGGraphicsElement).getBBox()
+        return { x, width }
+      }),
+    )
+    for (let n = 1; n < boxes.length; n += 1) {
+      const [before, after] = [boxes[n - 1], boxes[n]]
+      if (before === undefined || after === undefined) throw new Error('a length has no box')
+      expect(after.x).toBeGreaterThan(before.x + before.width)
+    }
+    // the left-out length is still in the hover
+    await bursts.nth(1).hover()
+    await expect(usage.locator('[data-key="burst-tip"]')).toContainText('21m')
+    await shot(usage, `${SHOTS}/day-close-bursts.png`)
+  } finally {
+    await launched.close()
+  }
+})

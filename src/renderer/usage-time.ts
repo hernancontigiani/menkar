@@ -273,7 +273,11 @@ function dayPlot(
     )
   }
   const tip = el('div', { class: 'card burst-tip', 'data-key': 'burst-tip', hidden: '' })
-  for (const burst of reading.bursts) root.append(band(burst))
+  // A length under the lane that would run into the one before it is left out; the hover still
+  // shows it. Its width is estimated: the group is not in the document yet to be measured.
+  let belowEnd = Number.NEGATIVE_INFINITY
+  for (const burst of [...reading.bursts].sort((a, b) => a.start - b.start))
+    root.append(band(burst))
   if (sameDay(ctx.today, localDayOf(bounds))) {
     const at = x(Math.min(bounds.end, Math.max(bounds.start, now() / 1000)))
     root.append(
@@ -357,28 +361,40 @@ function dayPlot(
           ),
         )
       const label = bandLabel(burst.end - burst.start, x1 - x0)
-      group.append(
-        label.inside
-          ? text(
+      if (label.inside)
+        group.append(
+          text(
+            {
+              x: (x0 + x1) / 2,
+              y: middle,
+              'text-anchor': 'middle',
+              'dominant-baseline': 'middle',
+              class: 'on-band band-length',
+            },
+            label.text,
+          ),
+        )
+      else {
+        const at = Math.min(width - right, Math.max(left, (x0 + x1) / 2))
+        const atEnd = x1 > width - 40
+        const wide = label.text.length * 6
+        const from = atEnd ? at - wide : at - wide / 2
+        if (from >= belowEnd + 4) {
+          belowEnd = from + wide
+          group.append(
+            text(
               {
-                x: (x0 + x1) / 2,
-                y: middle,
-                'text-anchor': 'middle',
-                'dominant-baseline': 'middle',
-                class: 'on-band band-length',
-              },
-              label.text,
-            )
-          : text(
-              {
-                x: Math.min(width - right, Math.max(left, (x0 + x1) / 2)),
+                x: at,
                 y: laneY + laneHeight + 11,
-                'text-anchor': x1 > width - 40 ? 'end' : 'middle',
+                'text-anchor': atEnd ? 'end' : 'middle',
                 class: 'axis',
+                'data-key': 'below-length',
               },
               label.text,
             ),
-      )
+          )
+        }
+      }
     }
     group.addEventListener('mouseenter', () => {
       const [first, ...rest] = tipLines(burst, view, ctx.locale)
