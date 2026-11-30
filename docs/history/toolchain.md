@@ -96,3 +96,8 @@ rows** (a file whose name starts with `cursor-` or holds `-cursor-`): they guard
 until the branch completed Cursor (plan 39 P3.2, 2026-11-23), so on the branch they may differ from
 `main`'s, rewritten there with `set`'s sign-off, but none may go missing; a merge of `main` keeps the
 branch's.
+
+> Replaced 2026-11-30: decision 1.224 gave test integrity an override on a pull request, from an
+  author with write access. It was:
+| `scripts/check-test-integrity.mjs` | Against the merge base of `main` and `HEAD` (or `MENKAR_TEST_BASELINE`): the number of test declarations in `tests/` and `e2e/` never goes down, and no `expect(` line is removed or rewritten. No override |
+| `.github/workflows/checks.yml` | Called by the others (`ref`, `base`): `ci` runs `npm run ci` with the two base variables above set from `base`; `e2e` fetches Electron's binary, then runs `npm run ui-check` under Xvfb with 4 workers (measured, below), keeping `test-results/` for 7 days on failure; `dco` runs `scripts/check-dco.mjs` over `base..HEAD` |

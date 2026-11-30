@@ -200,20 +200,33 @@ function open(root, argv) {
       'list',
       '--head',
       branch,
-      '--base',
-      BASE,
       '--state',
       'open',
       '--json',
-      'url',
+      'number',
       '--jq',
-      '.[0].url // ""',
+      '.[0].number // ""',
     ],
     { cwd: root },
   )
   if (existing) {
-    gh(['pr', 'edit', existing, '--title', title, '--body-file', resolve(bodyFile)], { cwd: root })
-    console.log(existing)
+    // Through the REST API: `gh pr edit` fails on this repository with a GraphQL error about
+    // Projects (classic), after the push already went out.
+    gh(
+      [
+        'api',
+        '--silent',
+        '-X',
+        'PATCH',
+        `repos/{owner}/{repo}/pulls/${existing}`,
+        '-f',
+        `title=${title}`,
+        '-F',
+        `body=@${resolve(bodyFile)}`,
+      ],
+      { cwd: root },
+    )
+    console.log(`updated PR #${existing}`)
   } else {
     const url = gh(
       [

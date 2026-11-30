@@ -195,6 +195,17 @@ describe('the workflows', () => {
     expect(Object.keys(triggerMap(parsed('checks.yml')))).toEqual(['workflow_call'])
   })
 
+  test("the ci job hands the test-integrity override the PR's body and its author's access from the event", () => {
+    const steps = parsed('checks.yml').jobs?.ci?.steps ?? []
+    const ci = steps.find((step) => step.run?.includes('npm run ci'))
+    const event = (field: string) => `\${{ github.event.pull_request.${field} }}`
+    expect(ci?.env).toMatchObject({
+      MENKAR_PR_BODY: event('body'),
+      MENKAR_PR_AUTHOR_ASSOCIATION: event('author_association'),
+    })
+    expect(ci?.run).not.toContain('${{')
+  })
+
   test('the e2e job runs the worker count measured on the runner', () => {
     const steps = parsed('checks.yml').jobs?.e2e?.steps ?? []
     const uiCheck = steps.find((step) => step.run === 'npm run ui-check')

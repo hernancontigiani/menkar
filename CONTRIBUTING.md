@@ -43,6 +43,11 @@ documents its tables point to.
 7. Mark it **Ready for review** when it should be checked: the checks run on a pull request that is
    ready, not on a draft.
 
+A pull request that removes a test or an `expect(` line on purpose fails the test-integrity check
+unless its body has a line `Test-integrity: removed on purpose — <why>` when the checks run (a line
+added later counts from the next push); only an author with write access to the repository can
+pass it that way.
+
 Everything in the repository is written in English: code, comments, documentation and commit
 messages. User-visible text is English in the code and translated through the i18n catalogs.
 

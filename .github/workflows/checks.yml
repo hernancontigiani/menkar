@@ -33,9 +33,13 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      # On a pull request, the test-integrity override: the body as data, never in the script, and
+      # the author's access from the event, not from what they wrote. Empty on a push or a tag.
       - name: npm run ci
         env:
           BASE: ${{ inputs.base }}
+          MENKAR_PR_BODY: ${{ github.event.pull_request.body }}
+          MENKAR_PR_AUTHOR_ASSOCIATION: ${{ github.event.pull_request.author_association }}
         run: |
           base_commit="$(git merge-base "$BASE" HEAD)"
           MENKAR_TEST_BASELINE="$base_commit" \

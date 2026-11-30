@@ -89,7 +89,7 @@ what neither says: why each piece, and what was rejected.
 | `scripts/check-code-rules.mjs`, the agent rules (1.135) | Outside an agent's folders (`src/core/agents/<id>/`, `src/main/agents/<id>/`), `ids.ts`, `descriptors.ts`, the two registries, `tests/` and `e2e/`: no string literal that is an agent's id or command (`agent-literal`); no property, key or element access named as an id (`agent-property`); no declared name with an id as a word part, `claudeArgs` (`agent-identifier`); no `DEFAULT_AGENT` or `CLASSIFIER_AGENT` compared or switched on, outside `ids.ts` and the registries (`agent-default`). An agent's folder is imported only by its registry, its own folders, and `descriptors.ts` for its `descriptor.ts`, never from another agent's or `agents/shared/` (`agent-import`, tests exempt). The descriptors import only descriptors and `ids.ts` (types aside), and the renderer and the MCP server program import no registry or kit (`descriptors-node-free`). The ids and commands are read from `ids.ts` and the descriptors |
 | `scripts/check-code-rules.mjs`, its `ALLOWED` map | The agent rules' known sites, counted per file and rule, each with its reason (the block that moves it, or why it stays): a file with more hits than its entry fails, so a count only goes down. The older rules have no allowance |
 | `scripts/check-i18n.mjs` | Every `t()` key under `src/` is in the English catalog, and no translation has a key English lacks (`docs/foundations.md`) |
-| `scripts/check-test-integrity.mjs` | Against the merge base of `main` and `HEAD` (or `MENKAR_TEST_BASELINE`): the number of test declarations in `tests/` and `e2e/` never goes down, and no `expect(` line is removed or rewritten. No override |
+| `scripts/check-test-integrity.mjs` | Against the merge base of `main` and `HEAD` (or `MENKAR_TEST_BASELINE`): the number of test declarations in `tests/` and `e2e/` never goes down, and no `expect(` line is removed or rewritten. One override, on a pull request only (below) |
 | `scripts/check-flaky.mjs` | A row of `e2e/FLAKY.md` whose date has passed fails the run |
 | `scripts/nothing-lost.mjs` | Every line that left a decision document since `HEAD` is in its history under `docs/history/`, and no history lost a line |
 
@@ -109,6 +109,17 @@ are untracked until `set` commits them.
 On a branch that merged `main`, `main` itself would report each test line `main` removed and the
 merge brought in; the merge base reports only the lines the branch removed.
 `tests/scripts/check-test-integrity.test.ts` holds both cases.
+
+**A pull request that removes tests or `expect(` lines on purpose says so in its body**
+(2026-11-30, decision 1.224): a line `Test-integrity: removed on purpose — <why>`, the why not
+empty, passes both halves of the check, **only when the PR's author has write access** (GitHub's
+`author_association` OWNER, MEMBER or COLLABORATOR). `checks.yml`'s `ci` job reads both from the
+event (`github.event.pull_request`) and hands them over as `MENKAR_PR_BODY` and
+`MENKAR_PR_AUTHOR_ASSOCIATION`, so the access never comes from text the author wrote. An accepted
+run still prints every removed line and the why, and says the override accepted it; a refused one
+says why the line did not count. Locally, on a push or a tag there is no body and the check is as
+the table says. `pr.yml` does not run on `edited`, and a re-run reuses the event it started with:
+a line added to the body after opening counts from the next push (or a close and reopen).
 
 `npm run ci` stops at the first red step. While a test-integrity failure is accepted but not yet
 committed, the steps after it do not run: run `node scripts/check-flaky.mjs` and
@@ -153,7 +164,7 @@ Nothing runs on a push to a branch. Each can also be started by hand, and `docs.
 
 | Workflow | What it runs |
 |---|---|
-| `.github/workflows/checks.yml` | Called by the others (`ref`, `base`): `ci` runs `npm run ci` with the two base variables above set from `base`; `e2e` fetches Electron's binary, then runs `npm run ui-check` under Xvfb with 4 workers (measured, below), keeping `test-results/` for 7 days on failure; `dco` runs `scripts/check-dco.mjs` over `base..HEAD` |
+| `.github/workflows/checks.yml` | Called by the others (`ref`, `base`): `ci` runs `npm run ci` with the two base variables above set from `base`, and on a pull request its body and its author's `author_association` for test integrity's override; `e2e` fetches Electron's binary, then runs `npm run ui-check` under Xvfb with 4 workers (measured, below), keeping `test-results/` for 7 days on failure; `dco` runs `scripts/check-dco.mjs` over `base..HEAD` |
 | `.github/workflows/release.yml` | A pushed `v*` tag: `verify` (the tag, its branch, its `CHANGELOG.md` section), `checks` (`checks.yml` on the tag), `package` (the `.deb` and `.rpm` built, `package:check`, `package:smoke`, uploaded as the run artifact `packages-<tag>`; `contents: read`), `check` (`release-check.yml` on that artifact), and only after it `draft`, the one job with `contents: write`, which makes the draft release from the same files |
 | `.github/workflows/release-check.yml` | Called by `release.yml` with `tag` and `artifact`, or run by hand with `ref` for a rehearsal: `build` (a rehearsal only: `release.yml`'s package steps on that ref, uploaded as `packages-<sha8>`), then `check`: `npm run release:check` on the runner VM, its evidence uploaded as `release-check-<tag>` or `release-check-rehearsal-<sha8>` for 30 days. Both jobs `contents: read`, no token ("Release check", below) |
 | `.github/workflows/publish.yml` | A published release: `upload` (the only job in the `packages` environment, `contents: read` and `id-token: write`) checks the files against `SHA256SUMS` and pushes them to Cloudsmith; `repository` (`contents: read`) runs `release:check --repository` and fails when the upload fell back to the API key; `site` (`actions: write` only) starts `docs.yml` on `main` |
