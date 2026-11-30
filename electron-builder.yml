@@ -18,7 +18,7 @@ linux:
       arch: [x64]
   category: Development
   icon: build/icons
-  synopsis: Several Claude Code sessions at once, each in a real terminal
+  synopsis: Orchestrate Claude Code, Cursor, Codex and OpenCode, each in a real terminal
   syncDesktopName: true
   desktop:
     entry:

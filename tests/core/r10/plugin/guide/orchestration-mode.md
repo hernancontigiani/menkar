@@ -7,7 +7,7 @@ answers.
 
 ## What it is for
 
-Several Claude Code sessions work on one project at once. Without help, the person ends up
+Several coding agent sessions work on one project at once. Without help, the person ends up
 talking to every one of them, and keeping in their own head who does what and what is waiting for
 a decision. In the orchestration mode, the person talks to **one session, the orchestrator**. The
 orchestrator hands the work out to the other sessions, reads their reports, and keeps for the
