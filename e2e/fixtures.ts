@@ -43,9 +43,16 @@ if (args[0] === '--version') {
   process.stdout.write((process.env.FAKE_CLAUDE_VERSION || '2.1.325') + ' (Claude Code)\\n')
   process.exit(0)
 }
+// A test waits for claude-args.txt and then reads the other two once: they are written first, and
+// whole, since writeFileSync truncates before it writes.
+const whole = (name, text) => {
+  const aside = path.join(process.env.HOME, '.' + name + '.' + process.pid)
+  fs.writeFileSync(aside, text)
+  fs.renameSync(aside, path.join(process.env.HOME, name))
+}
+whole('claude-pid.txt', String(process.pid))
+whole('claude-env.json', JSON.stringify(process.env))
 fs.appendFileSync(path.join(process.env.HOME, 'claude-args.txt'), args.join(' ') + '\\n')
-fs.writeFileSync(path.join(process.env.HOME, 'claude-pid.txt'), String(process.pid))
-fs.writeFileSync(path.join(process.env.HOME, 'claude-env.json'), JSON.stringify(process.env))
 const at = args.indexOf('--session-id')
 if (at >= 0 && !process.env.FAKE_CLAUDE_QUIET) {
   const id = args[at + 1]
@@ -264,13 +271,16 @@ if (process.argv[2] === '--version') {
   process.stdout.write('2026.11.13-stand-in\\n')
   process.exit(0)
 }
+// A test waits for cursor-args.txt and then reads the env once: it is written first, and whole.
+const envAside = path.join(process.env.HOME, '.cursor-env.json.' + process.pid)
+fs.writeFileSync(envAside, JSON.stringify(process.env))
+fs.renameSync(envAside, path.join(process.env.HOME, 'cursor-env.json'))
 fs.appendFileSync(path.join(process.env.HOME, 'cursor-args.txt'), process.argv.slice(2).join(' ') + '\\n')
 // A build of Cursor without the hidden option fails as commander does, before anything is drawn.
 if (process.env.FAKE_CURSOR_NO_NEW_ID === '1' && process.argv.includes('--new-session-id')) {
   process.stderr.write("error: unknown option '--new-session-id'\\n")
   process.exit(1)
 }
-fs.writeFileSync(path.join(process.env.HOME, 'cursor-env.json'), JSON.stringify(process.env))
 process.stdout.write('stand-in cursor-agent ready\\r\\n')
 // With FAKE_CURSOR_BOX, Cursor's input box: its placeholder while empty, else what is typed in it.
 const box = process.env.FAKE_CURSOR_BOX === '1'
