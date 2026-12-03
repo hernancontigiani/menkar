@@ -104,3 +104,10 @@ sudo apt install menkar
 says so with a notice, because its `_apt` user cannot read it there; a copy in `/tmp`, or `sudo
 dpkg -i` followed by `sudo apt -f install`, avoids the notice. A single file gets no updates: each
 new version is installed the same way.
+
+> Replaced 2026-12-03 (task 275): Cloudsmith never serves `deb/any-distro any-version` as an APT distribution; the documented line names `deb/debian any-version`.
+the manual steps, not Cloudsmith's `curl … | sudo bash` script: the reader sees each thing added to
+their system. The lines are those Cloudsmith serves for this repository
+(`…/config.deb.txt?distro=any-distro&codename=any-version`,
+`…/cfg/setup/config.rpm.txt?distro=any-distro&codename=any-version`, read 2026-11-23), with the
+echo "deb [signed-by=/usr/share/keyrings/menkar-archive-keyring.gpg] https://dl.cloudsmith.io/public/menkar/menkar-packages/deb/any-distro any-version main" | sudo tee /etc/apt/sources.list.d/menkar.list
