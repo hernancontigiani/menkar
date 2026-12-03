@@ -446,9 +446,15 @@ Ubuntu, Fedora and RPM release.
 
 The source of truth for these commands: `README.md` and the site's Install page copy them. They are
 the manual steps, not Cloudsmith's `curl … | sudo bash` script: the reader sees each thing added to
-their system. The lines are those Cloudsmith serves for this repository
-(`…/config.deb.txt?distro=any-distro&codename=any-version`,
-`…/cfg/setup/config.rpm.txt?distro=any-distro&codename=any-version`, read 2026-11-23), with the
+their system. The `.repo` file is the one Cloudsmith serves for this repository
+(`…/cfg/setup/config.rpm.txt?distro=any-distro&codename=any-version`, read 2026-11-23). **The APT
+line is not the one Cloudsmith serves**: its `config.deb.txt` gives `deb/any-distro any-version`,
+but Cloudsmith accepts `any-distro/any-version` only as an upload target and never serves it as an
+APT distribution (404 on its `dists/`, as on other public Cloudsmith repositories), so 1.0.0's
+first install check failed on it (`packager`, task 275, 2026-12-03). A package uploaded as
+`any-distro/any-version` is listed under every real distribution, so the line names
+`debian any-version`: one line for every Debian derivative (a codename line fails on Mint and
+elementary). Both use the
 keyring and the files named after Menkar instead of `menkar-menkar-packages`, and the `.repo` file
 keeping only the architecture's section (Menkar ships no `noarch` package and no source package).
 The single files are fetched into `/tmp` because apt installs a file under the home folder as root
@@ -459,7 +465,7 @@ copies `release.yml` attaches beside the versioned packages ("Cutting a release"
 
 ```sh
 curl -fsSL https://dl.cloudsmith.io/public/menkar/menkar-packages/gpg.32B297F2B56D38CD.key | sudo gpg --dearmor --yes -o /usr/share/keyrings/menkar-archive-keyring.gpg
-echo "deb [signed-by=/usr/share/keyrings/menkar-archive-keyring.gpg] https://dl.cloudsmith.io/public/menkar/menkar-packages/deb/any-distro any-version main" | sudo tee /etc/apt/sources.list.d/menkar.list
+echo "deb [signed-by=/usr/share/keyrings/menkar-archive-keyring.gpg] https://dl.cloudsmith.io/public/menkar/menkar-packages/deb/debian any-version main" | sudo tee /etc/apt/sources.list.d/menkar.list
 sudo apt update && sudo apt install menkar
 ```
 
