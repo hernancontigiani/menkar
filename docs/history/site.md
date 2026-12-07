@@ -52,3 +52,13 @@ the committed images weigh about 5 MB.
 > Left on 2026-11-30 (the human, task 261): the hero's Ask an AI menu and the home's `::card` links.
 ## The Copy page menu and `llms.txt`
 it opens without script. Each page's `.md` is built by `site/src/pages/[...slug].md.ts` through the
+
+## 2026-12-07 — the site is published (`set`)
+
+1.189). It will live at **`https://hernancontigiani.github.io/menkar/`** and is **not published
+until the first release**. How its text is written — who reads it, the words, the twins, the
+
+`site/dist` to Pages. It runs **only by hand** until the first release, like every workflow; the
+repository is public, so a run deploys. **The first deploy is the human's, at the first release**
+(Settings › Pages, source GitHub Actions, then run `docs` by hand); until then the site is
+previewed locally. Turning on a trigger then is the release pipeline's step. The Install page links

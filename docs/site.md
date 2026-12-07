@@ -2,8 +2,8 @@
 
 The site is `site/`: Astro Starlight, English at `/` and Spanish at `/es/`, every image a capture of
 the real app in both languages, in dark, the orchestration mode as its headline (decision
-1.189). It will live at **`https://hernancontigiani.github.io/menkar/`** and is **not published
-until the first release**. How its text is written — who reads it, the words, the twins, the
+1.189). It lives at **`https://hernancontigiani.github.io/menkar/`**, deployed after each
+release's Publish. How its text is written — who reads it, the words, the twins, the
 captures' alt text — is **`site/AGENTS.md`**, the tone guide, loaded by itself for whoever edits a
 page; this file does not repeat it. The commands are in `README.md` ("Development").
 
@@ -164,10 +164,8 @@ committed images weigh about 2.8 MB.
 ## Deploy
 
 `.github/workflows/docs.yml` builds with `npm --prefix site run check -- --release` and deploys
-`site/dist` to Pages. It runs **only by hand** until the first release, like every workflow; the
-repository is public, so a run deploys. **The first deploy is the human's, at the first release**
-(Settings › Pages, source GitHub Actions, then run `docs` by hand); until then the site is
-previewed locally. Turning on a trigger then is the release pipeline's step. The Install page links
+`site/dist` to Pages. It has no trigger of its own: `publish.yml`'s `site` job starts it on `main`
+once the release installs from the repository, and a run by hand deploys too. The Install page links
 releases only through `releases/latest`, so a release never needs a site change; its package
 repository commands come from `docs/packaging.md`.
 

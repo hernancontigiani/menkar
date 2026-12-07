@@ -1,5 +1,5 @@
 # The public documentation site: built and checked from site/, then published to GitHub Pages.
-# Run by hand only until the first release.
+# Started by publish.yml after a release, or by hand.
 name: docs
 
 on:

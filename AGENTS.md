@@ -223,7 +223,7 @@ work planned but not built.
 
 ## `CHANGELOG.md`
 
-None until the first tagged release; from then on written only with the human's approval.
+One section per version, the release notes' only source; written only with the human's approval.
 
 ## Language
 

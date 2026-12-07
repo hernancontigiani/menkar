@@ -137,8 +137,7 @@ lists them without a login. Then, for each:
   anything that ships in the app), and merge it with the human's go.
 - **A major bump, or a security fix that needs a code change**: a topic for the human, with what
   the new major changes.
-- **Never merge a PR whose `npm run ci` you did not see pass.** No hosted CI runs on pull requests
-  until the first release.
+- **Never merge a PR whose hosted CI is not green.**
 
 After the skill's "say what you read", confirm with a one-screen summary: what is done, what is in
 flight, what you propose to do first, and **what you found out of date or contradictory** between
