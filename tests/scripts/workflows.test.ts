@@ -93,6 +93,26 @@ function triggerProblems(file: string, workflow: Workflow): string[] {
   return found
 }
 
+// The jobs that may reach the upload credential: the upload itself, and its rehearsal at the tag,
+// which may only ever try the push.
+const UPLOADS = (file: string, id: string) => file === 'publish.yml' && id === 'upload'
+const TRIES_UPLOAD = (file: string, id: string) => file === 'release.yml' && id === 'upload-rights'
+const DRY_PUSH = /^cloudsmith push (?:deb|rpm) [^\n;&|#]* --dry-run$/
+
+/** What a job that may only try the upload breaks: a real push, or our own code beside the credential. */
+function dryRunProblems(where: string, steps: Step[]): string[] {
+  const found: string[] = []
+  for (const { run = '', uses = '' } of steps) {
+    if (/\bcloudsmith\b/.test(run) && !DRY_PUSH.test(run))
+      found.push(`${where}: cloudsmith run other than as one push with --dry-run`)
+    if (uses.startsWith('actions/checkout@') || uses.startsWith('./'))
+      found.push(`${where}: our own code beside the upload credential (${uses})`)
+    if (/\b(?:npm|npx|node|git)\b/.test(run))
+      found.push(`${where}: our own code beside the upload credential (${run})`)
+  }
+  return found
+}
+
 /** What a workflow breaks of the rules every one of them holds. */
 function problems(file: string, workflow: Workflow): string[] {
   const found = triggerProblems(file, workflow)
@@ -109,15 +129,17 @@ function problems(file: string, workflow: Workflow): string[] {
     if (
       typeof job.permissions === 'object' &&
       job.permissions['id-token'] !== undefined &&
-      !(file === 'publish.yml' && id === 'upload') &&
+      !UPLOADS(file, id) &&
+      !TRIES_UPLOAD(file, id) &&
       // Pages' deploy proves itself to GitHub by OIDC; it reaches no package credential.
       !(file === 'docs.yml' && id === 'deploy')
     )
       found.push(`${where}: id-token`)
     const environment =
       typeof job.environment === 'string' ? job.environment : job.environment?.name
-    if (environment === 'packages' && !(file === 'publish.yml' && id === 'upload'))
+    if (environment === 'packages' && !UPLOADS(file, id) && !TRIES_UPLOAD(file, id))
       found.push(`${where}: names the packages environment`)
+    if (TRIES_UPLOAD(file, id)) found.push(...dryRunProblems(where, steps))
     const packageStep = steps.find((step) => /\bnpm run package\b/.test(step.run ?? ''))
     if (packageStep !== undefined) {
       const flavour = packageStep.env?.MENKAR_FLAVOR_BUILD ?? job.env?.MENKAR_FLAVOR_BUILD
@@ -290,13 +312,70 @@ describe('the workflows', () => {
     const jobs = parsed('release.yml').jobs ?? {}
     expect(jobs.package?.permissions).toEqual({ contents: 'read' })
     expect(jobs.draft?.permissions).toEqual({ contents: 'write' })
-    expect(jobs.draft?.needs).toEqual(['package', 'check'])
+    expect(jobs.draft?.needs).toEqual(['package', 'check', 'upload-rights'])
     expect(jobs.check?.uses).toBe('./.github/workflows/release-check.yml')
     expect(jobs.check?.needs).toBe('package')
     const upload = (jobs.package?.steps ?? []).find((step) =>
       step.uses?.startsWith('actions/upload-artifact@'),
     )
     expect(upload?.with?.name).toBe(jobs.check?.with?.artifact)
+  })
+
+  test('release.yml tries the upload on the packages it built, in the environment the upload uses', () => {
+    const jobs = parsed('release.yml').jobs ?? {}
+    const job = jobs['upload-rights']
+    expect(job?.needs).toBe('package')
+    expect(job?.environment).toBe('packages')
+    expect(job?.permissions).toEqual({ contents: 'read', 'id-token': 'write' })
+    const named = (id: string, action: string) =>
+      (jobs[id]?.steps ?? []).find((step) => step.uses?.startsWith(action))?.with?.name
+    expect(named('upload-rights', 'actions/download-artifact@')).toBe(
+      named('draft', 'actions/download-artifact@'),
+    )
+  })
+
+  // A dry run that signs in or pushes another way would prove nothing about the upload.
+  test("upload-rights signs in as publish.yml's upload does, and pushes the same with --dry-run", () => {
+    const upload = parsed('publish.yml').jobs?.upload?.steps ?? []
+    const tried = parsed('release.yml').jobs?.['upload-rights']?.steps ?? []
+    const signIn = (steps: Step[]) =>
+      steps.filter((step) => step.uses?.startsWith('cloudsmith-io/cloudsmith-cli-action@'))
+    expect(signIn(upload)).toHaveLength(2)
+    expect(signIn(tried)).toEqual(signIn(upload))
+    const pushes = (steps: Step[]) =>
+      steps.flatMap(({ run }) => (run?.includes('cloudsmith push') ? [run] : []))
+    expect(pushes(upload)).toHaveLength(2)
+    expect(pushes(tried)).toEqual(pushes(upload).map((push) => `${push} --dry-run`))
+  })
+
+  // --dry-run was checked to upload nothing on this very CLI. Without the input, an update of the
+  // action would bring its own CLI, and a dry run that uploads would reach every user.
+  test('every Cloudsmith sign-in names the same exact version of the CLI', () => {
+    const versions = files.flatMap((name) =>
+      Object.values(parsed(name).jobs ?? {}).flatMap((job) =>
+        (job.steps ?? [])
+          .filter((step) => step.uses?.startsWith('cloudsmith-io/cloudsmith-cli-action@'))
+          .map((step) => step.with?.['cli-version']),
+      ),
+    )
+    expect(versions).toHaveLength(4)
+    expect(versions[0]).toMatch(/^\d+\.\d+\.\d+$/)
+    expect(new Set(versions).size).toBe(1)
+  })
+
+  test('upload-rights warns when only the API key signs in, and a refusal says what failed and what to do', () => {
+    const steps = parsed('release.yml').jobs?.['upload-rights']?.steps ?? []
+    const oidc = steps.find((step) => step.env?.OIDC !== undefined)
+    expect(oidc?.env?.OIDC).toBe(`\${{ steps.oidc.outcome }}`)
+    expect(oidc?.run).toContain('::warning::OIDC was refused')
+    expect(oidc?.run).not.toContain('exit 1')
+    const last = steps.at(-1)
+    // The packages' own step failing is not a refusal.
+    expect(last?.if).toBe("failure() && steps.packages.outcome == 'success'")
+    expect(steps.find((step) => step.id === 'packages')?.run).toContain(
+      'sha256sum --check --strict SHA256SUMS',
+    )
+    expect(last?.run).toMatch(/::error::.*right to upload.*not the packages.*Re-run failed jobs/)
   })
 
   test('release-check.yml reads the repository and holds no token', () => {
@@ -438,6 +517,37 @@ jobs:
     expect(sample('on: workflow_dispatch\npermissions: write-all\n')).toEqual([
       'sample.yml: contents: write for every job',
     ])
+  })
+
+  test('the job that tries the upload may only push with --dry-run, with none of our code beside it', () => {
+    const job = (steps: string) => `
+on: workflow_dispatch
+jobs:
+  upload-rights:
+    environment: packages
+    permissions: { contents: read, id-token: write }
+    steps:
+${steps}`
+    const dry = '      - run: cloudsmith push deb o/r/d/v "$DEB" --republish --dry-run\n'
+    const where = 'release.yml job upload-rights'
+    const notDry = `${where}: cloudsmith run other than as one push with --dry-run`
+    expect(sample(job(dry), 'release.yml')).toEqual([])
+    expect(sample(job(dry), 'publish.yml')).toEqual([
+      'publish.yml job upload-rights: id-token',
+      'publish.yml job upload-rights: names the packages environment',
+    ])
+    for (const run of [
+      'cloudsmith push deb o/r/d/v "$DEB" --republish',
+      'cloudsmith push deb o/r/d/v "$DEB" --republish # --dry-run',
+      'cloudsmith push deb o/r/d/v "$DEB"; cloudsmith push rpm o/r/d/v "$RPM" --dry-run',
+      'cloudsmith delete o/r/p --dry-run',
+    ])
+      expect(sample(job(`${dry}      - run: '${run}'\n`), 'release.yml'), run).toEqual([notDry])
+    const ours = `${where}: our own code beside the upload credential`
+    const checkout = 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1'
+    expect(
+      sample(job(`      - uses: ${checkout}\n      - run: npm ci\n${dry}`), 'release.yml'),
+    ).toEqual([`${ours} (${checkout})`, `${ours} (npm ci)`])
   })
 
   test('npm run package needs the menkar flavour and the full history', () => {

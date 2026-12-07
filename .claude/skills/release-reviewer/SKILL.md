@@ -62,6 +62,8 @@ What runs where and why: `docs/release-checklist.md`, `docs/packaging.md` "Check
 - **`documented-install/summary.json`**: every check `pass`, its `mode` `published` and its `tag` the
   **previous** release's. It is about what users install today, not about this draft: `--bind` does
   not read it.
+- **The run's `upload-rights` job** (`gh run view <run>`): a draft means it passed. Its warning "OIDC was
+  refused" is a finding for `set`, not blocking: the upload after Publish would use the API key.
 - **The logs**: `evidence/logs/start-menkar.log`: every `ERROR`
   line is a finding; every `WARN` message not in the previous `baseline.json` is a finding (not
   blocking unless it says the app could not do something). `evidence/logs/smoke.log`: its last

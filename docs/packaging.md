@@ -426,9 +426,26 @@ Ubuntu, Fedora and RPM release.
   `cloudsmith-io/cloudsmith-cli-action` (pinned by commit). `--republish` lets a run by hand finish
   an upload that failed halfway: the file already there is replaced by the same bytes. A
   prerelease is never uploaded.
+- **The right to upload is tried at the tag, before the draft** (decision 1.231, 2026-12-07):
+  `release.yml`'s job `upload-rights` signs in as `publish.yml`'s `upload` does and runs the same two
+  pushes with `--dry-run`, on the packages the run built. At 1.0.0 the service account lacked Write,
+  and it showed only after Publish. A refusal fails the job, so there is no draft: the right is fixed
+  in Cloudsmith, then "Re-run failed jobs". If OIDC is refused and the API key signs in, the job passes
+  with a warning, as the upload would go. A test holds its sign-in and pushes equal to `publish.yml`'s.
+  - **`--dry-run` uploads nothing**, `--republish` beside it included: the CLI asks Cloudsmith to
+    validate the package's parameters and the file's name and checksum, and returns before it
+    requests an upload (`push.py:972` at 1.32.0). That binary, run against a stand-in server, sent
+    those two requests alone, and ended with an error on a 403 (2026-12-07).
+  - **The CLI's version is ours, not the action's**: every sign-in step names `cli-version: '1.32.0'`,
+    so an update of the action does not change which CLI runs, and a test holds them equal. **Moving
+    that number means checking `--dry-run` again**: a dry run that uploads would put an unpublished
+    package in front of every user.
+  - **It does not try** the upload itself, the plan's storage and traffic limits, or the indexing.
 - **Its credential** is reachable only from the GitHub environment `packages`, whose only allowed
-  refs are `v*` tags, so no PR workflow reaches it, and a run by hand must be started from the tag
-  ("Use workflow from"), not from `main`. The upload goes by **OIDC** first: Cloudsmith's service
+  refs are `v*` tags, so no PR workflow reaches it, and `release.yml` or `publish.yml` run by hand must
+  be started from the tag ("Use workflow from"), not from `main`. Two jobs name it: `publish.yml`'s
+  `upload`, and `release.yml`'s `upload-rights`, which a test allows only pushes with `--dry-run` and
+  none of our own code. The upload goes by **OIDC** first: Cloudsmith's service
   account `sa-menkar` (Write on `menkar-packages` only) and its OIDC provider `github-actions` accept
   a GitHub token only with the claims `repository` = `hernancontigiani/menkar` and `environment` =
   `packages`, so no long-lived secret is used. The action verifies the exchange (`verify-auth`)
@@ -536,7 +553,8 @@ the human.
    The package's name follows it: `release/menkar_<version>_amd64.deb`.
 2. `npm run ci` and `npm run ui-check` green on the tree being released.
 3. The pushed `v*` tag runs `release.yml`: the packages built, `package:check`, `package:smoke`,
-   then the release check on a throwaway runner VM ("Checks"). Only a green check makes the draft.
+   then the release check on a throwaway runner VM ("Checks") and, beside it, the upload tried with
+   `--dry-run` ("The package repository"). Only with both green is the draft made.
    The draft carries each package twice, versioned and as `menkar_amd64.deb` /
    `menkar.x86_64.rpm` (byte-identical copies, listed in `SHA256SUMS`), so
    `releases/latest/download/<fixed name>` always serves the latest; Cloudsmith gets only the

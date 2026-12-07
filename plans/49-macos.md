@@ -438,6 +438,10 @@ timings have no new phase.
 Needs **D2, D3 and D8**.
 
 - [ ] The tests of 3.5 first (quit, cancel, reopen and save), then the fixes of L11 and L12.
+- [ ] A start in flight when the last window closes is dropped (read by `menkar-t266` on 2026-12-07, not
+      reproduced): its tab stays in the layout for the next launch, so `startWanted` lets it go on, and
+      on macOS, where the app stays, an agent could start with no window. Test: the last window closed
+      while a start is held, then let go: no agent runs.
 - [ ] The menu, the headers and full screen.
 - [ ] The keys' tests, then `mac` in the table, the labels from the table, Cmd in the switcher and the
       links, and the Option setting, with its row in Settings and its strings in both catalogs.

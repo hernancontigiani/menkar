@@ -450,3 +450,11 @@ the right to push to Cloudsmith is tried. And `publish.yml`'s `repository` job r
 `docs/packaging.md` at the tag: a fix to the install commands made after the tag is checked from
 `main` with `npm run release:check -- --repository --tag <tag> --out <folder>`, and the site is then
 deployed by hand (`gh workflow run docs.yml --ref main`).
+
+## What runs where
+
+> Replaced 2026-12-07: the right to upload is tried at the tag by `release.yml`'s `upload-rights`, the second job that reaches the credential (decision 1.231, task 294). It was:
+| Only if the check is green | The job `draft` makes the draft release with the very files checked | GitHub | the draft |
+on `main` and tag again.
+version already published, and stops before the draft and before the upload, so neither
+`release.yml`'s `draft` job nor the right to push to Cloudsmith is tried. A fix to the install
