@@ -528,3 +528,34 @@ the human.
 5. `README.md` "Install" names the version.
 6. The reviewer reports Pass or Findings on the draft; the human reads `set`'s summary and
    publishes (`docs/release-checklist.md`). Until then the draft is a release candidate.
+
+**Rejected for the pipeline** (2026-11-19):
+
+- **Path filters on the required PR jobs**: a required check skipped by
+  a path filter stays "Expected — waiting" and the PR cannot merge. A docs-only PR runs the full
+  checks; at the PR volume of a single maintainer that is cheaper than a filter job to maintain.
+- **`ubuntu-latest`**: the label moves to a new Ubuntu without a change in the tree; pinning
+  `ubuntu-24.04` makes the move a reviewed PR.
+- **A DCO GitHub App** (probot/dco): one more app with access to the repository; a short script
+  with a test does the same.
+- **`pull_request_target`**: it runs fork code with the base's secrets; the PR checks need none.
+- **Uploading to the package service from the tag workflow directly**: the APT repository would
+  carry a build the human has not checked; `apt upgrade` would deliver it to every user.
+- **GitHub Pages as the APT repository**: the 100 MB file limit.
+- **A `-dev` or `-rc` upstream version on `main`**: dpkg sorts `1.0.0~rc1` before `1.0.0` only
+  with `~`, which RPM spells differently; the commit revision already orders every build with no
+  second scheme.
+- **A tag-specific version (`X.Y.Z-1`)**: a tag branch in `package.mjs`, and a local build of
+  the same commit would carry another Version than the shipped one.
+- **Candidate tags `vX.Y.Z-rc.N`**: the final tag rebuilds the same commit, so the shipped
+  bytes are a rebuild, not the ones checked. **Burning a failed candidate's number**: version
+  gaps for no user's benefit, since nobody installed the deleted draft.
+- **Rebase or merge commits into `main`**: rebase lands more commits per change; merge
+  commits stop the history being linear, which `debianRevision`'s commit count assumes.
+- **Buildkite Package Registries** (packagecloud's successor): 1 GB a month free, which a
+  single release exhausts. **Self-hosting the repository now**: a bill, a domain and the
+  signing key in our hands; it stays the later option (`docs/NOT_BUILT_YET.md`).
+- **A gitleaks step in `release.yml`**: by the time a tag exists its commits are already pushed
+  to the public repository, so a scan at release time reports a leak only after it happened. The
+  whole history was scanned on 2026-11-19 (two false positives, test fixtures); a scan earns
+  its place before a push, not after.

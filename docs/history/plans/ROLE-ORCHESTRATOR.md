@@ -79,3 +79,8 @@ usually the most useful thing a new orchestrator delivers.
   you, by name, giving the path. Don't subscribe to idle notices (`notify_when_idle`): each one
   costs you a turn and says nothing a report doesn't.
 - **The workers send that line to `set`** by name (1.74).
+
+## 2026-12-07 — the hosted CI runs on every PR since 2026-11-28 (`set`)
+
+- **Never merge a PR whose `npm run ci` you did not see pass.** No hosted CI runs on pull requests
+  until the first release.

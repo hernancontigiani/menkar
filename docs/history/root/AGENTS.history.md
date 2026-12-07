@@ -86,3 +86,7 @@ session list on the left, the real agent running in an embedded terminal on the 
 projects, tabs, split panes, several windows, usage tracking and file tabs. It runs the real
 `claude` CLI; it does not reimplement the agent. **Linux (Ubuntu first); macOS experimental, after
 1.0 (1.191); no native Windows** (1.190).
+
+## 2026-12-07 — 1.0.0 is published (`set`)
+
+None until the first tagged release; from then on written only with the human's approval.

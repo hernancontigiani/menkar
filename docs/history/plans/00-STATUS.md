@@ -2899,3 +2899,15 @@ Deviations and what the plan did not anticipate:
 ## 2026-11-28 — the header's date before task 262
 
 > Last updated: 2026-11-16.
+
+## 2026-12-07 — plan 28 delivered: 1.0.0 published 2026-12-03; 1.5 and 1.85 restated by 1.229 (`set`)
+
+> Last updated: 2026-11-28.
+
+| 1.5 | `set` designs, reviews and commits; `b1` and `b2` execute; no hosted CI, `npm run ci` is the gate | 2026-11-08 | `CLAUDE.md` |
+
+| 1.85 | `set`, this repository's orchestrator, pushes (the human, 2026-11-12) | 2026-11-12 | `CLAUDE.md` |
+
+| 5 | 28 — going public at 1.0: GitHub CI, releases, the APT repository | Blocks 1–6 built; block 7's site job, e2e workers, triggers, model A and rulesets done, and the release check automated (1.219, 1.221: PRs #12, #14, #20; the release-reviewer verified by tasks 257–259). **Block 7 left**: the human's site text changes first (task 261), then the 1.0 commit with its approved CHANGELOG, `set`'s PR, the tag, the release-reviewer's report and Publish |
+
+| — | The next package | **1.0's own release**, built by `release.yml` from the tag; no interim .deb is cut before it. 0.1.0-493 is installed |

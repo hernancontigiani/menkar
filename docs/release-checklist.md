@@ -19,12 +19,12 @@ keeps the old steps). A release-reviewer session reads the evidence and writes *
 A red check leaves no draft: there is nothing to publish until it is fixed and the tag's run is
 re-run ("Re-run failed jobs" re-runs `check`, then `draft`, on the same packages).
 
-## Once, before 1.0
-
-- **Rehearsals** of the release check on `main` (`gh workflow run release-check.yml -f ref=main`),
-  run by `set` under the human's standing go of 2026-11-28 (decision 1.221, D2) until 1.0: never
-  `release.yml` or `publish.yml`. The first green one, and one deliberate red, come before the tag.
-- Pages' source and the site's first deploy (plan 28 §6 step 13).
+**What no rehearsal covers** (learnt at 1.0.0): a rehearsal (`gh workflow run release-check.yml -f
+ref=main`, which `set` may run at any version: decision 1.230) stops before the draft and before the upload, so neither `release.yml`'s `draft` job nor
+the right to push to Cloudsmith is tried. And `publish.yml`'s `repository` job reads
+`docs/packaging.md` at the tag: a fix to the install commands made after the tag is checked from
+`main` with `npm run release:check -- --repository --tag <tag> --out <folder>`, and the site is then
+deployed by hand (`gh workflow run docs.yml --ref main`).
 
 ## Per release
 

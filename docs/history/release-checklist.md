@@ -429,3 +429,12 @@ OIDC" (a warning about the API key fallback means OIDC was refused: say so).
 > Left on 2026-11-28: the Wayland start was dropped, D10 (`set`).
 - **The human's own Wayland desktop.** The release check starts the installed app under a
   headless Wayland compositor and under X11, not under GNOME.
+
+## 2026-12-07 — 1.0.0 is published: the steps that came once before it (`set`)
+
+## Once, before 1.0
+
+- **Rehearsals** of the release check on `main` (`gh workflow run release-check.yml -f ref=main`),
+  run by `set` under the human's standing go of 2026-11-28 (decision 1.221, D2) until 1.0: never
+  `release.yml` or `publish.yml`. The first green one, and one deliberate red, come before the tag.
+- Pages' source and the site's first deploy (plan 28 §6 step 13).
