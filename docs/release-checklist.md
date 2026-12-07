@@ -12,19 +12,24 @@ keeps the old steps). A release-reviewer session reads the evidence and writes *
 |---|---|---|---|
 | A pushed `v*` tag | `release.yml`: the tag verified, the tagged tree gated (`checks.yml`), the `.deb` and `.rpm` built, `package:check`, `package:smoke` | GitHub's runner | the run's log |
 | Then | **The release check** (`release-check.yml`, called as the job `check`): verify, depends, rpm, deb, start, sandboxed, smoke, shots, remove (`docs/packaging.md` "Checks") | a throwaway `ubuntu-24.04` runner VM, and Docker on it | the artifact `release-check-<tag>`, 30 days |
+| Beside it | **The published version's documented install** (`release-check.yml`'s job `documented-install`): the tag's install commands on the version users have today, in fresh Ubuntu and Fedora | Docker on a runner | the artifact `documented-install`, 30 days |
 | Only if the check is green | The job `draft` makes the draft release with the very files checked | GitHub | the draft |
 | Before Publish | The release-reviewer: the evidence, the agent probes on the draft's own `.deb` (`npm run release:probes`, `docs/agent-versions.md` "On a Menkar release"), the binding of both to the draft's `SHA256SUMS` | the human's machine, in throwaway homes | `$MENKAR_FILES/release-<tag>-<sha8>/report.md` |
-| Publish (the human) | `publish.yml`: the upload to Cloudsmith, then `repository` (the doc's install commands in fresh Ubuntu and Fedora) and `site` (the public site deployed from `main`) | GitHub | the artifact `release-check-repo-<tag>`; the reviewer's "After Publish" |
+| Publish (the human) | `publish.yml`: the upload to Cloudsmith, then `repository` (`main`'s install commands in fresh Ubuntu and Fedora) and `site` (the public site deployed from `main`); `credential` is red when the upload used the API key instead of OIDC, and holds nothing back | GitHub | the artifact `release-check-repo-<tag>`; the reviewer's "After Publish" |
 
 A red check leaves no draft: there is nothing to publish until it is fixed and the tag's run is
-re-run ("Re-run failed jobs" re-runs `check`, then `draft`, on the same packages).
+re-run ("Re-run failed jobs" re-runs `check`, then `draft`, on the same packages). **A red "the
+published version's documented install" is not about the new packages**: it is Cloudsmith, or the
+documented commands. If Cloudsmith was down, re-run it once it answers; if a command is wrong, fix it
+on `main` and tag again.
 
 **What no rehearsal covers** (learnt at 1.0.0): a rehearsal (`gh workflow run release-check.yml -f
-ref=main`, which `set` may run at any version: decision 1.230) stops before the draft and before the upload, so neither `release.yml`'s `draft` job nor
-the right to push to Cloudsmith is tried. And `publish.yml`'s `repository` job reads
-`docs/packaging.md` at the tag: a fix to the install commands made after the tag is checked from
-`main` with `npm run release:check -- --repository --tag <tag> --out <folder>`, and the site is then
-deployed by hand (`gh workflow run docs.yml --ref main`).
+ref=main`, which `set` may run at any version: decision 1.230) tries the documented install on the
+version already published, and stops before the draft and before the upload, so neither
+`release.yml`'s `draft` job nor the right to push to Cloudsmith is tried. A fix to the install
+commands made after Publish goes to `main`, and `publish.yml`'s `repository` is run again ("Re-run
+failed jobs"): it reads `main`'s commands, its evidence names the commit, and `site` deploys after it.
+The run of a tag older than 2026-12-07 (1.0.0) still reads the tag's.
 
 ## Per release
 

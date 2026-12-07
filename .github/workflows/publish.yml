@@ -86,7 +86,9 @@ jobs:
         run: cloudsmith push rpm menkar/menkar-packages/any-distro/any-version "$RPM" --republish
 
   # The repository as a user meets it: docs/packaging.md's own commands in fresh Ubuntu and Fedora
-  # containers install this version. Its evidence is read by the release-reviewer after Publish.
+  # containers install this version. The commands are main's, not the tag's: users read README.md on
+  # main and the site deployed from it, and a fix to them is checked by running this job again. Its
+  # evidence names the commit and is read by the release-reviewer after Publish.
   repository:
     needs: upload
     runs-on: ubuntu-24.04
@@ -96,7 +98,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ env.TAG }}
+          ref: main
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
@@ -109,13 +111,22 @@ jobs:
           path: release-check/repo-${{ env.TAG }}/
           retention-days: 30
           if-no-files-found: error
-      # The API key is the fallback for a refused OIDC exchange, not the way releases upload.
+          overwrite: true
+
+  # The API key is the fallback for a refused OIDC exchange, not the way releases upload. A job of its
+  # own turns the run red without holding back the site: the packages are up either way.
+  credential:
+    needs: upload
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: {}
+    steps:
       - name: The upload used OIDC
         env:
           OIDC: ${{ needs.upload.outputs.oidc }}
         run: |
           if [ "$OIDC" != success ]; then
-            echo "::error::the upload fell back to the API key; OIDC was refused"
+            echo "::error::the packages are uploaded, but with the API key: OIDC was refused"
             exit 1
           fi
 

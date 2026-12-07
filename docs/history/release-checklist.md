@@ -438,3 +438,15 @@ OIDC" (a warning about the API key fallback means OIDC was refused: say so).
   run by `set` under the human's standing go of 2026-11-28 (decision 1.221, D2) until 1.0: never
   `release.yml` or `publish.yml`. The first green one, and one deliberate red, come before the tag.
 - Pages' source and the site's first deploy (plan 28 §6 step 13).
+
+## What runs where
+
+> Replaced 2026-12-07: the documented install is tried before a release, `repository` reads `main`'s commands, and the API key has its own job (task 289). It was:
+| Publish (the human) | `publish.yml`: the upload to Cloudsmith, then `repository` (the doc's install commands in fresh Ubuntu and Fedora) and `site` (the public site deployed from `main`) | GitHub | the artifact `release-check-repo-<tag>`; the reviewer's "After Publish" |
+re-run ("Re-run failed jobs" re-runs `check`, then `draft`, on the same packages).
+**What no rehearsal covers** (learnt at 1.0.0): a rehearsal (`gh workflow run release-check.yml -f
+ref=main`, which `set` may run at any version: decision 1.230) stops before the draft and before the upload, so neither `release.yml`'s `draft` job nor
+the right to push to Cloudsmith is tried. And `publish.yml`'s `repository` job reads
+`docs/packaging.md` at the tag: a fix to the install commands made after the tag is checked from
+`main` with `npm run release:check -- --repository --tag <tag> --out <folder>`, and the site is then
+deployed by hand (`gh workflow run docs.yml --ref main`).

@@ -3,7 +3,7 @@
 // result written to an evidence folder a release-reviewer reads.
 //
 //   release:check --packages <dir> (--tag vX.Y.Z | --rehearsal <sha> | --local) [--out <dir>] [--only <stage,…>]
-//   release:check --repository --tag vX.Y.Z [--out <dir>]
+//   release:check --repository (--tag vX.Y.Z | --published) [--out <dir>]
 //   release:check --bind <evidence-dir> --probes <probes-dir> --sums <SHA256SUMS>
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, relative, resolve } from 'node:path'
@@ -20,7 +20,7 @@ import { findPackages } from './release-check/verify.mjs'
 const USAGE =
   'usage: release:check --packages <dir> (--tag vX.Y.Z | --rehearsal <sha> | --local) ' +
   '[--out <dir>] [--only <stage,…>]\n' +
-  '       release:check --repository --tag vX.Y.Z [--out <dir>]\n' +
+  '       release:check --repository (--tag vX.Y.Z | --published) [--out <dir>]\n' +
   '       release:check --bind <evidence-dir> --probes <probes-dir> --sums <SHA256SUMS>'
 
 class UsageError extends Error {}
@@ -32,7 +32,7 @@ class UsageError extends Error {}
 function parseArgs(argv) {
   /** @type {Record<string, string | true>} */
   const options = {}
-  const flags = new Set(['--local', '--repository'])
+  const flags = new Set(['--local', '--repository', '--published'])
   for (let i = 0; i < argv.length; i++) {
     const name = argv[i] ?? ''
     if (!name.startsWith('--')) throw new UsageError(`unexpected argument ${name}`)
@@ -68,12 +68,16 @@ export async function run(argv, deps) {
   const options = parseArgs(argv)
   if (typeof options.bind === 'string') return bindRun(options, deps)
   if (options.repository === true) {
-    const { repositoryRun } = await import('./release-check/repo.mjs')
-    if (typeof options.tag !== 'string') throw new UsageError('--repository needs --tag')
-    const tag = tagOf(options.tag)
-    const out = resolve(typeof options.out === 'string' ? options.out : `release-check/repo-${tag}`)
-    return repositoryRun({ ...deps, tag, out })
+    const { latestPublished, repositoryRun } = await import('./release-check/repo.mjs')
+    const published = options.published === true
+    if (published === (typeof options.tag === 'string'))
+      throw new UsageError('--repository needs one of --tag, --published')
+    const tag = typeof options.tag === 'string' ? tagOf(options.tag) : latestPublished(deps.exec)
+    const name = published ? 'documented-install' : `repo-${tag}`
+    const out = resolve(typeof options.out === 'string' ? options.out : `release-check/${name}`)
+    return repositoryRun({ ...deps, tag, out, published })
   }
+  if (options.published === true) throw new UsageError('--published goes with --repository')
   const packages = options.packages
   if (typeof packages !== 'string') throw new UsageError('--packages is required')
   const modes = [options.tag, options.rehearsal, options.local].filter((v) => v !== undefined)

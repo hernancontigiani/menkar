@@ -101,3 +101,10 @@ branch's.
   author with write access. It was:
 | `scripts/check-test-integrity.mjs` | Against the merge base of `main` and `HEAD` (or `MENKAR_TEST_BASELINE`): the number of test declarations in `tests/` and `e2e/` never goes down, and no `expect(` line is removed or rewritten. No override |
 | `.github/workflows/checks.yml` | Called by the others (`ref`, `base`): `ci` runs `npm run ci` with the two base variables above set from `base`; `e2e` fetches Electron's binary, then runs `npm run ui-check` under Xvfb with 4 workers (measured, below), keeping `test-results/` for 7 days on failure; `dco` runs `scripts/check-dco.mjs` over `base..HEAD` |
+
+> Replaced 2026-12-07: `release-check.yml` also tries the documented install on the published
+  version, and `publish.yml`'s API key check has its own job (task 289). It was:
+| `.github/workflows/release-check.yml` | Called by `release.yml` with `tag` and `artifact`, or run by hand with `ref` for a rehearsal: `build` (a rehearsal only: `release.yml`'s package steps on that ref, uploaded as `packages-<sha8>`), then `check`: `npm run release:check` on the runner VM, its evidence uploaded as `release-check-<tag>` or `release-check-rehearsal-<sha8>` for 30 days. Both jobs `contents: read`, no token ("Release check", below) |
+| `.github/workflows/publish.yml` | A published release: `upload` (the only job in the `packages` environment, `contents: read` and `id-token: write`) checks the files against `SHA256SUMS` and pushes them to Cloudsmith; `repository` (`contents: read`) runs `release:check --repository` and fails when the upload fell back to the API key; `site` (`actions: write` only) starts `docs.yml` on `main` |
+  write token, and only a green check lets `draft` make the release. "Re-run failed jobs" re-runs
+  `check` and then `draft` on the same artifact.

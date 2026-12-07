@@ -68,7 +68,7 @@ export const EXPECTED_CHECKS = [
   { id: 'remove.user-data-kept', stage: 'remove' },
 ]
 
-/** The checks of `release:check --repository`, after Publish: a separate run with its own list. */
+/** The checks of `release:check --repository`: a separate run with its own list. */
 export const REPOSITORY_CHECKS = [
   { id: 'repo.deb.key-fingerprint', stage: 'repo' },
   { id: 'repo.deb.apt-update-clean', stage: 'repo' },
@@ -83,9 +83,10 @@ export const REPOSITORY_CHECKS = [
  * @typedef {{ file: string, sha256: string, version: string }} PackageFile
  * @typedef {{ stage: string, image: string, digest: string }} Host
  * @typedef {{
- *   mode: 'release' | 'rehearsal' | 'local' | 'repository',
+ *   mode: 'release' | 'rehearsal' | 'local' | 'repository' | 'published',
  *   tag?: string,
  *   rehearsalOf?: string,
+ *   docsCommit?: string,
  *   packages: PackageFile[],
  *   hosts: Host[],
  *   runner: { imageOS: string, imageVersion: string },
@@ -112,7 +113,7 @@ export function settle(summary, expected = expectedFor(summary.mode)) {
     (a, b) => (order.get(a.id) ?? expected.length) - (order.get(b.id) ?? expected.length),
   )
   const settled = { ...summary, checks }
-  const strict = summary.mode === 'release' || summary.mode === 'repository'
+  const strict = summary.mode !== 'rehearsal' && summary.mode !== 'local'
   const failed = checks.some(
     (check) => check.status === 'fail' || (strict && check.status === 'skipped'),
   )
@@ -120,7 +121,8 @@ export function settle(summary, expected = expectedFor(summary.mode)) {
 }
 
 /** @param {Summary['mode']} mode */
-export const expectedFor = (mode) => (mode === 'repository' ? REPOSITORY_CHECKS : EXPECTED_CHECKS)
+export const expectedFor = (mode) =>
+  mode === 'repository' || mode === 'published' ? REPOSITORY_CHECKS : EXPECTED_CHECKS
 
 /**
  * @param {Summary} summary
@@ -132,9 +134,11 @@ function markdown(summary, failed) {
       ? `release ${summary.tag}`
       : summary.mode === 'repository'
         ? `the repository install of ${summary.tag}`
-        : summary.mode === 'rehearsal'
-          ? `rehearsal of ${summary.rehearsalOf}: not a release result`
-          : 'local run: not a release result'
+        : summary.mode === 'published'
+          ? `the documented install of ${summary.tag}, the version already published, not the new packages`
+          : summary.mode === 'rehearsal'
+            ? `rehearsal of ${summary.rehearsalOf}: not a release result`
+            : 'local run: not a release result'
   const lines = [
     `# Release check — ${what}`,
     '',
@@ -144,6 +148,8 @@ function markdown(summary, failed) {
         : ''),
     '',
   ]
+  if (summary.docsCommit !== undefined)
+    lines.push(`The commands are those of docs/packaging.md at \`${summary.docsCommit}\`.`, '')
   if (summary.packages.length > 0) {
     lines.push('| Package | Version | SHA-256 |', '|---|---|---|')
     for (const pkg of summary.packages)
