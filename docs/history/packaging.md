@@ -131,3 +131,12 @@ their system. The lines are those Cloudsmith serves for this repository
 (`…/config.deb.txt?distro=any-distro&codename=any-version`,
 `…/cfg/setup/config.rpm.txt?distro=any-distro&codename=any-version`, read 2026-11-23), with the
 echo "deb [signed-by=/usr/share/keyrings/menkar-archive-keyring.gpg] https://dl.cloudsmith.io/public/menkar/menkar-packages/deb/any-distro any-version main" | sudo tee /etc/apt/sources.list.d/menkar.list
+
+## What builds it
+
+> Replaced 2026-12-07 (task 293): the file name follows `package.json`'s version, and the install scripts read it there; they had kept 0.1.0's name after the version became 1.0.0.
+  `0.1.0-<commits>.g<hash>`, and `.dirty.<UTC time>` when the tree has changes not committed.
+  dpkg, with no state kept, so `apt install` of a newer build is an upgrade, not "0 upgraded". The
+  app itself stays `0.1.0` (About, `package.json`), and so does the file name,
+  `release/menkar_0.1.0_amd64.deb`, so the install command never changes. Read a build's version
+  with `dpkg-deb -f release/menkar_0.1.0_amd64.deb Version`.
