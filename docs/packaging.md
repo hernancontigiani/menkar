@@ -24,13 +24,16 @@ category is Development.
   profile, and does nothing on an upgrade. Both are electron-builder 26.18.0's templates with those
   changes alone; each file says so at its top.
 - **The package's version is the app's with a revision of its build** (decided 2026-11-10):
-  `0.1.0-<commits>.g<hash>`, and `.dirty.<UTC time>` when the tree has changes not committed.
+  `<version>-<commits>.g<hash>`, and `.dirty.<UTC time>` when the tree has changes not committed.
   `scripts/package.mjs` computes it from git (`debianRevision`) and hands it to electron-builder as
   `buildNumber`, which becomes fpm's `--iteration`. Every build sorts after the one before it for
   dpkg, with no state kept, so `apt install` of a newer build is an upgrade, not "0 upgraded". The
-  app itself stays `0.1.0` (About, `package.json`), and so does the file name,
-  `release/menkar_0.1.0_amd64.deb`, so the install command never changes. Read a build's version
-  with `dpkg-deb -f release/menkar_0.1.0_amd64.deb Version`.
+  file name carries only the app's version, the one in `package.json`:
+  `release/menkar_<version>_amd64.deb`. Read a build's version with `dpkg-deb -f <the .deb> Version`.
+- **The local install scripts take `package.json`'s version** (2026-12-07): `install-local.sh` and
+  `sandbox-install.sh` install that version's `.deb` from `release/` and no other. A new version
+  leaves the previous one's `.deb` there, so without its own they stop and name the ones they did
+  not take. They read the version with `sed`, so they need no Node.
 - **`Depends`** is electron-builder's own list plus `libasound2t64 | libasound2` (2026-11-16):
   Electron links `libasound.so.2`, which electron-builder does not list, and on a system without a
   desktop sound stack the app died at start with "libasound.so.2: cannot open shared object file"

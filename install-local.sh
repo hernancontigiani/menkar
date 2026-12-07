@@ -3,10 +3,20 @@
 # Usage: ./install-local.sh   (asks for the sudo password; restart Menkar afterwards)
 set -euo pipefail
 
-deb="$(cd "$(dirname "$0")" && pwd)/release/menkar_0.1.0_amd64.deb"
+root="$(cd "$(dirname "$0")" && pwd)"
+# Reads the version without Node, from the two-space "version" line npm writes.
+version="$(sed -n 's/^  "version": "\([0-9A-Za-z.+-]*\)",\{0,1\}$/\1/p' "$root/package.json")"
+if [[ ! "$version" =~ ^[0-9][0-9A-Za-z.+-]*$ ]]; then
+  echo "Could not read the version in $root/package.json; nothing was installed." >&2
+  exit 1
+fi
+deb="$root/release/menkar_${version}_amd64.deb"
 
 if [[ ! -f "$deb" ]]; then
-  echo "No package at $deb — run 'npm run package' first." >&2
+  echo "No package of Menkar $version at $deb — run 'npm run package' first." >&2
+  for other in "$root"/release/menkar_*_amd64.deb; do
+    if [[ -f "$other" ]]; then echo "Not taken: $other (another version)" >&2; fi
+  done
   exit 1
 fi
 

@@ -1,7 +1,7 @@
 // Builds the .deb (and with `--targets deb,rpm` the .rpm) with a revision of its own, so `apt
-// install` of a newer build is an upgrade rather than "0 upgraded": the app stays 0.1.0, the package
-// is 0.1.0-<revision>. The file name keeps only the app's version (release/menkar_0.1.0_amd64.deb),
-// so the install command never changes. Run after `electron-vite build`.
+// install` of a newer build of the same version is an upgrade rather than "0 upgraded": the package
+// is <version>-<revision>. The file name keeps only the app's version. Run after `electron-vite
+// build`.
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
