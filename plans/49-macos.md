@@ -1,0 +1,570 @@
+# 49 — Menkar on macOS (1.1)
+
+**Status:** written 2026-12-07 against `main` 3941bfa, not executed. Blocks 1 to 3 need no answer from
+the human. Blocks 4 to 8 are written on the recommendations in "The human's decisions" and each names
+the ones it needs: it does not start until those are answered.
+
+**Comes from:** decisions 1.218 (macOS is 1.1's first priority, on GitHub's runners and on a real Mac
+on EC2), 1.191 (unsigned, experimental) and 1.190 (no native Windows).
+
+**Replaces or modifies:** no plan. It takes up two entries of `docs/NOT_BUILT_YET.md`: "Ending what
+outlives a hang-up on macOS and Windows" and "The live Remote Control phone on macOS and Windows".
+
+**Its exit when executed:**
+
+| Part | Goes to |
+|---|---|
+| What a Mac user installs, opens and presses | `README.md`; the site's Install, Keyboard shortcuts and "What comes next" pages, in English and Spanish |
+| The rule for the app's folders on macOS, and "what differs per system lives in `src/main/platform/`" | `AGENTS.md`. The present sentence about `app.getPath()` goes to `docs/history/root/AGENTS.history.md` in the same change |
+| The process table, the login shell's environment, the menu, the frame, closing and quitting | `docs/window.md` |
+| The `.dmg`, its signature, the `menkar` command, the release job | `docs/packaging.md` |
+| The macOS jobs, their time, what the suite does without `xvfb` | `docs/toolchain.md` |
+| The day on the real Mac, step by step | `docs/release-checklist.md` |
+| What each agent does on macOS | `docs/agent-versions.md` |
+| Intel, signing and notarizing, Homebrew, when not chosen | `docs/NOT_BUILT_YET.md`, each with its trigger. The two entries above are rewritten for Windows alone |
+| The human's answers | `plans/00-STATUS.md` §1, with their date |
+
+How facts are marked: **[tree]** read in the code or in an installed package on 2026-12-07;
+**[source]** read on 2026-12-07 at the address in "Sources"; **[consultant]** told by an agent's
+consultant, who read the Linux package or the source and measured nothing on a Mac; **[measure N]** not
+known, measured in block N before anything relies on it.
+
+---
+
+## 1. Goal
+
+A Mac user downloads a `.dmg`, opens Menkar, and works with the four agents as on Linux, with a Mac's
+keys, menu and folders. Every pull request builds and tests the app on macOS, and one day on a real
+Mac per release checks what a runner cannot.
+
+## 2. What exists, and what is Linux-only
+
+### Already there [tree]
+
+- `src/main/index.ts:245` keeps the app alive with no window on macOS, and `activate` opens one.
+- `node-pty` 1.1.0 ships `darwin-arm64` and `darwin-x64` prebuilds and builds its `spawn-helper` there.
+- SQLite is Node's own (`node:sqlite`): node-pty is the only native module.
+- Project folder names are compared without case already (`src/core/files/folders.ts:17`,
+  `src/main/project-files.ts:135`).
+- `shellQuote` (`src/core/command.ts`) quotes a path with a space.
+
+### What breaks or is missing
+
+| # | What | Where [tree] | On macOS |
+|---|---|---|---|
+| L1 | **The agents are looked up on the app's own `PATH`** | `src/core/sessions/installed.ts`, `src/core/chat/session.ts:21` | An app opened from the Dock does not get what the user's shell files export, so none may be found [consultant; measure 3] |
+| L2 | The pane's shell is not a login shell | `src/main/terminal.ts:82`, `spawn(shell, [])` | `.zprofile`, where Homebrew's `PATH` usually is, is not read [measure 3] |
+| L3 | **`usePlatformDirs` is called by nobody** | `src/core/paths.ts:15` | macOS gets `~/.config/menkar`, against `AGENTS.md`. The programs the agents run are plain Node and cannot call `app.getPath()` either |
+| L4 | Chromium's profile is moved on Linux alone | `src/main/index.ts:105` | Its default is `~/Library/Application Support/<app name>` [source], the same folder as our `menkar` on a disk that ignores case |
+| L5 | The reaper and the foreground group read `/proc` | `src/main/reap.ts` | Nothing is escalated: an agent that ignores the hang-up stays |
+| L6 | The live Remote Control phone reads `/proc` | `src/main/agents/claude/remote.ts`, `src/core/remote/live.ts` | Falls back to the app's list. Claude Code's `procStart` is a date there, not ticks [consultant] |
+| L7 | Codex's early bind reads `/proc/<pid>/fd` | `src/main/agents/codex/bind.ts` | The pane binds at its first turn's end |
+| L8 | **`setTitleBarOverlay` exists on Windows and Linux only** | `src/main/workspace.ts:3370`; `electron.d.ts` says `@platform win32,linux` | The call that colours the window buttons has no method to reach |
+| L9 | The headers keep clear of buttons on the right | `src/renderer/style.css:429` | macOS draws them on the left, over the sidebar's header |
+| L10 | No application menu | `src/main/index.ts:112` | No Quit, Hide or Settings where a Mac has them. Whether Cmd+C and Cmd+V still work in a text field is not documented [measure 4] |
+| L11 | **Quitting only closes the window** | `src/main/workspace.ts`, the `close` handler always prevents the first close, then `finishClose` closes the window | With `index.ts:245`, the app stays alive after Cmd+Q |
+| L12 | **After the last window closes, nothing is saved again** | `closingLast` is set at `workspace.ts:3480` and `:3501` and never cleared; `:830` then skips each save | On macOS the app goes on: a window reopened from the Dock loses its projects and layout changes |
+| L13 | Every key is Ctrl | `src/core/shortcuts.ts`, `src/renderer/keys.ts:56`, `links.ts`, `switcher.ts:103`; labels written by hand in `app.ts:1743`, `terminals.ts:299` and both catalogs | Not a Mac's keys, and Ctrl+click is a right click there |
+| L14 | Sounds are `paplay` and freedesktop files | `src/main/agentstate.ts:88`, `src/core/agentstate/notify.ts:4` | Always the system beep |
+| L15 | **Desktop notifications need a signed app** | `src/main/agentstate.ts:120`; Electron: unsigned binaries "will emit a `failed` event" [source] | None shown, unless an ad-hoc signature is enough [measure 7] |
+| L16 | Fonts come from `fc-list` | `src/main/preferences.ts:77` | The list is empty; the default and a family already saved still work |
+| L17 | The launcher knows `/opt` and `resources/` | `build/linux/launcher.sh` | A bundle has `Contents/MacOS` and `Contents/Resources`, and a `.dmg` has no post-install to link a command |
+| L18 | `extraFiles` is for every system | `electron-builder.yml` | The Linux launcher would go into the bundle |
+| L19 | `package.mjs` passes `--linux --x64` and builds only `deb` and `rpm` | `scripts/package.mjs` | No Mac build |
+| L20 | The suite needs Xvfb | `e2e/app.ts:64` refuses without `MENKAR_E2E_XVFB=1`; `e2e/display.ts`; `--ozone-platform=x11` in `WINDOW_SWITCHES` | Cannot start |
+| L21 | Tests read `/proc` | 11 files under `e2e/`, 5 under `tests/`, found by search | Fail, or pass for the wrong reason: `existsSync('/proc/<pid>')` is always false there |
+| L22 | The suite separates folders with `XDG_*` | `e2e/app.ts`; 234 lines in 64 files under `e2e/` name `config`, `cache` or `data` | Block 2 keeps them as they are |
+| L23 | Links under the temporary folder: `/tmp` is `/private/tmp` there [consultant] | `sessions`, Cursor's folder named by the md5 of the path | A session may not match its folder [measure 1 for the tests, 8 for the agents] |
+| L24 | `fs.watch` | 10 files under `src/` | FSEvents for folders; the file name is "not always guaranteed" [source]. `pane-starts.ts` and `context.ts` do nothing without a name |
+
+Not a problem: Chromium's sandbox needs no AppArmor profile there, and the profile belongs to the
+`.deb` and `.rpm` alone.
+
+**Where this contradicts the docs:** `AGENTS.md` says macOS takes its folders from `app.getPath()`; no
+code does (L3). `docs/NOT_BUILT_YET.md` proposes `ps -o sess` for the reaper; section 3.2 does not
+depend on it.
+
+### What each agent does on macOS [consultant]
+
+| | Files | Login | To check on a Mac |
+|---|---|---|---|
+| Claude Code (2.1.337) | `~/.claude`, the same registry. `procStart` is `ps -o lstart= -p <pid>` under `LC_ALL=C TZ=UTC` | Keychain, item "Claude Code-credentials"; `~/.claude/.credentials.json` when the Keychain refuses, as over SSH | The process's name may be its version ("2.1.337"); the socket's path, always read from the registry; a probe sets `CLAUDE_CONFIG_DIR`, since a throwaway HOME may not isolate the login |
+| Codex (0.169.0) | `CODEX_HOME`, as on Linux. The rollout exists from the first message and stays open. The daemon's socket is under `/private/tmp/codex-daemon-<uid>/`, whatever `HOME` is | `auth.json` by default; `cli_auth_credentials_store` may choose the Keychain | Whether `codex queue` wakes a session; `lsof`'s paths, expected resolved, so compared with the real path of the sessions folder |
+| OpenCode (2.3.0) | XDG, not `~/Library`: `catalog.ts` is right | In `opencode.db` | The server's end when its input closes |
+| Cursor (2026.11.13) | `config-dir.ts`'s rule holds | Keychain; `AGENT_CLI_CREDENTIAL_STORE=file` uses `~/.cursor/auth.json` | Whether it resolves links before naming its folder; the wake |
+
+---
+
+## 3. The design
+
+### 3.1 One place for what differs per system
+
+`src/main/platform/` holds one interface, `Platform`, with `linux.ts` and `darwin.ts`, chosen once from
+`process.platform`: the process table, the shell's arguments, the sounds, the fonts, the window's
+options and the menu. Shared code asks `platform()` and never compares `process.platform`. The folders
+stay in `src/core/paths.ts` and the keys in `src/core/shortcuts.ts`: both are used outside main.
+`scripts/check-code-rules.mjs` gets a rule for it, with `index.ts`, `paths.ts`, `launch.ts`, the
+preload and `src/main/platform/` allowed.
+
+*Rejected:* an `if` at each site. There are more than ten, and 1.135 rejected the same for agents.
+
+### 3.2 Processes
+
+`Platform.processes()` returns rows of pid, parent, terminal's foreground group, state, start and
+command. Linux keeps its `/proc` reader. macOS runs `/bin/ps` once per reading, asynchronously, with
+`LC_ALL=C TZ=UTC`; the exact columns are fixed in block 1 from its real output.
+
+- **The reaper follows a set, not a session id, on macOS.** At the hang-up it records the shell's
+  descendants, each with its start time. After the grace, whoever of them, or of their descendants, is
+  still there with the same start time gets SIGCONT and SIGTERM, then SIGKILL, with Linux's own times.
+  The start time is what protects a reused pid. `reaping()` is true from the call itself, so a quit
+  still waits. *Rejected:* `ps -o sess`, whose value on macOS nobody here has seen.
+  **Test:** "a process that ignores SIGHUP and SIGTERM is gone after the two graces", today skipped off
+  Linux (`tests/main/reap.test.ts:82`), runs on both; and "a pid reused by another process is left
+  alone": the same pid with another start time gets no signal.
+- **The Remote Control phone** compares `procStart` as text, from Linux's ticks or from `lstart`.
+  **Test:** a registry file with "Mon Dec  7 13:04:05 2026" and a row with the same start reads `on`;
+  one second apart reads `unknown`.
+- **Codex's early bind** gets the open files from `Platform.openFiles(pids)`: `/proc/<pid>/fd` on Linux,
+  `lsof -Fn` on macOS. It runs on each poll while a pane waits, so its cost is measured first
+  [measure 1]. Over 200 ms, macOS keeps today's fallback, and `docs/NOT_BUILT_YET.md` says so.
+
+### 3.3 The environment a Mac app starts without
+
+On macOS, packaged, and with no terminal on stdout, main runs the user's shell once as a login and
+interactive shell, reads its environment between two markers, and adds it to its own before anything
+looks for an agent. At most 5 s; input closed. Menkar's own values win for `HOME`, `TMPDIR`, `MENKAR_*`
+and `ELECTRON_*`, and `PWD`, `OLDPWD`, `SHLVL` and `_` are dropped. When it fails, the log says why and
+`~/.local/bin`, `/opt/homebrew/bin` and `/usr/local/bin` are added to `PATH`. The pane's shell starts
+with `-l` on macOS.
+
+The whole environment and not `PATH` alone, because `OPENCODE_DB`, `CODEX_HOME` or `XDG_DATA_HOME`
+exported in `.zshrc` moves the files Menkar reads: with `PATH` alone it would show other sessions than
+the user's terminal does.
+
+**Tests:** a stand-in shell that prints a banner, then exports `PATH=/x/bin`: `/x/bin` is found and the
+banner is not read as a variable. One that never ends: the start goes on at 5 s with the fallback. On
+Linux the function is never called.
+
+### 3.4 The folders
+
+Computed in `src/core/paths.ts` from the home, so that the app and the programs the agents run agree:
+
+| | macOS |
+|---|---|
+| config | `~/Library/Application Support/menkar` |
+| data | `~/Library/Application Support/menkar/data` |
+| cache, the log, Chromium's profile in `electron/` | `~/Library/Caches/menkar` |
+| the user's files | `~/Menkar`, as on Linux |
+
+`XDG_*` is not read for Menkar's folders on macOS: a variable from `.zshrc` would reach the statusline
+in a pane and not the app, and each would use another folder. `usePlatformDirs` is deleted: it has no
+caller. Chromium's profile is set on both systems, which closes L4.
+
+`MENKAR_DIRS_ROOT`, read on macOS only, puts the three under `<root>/config`, `/cache` and `/data`. The
+suite sets it, so the 234 lines of L22 stay. It is forwarded where the `XDG_*` names are
+(`src/core/agents/codex/mcp.ts:10`, `src/core/agents/cursor/mcp.ts:12`): those two agents give the MCP
+server `HOME` but not the pane's environment [consultant], so `HOME` alone must lead to the folders.
+
+**Tests:** with HOME `/Users/ana` and `XDG_CACHE_HOME=/elsewhere`, the cache is
+`/Users/ana/Library/Caches/menkar`; the app's dirs and the ones `statusline.js` computes as plain Node
+are equal; a `--settings` file under "Application Support" keeps the statusline and its hooks working
+when `/bin/sh` runs them.
+
+### 3.5 The window, the menu, closing and quitting
+
+- `titleBarStyle: 'hidden'` stays. On macOS the overlay's colours are not sent, and the leftmost header
+  (the sidebar's, or the content's with the sidebar hidden) keeps clear of the buttons with
+  `env(titlebar-area-x)` if it is set there [measure 4], else a fixed width; in full screen, with none.
+- The menu exists on macOS only, made of roles: Menkar (About, Settings…, Hide, Quit), Edit, Window. It
+  holds no item for a key of `SHORTCUTS`, so no key can run twice. Linux keeps none.
+  **Test:** with text on the clipboard, Cmd+V in a terminal pastes it once; in Add session's search, once.
+- A quit (Cmd+Q, the Dock, logging out) sets `quitting` in `before-quit`. Each window still asks about
+  unsaved files and running sessions; when the last one closes, the app quits; a cancelled question
+  clears `quitting`.
+- `closingLast` is cleared when a window opens.
+  **Tests**, in `tests/main/` on an extracted `Closing` state, so Linux's CI runs them too: "quit, one
+  window, confirmed: the app ends"; "quit, cancelled, then the window closed: the app stays"; "last
+  window closed, reopened, a project renamed: the rename is in `projects.json`".
+
+### 3.6 The keys
+
+`Chord` gets `meta`, and a row may carry `mac`, its chords there. `matchShortcut`, `shownChords` and
+`keycaps` take the system, which the preload gives the renderer. Labels written by hand (L13) come from
+the table, and the catalogs' tooltips take the key as a parameter. Holding a key to choose in the
+switcher, and clicking a link, use the same modifier as the table: Cmd there. Which keys is D2.
+
+**Tests**, over the table for both systems: no two rows of one group share a chord; no macOS chord is a
+plain Ctrl+letter except Ctrl+B, since those are the terminal's; no string in either catalog contains
+"Ctrl+" except the prefix's own; the project switcher, opened with Cmd held, chooses when Cmd is let go.
+
+### 3.7 Sounds, fonts and notifications
+
+- `afplay` with two files of `/System/Library/Sounds`, chosen in block 4 from what the runner has;
+  without them, the beep, as today.
+- Fonts: the families Chromium's `queryLocalFonts()` gives the Settings window, kept when `i` and `W`
+  have the same width, if Electron answers without a prompt [measure 4]. If not, a fixed list of common
+  families, kept when installed by the same measurement.
+- A notification's `failed` event is logged once and the Dock icon bounces once in its place.
+
+### 3.8 The package
+
+- `electron-builder.yml` gets `mac` (target `dmg`, `arm64`, `identity: "-"`, category developer tools)
+  and `extraFiles` moves under `linux`. **`identity: "-"` is written because electron-builder 26.18
+  has "no automatic ad-hoc fallback"** [tree, `macOptions.d.ts`]. Its default entitlements already have
+  `disable-library-validation`, which the same text asks for with an ad-hoc signature.
+- `build/mac/launcher.sh` goes to `Contents/Resources/bin/menkar` with the same three rules as Linux's.
+- The bundle's version is the app's, its build number the commit count alone; `packageVersion` keeps
+  the whole text for `menkar --version`.
+- The release has `Menkar_<version>_arm64.dmg`, `Menkar_arm64.dmg` for the site's fixed link, and
+  **`SHA256SUMS-macos`, a file of its own**: `publish.yml` downloads only the Linux packages and runs
+  `sha256sum --check --strict SHA256SUMS`, so one more line in it would fail the upload to Cloudsmith.
+  `packager` found the same, and the release check's `verify` stage reads that file the same way.
+- `spawn-helper` must be executable: node-pty's macOS prebuilds are `0644` in our `node_modules` [tree],
+  and only a rebuild gives one that runs. The package's check asserts its mode and its signature.
+- An app opened from the `.dmg` or from Downloads may run from a path that changes [measure 7]. The
+  integrations that write that path into a user's file (`~/.claude/settings.json`,
+  `~/.cursor/hooks.json`) are off unless `app.isInApplicationsFolder()`, with a line saying to move it.
+
+*Rejected:* a `.pkg`, which could link the command but is an installer, with Gatekeeper's question all
+the same; a universal build, about twice the size (D1); an updater, since nothing leaves the machine.
+
+### 3.9 The CI
+
+A new `checks-macos.yml`, called by `pr.yml` and **not** by `release.yml`, whose `package` job needs
+every job of `checks.yml`: a red Mac must not stop a Linux release while macOS is experimental.
+
+| Job, on `macos-26` | Runs | Time |
+|---|---|---|
+| `unit` | `npm ci`, `tsc`, Vitest, the build | [measure 1] |
+| `e2e` | the suite on the built app, split over several jobs | [measure 2] |
+| `package` | `.dmg`, its check, a few specs on the packaged app | [measure 5] |
+
+- **The runner**: 3 CPU (M1), 7 GB, arm64, "free and unlimited on public repositories"; at most 5 macOS
+  jobs at once on the Free plan, shared by every PR [source]. So at most three e2e jobs.
+- **Linux's times, to compare**: `ci` 1 min 16 s and `e2e` 6 min 24 s with four workers (run
+  47845116429, 2026-12-07, one sample).
+- **Without `xvfb`**: the windows open on the runner's own desktop. There is one screen and one focused
+  app, and the suite checks focus, so each job runs one worker. `ensureDisplay` returns at once on
+  macOS and `WINDOW_SWITCHES` is empty. `MENKAR_E2E_XVFB` becomes `MENKAR_E2E_ISOLATED`, set on macOS
+  only by the workflow and by the real Mac's script, so the suite still refuses to open windows on a
+  person's screen. Whether the runner has a logged-in desktop that gives the focus is [measure 1].
+- **Required or not**: D5.
+- GitHub has no macOS 27 image, and Homebrew's September post already lists macOS 27 as supported
+  [source]. macOS 27 is then checked on the real Mac only, if AWS offers it.
+
+---
+
+## 4. The human's decisions
+
+Each has one recommendation. The plan is written on it; another answer changes the blocks named.
+
+**D1 — Which Macs** (blocks 5 to 8)
+
+| | What it costs |
+|---|---|
+| **a. Apple silicon only (recommended)** | One build, one set of jobs, one Mac on EC2 |
+| b. Apple silicon and Intel | A second build and set of jobs (4 CPU, 14 GB runners, also free), within the same 5 at once; and a second EC2 host for the day, `mac1.metal`, about 26 USD |
+
+GitHub ends Intel macOS in August 2027, Homebrew stops on Intel in September 2027, and macOS 26 is the
+last for Intel Macs [source]. Intel goes to `docs/NOT_BUILT_YET.md`, its trigger a user asking.
+
+**D2 — The keys** (block 4)
+
+- **a. A Mac's own keys, Ctrl+B kept (recommended):**
+
+  | Action | Linux | Mac |
+  |---|---|---|
+  | New session · New window | Ctrl+Shift+T · N | Cmd+T · Cmd+N |
+  | Open file · Close tab | Ctrl+Shift+O · W | Cmd+O · Cmd+W |
+  | Next · previous tab | Ctrl+Tab · Ctrl+Shift+Tab, Ctrl+PgDn · PgUp | the same |
+  | Add existing · Switcher · Project switcher | Ctrl+Shift+F · K · E | Cmd+Shift+F · K · E |
+  | Settings · Save · Preview | Ctrl+, · Ctrl+S · Ctrl+Shift+V | Cmd+, · Cmd+S · Cmd+Shift+V |
+  | Copy · Paste in the terminal | Ctrl+Shift+C · V | Cmd+C · Cmd+V |
+  | Find in the terminal · next · previous | Ctrl+Shift+G · Ctrl+G · Ctrl+Shift+G | Cmd+F · Cmd+G · Cmd+Shift+G |
+  | To the bottom | Ctrl+Shift+End | Cmd+End |
+  | The shell drawer · the sidebar | Ctrl+` · F9 | the same |
+  | Open a link | Ctrl+click | Cmd+click |
+  | Panes and the rest | Ctrl+B, then a key | the same |
+
+- b. Ctrl becomes Cmd and Shift stays (Cmd+Shift+T, Cmd+Shift+C): one rule to explain, no Mac app does it.
+- c. Linux's keys: nothing to build but the links, and foreign to a Mac user.
+
+**D3 — The Option key in the terminal** (block 4). Claude Code (Option+P, Option+T) and OpenCode
+(Option+arrows) use it as Alt; on several layouts, Spanish among them, Option also types characters
+such as @ or [.
+- **a. Option types characters, with a setting to make it Alt (recommended):** nobody loses a character.
+- b. Option is Alt, with a setting to turn it off.
+
+**D4 — Signing** (blocks 5 and 7)
+- **a. 1.1 goes out with an ad-hoc signature, as 1.191 has it, and the choice comes back after the real
+  Mac (recommended).** It comes back with a fact: whether notifications appear (L15).
+- b. Enrol in the Apple Developer Program now: 99 USD a year, an account in the human's name and a
+  certificate among the repository's secrets. Signed and notarized, the app should open without the
+  steps below; not tried here.
+
+Opening the app for the first time under a, from Apple's pages: try to open it; System Settings →
+Privacy & Security → **Open Anyway**, there "for about an hour" after the try; the login password;
+Open. After that it opens with a double click.
+
+**Homebrew is not a way around it:** its official list takes no app that fails Gatekeeper's check, and
+it announced disabling those in September 2026. Whether a list of our own could carry an unsigned app
+was not found in its documentation. It becomes possible with b.
+
+**D5 — When a red Mac stops a pull request** (block 6)
+- **a. Not at first; required once the jobs were green on 20 runs in a row of `main`'s code and take
+  under 20 minutes (recommended).** Both numbers are mine. The human adds the checks to the `CI green`
+  ruleset.
+- b. From the first day: each flaky Mac test stops Linux's fixes, 1.0.x's among them.
+- c. Never: macOS breaks unseen.
+
+**D6 — A release whose Mac build fails** (block 6)
+- **a. While experimental, the draft is made without the `.dmg` and the run says so (recommended).**
+- b. No draft until both are right.
+
+**D7 — What 1.1 promises** (block 8)
+- **a. "macOS 26 or later, on Apple silicon"; the word "experimental" goes when the real-Mac check
+  passes, as 1.218 says (recommended).** It is what the CI runs. Electron itself starts from macOS 13.
+- b. macOS 15 or later: one more set of jobs, on `macos-15`.
+
+**D8 — Closing the last window** (block 4)
+- **a. Menkar stays in the Dock with no sessions running, as Mac apps do (recommended);** Cmd+Q quits.
+- b. It quits, as on Linux.
+
+**D9 — The `menkar` command** (block 5)
+- **a. One line in the Install page, a link made with `sudo ln -s` (recommended):** Menkar writes
+  nothing outside its folders.
+- b. A menu item that makes the link and asks for the password.
+
+**D10 — The Mac on EC2** (block 7). Prices are us-east-1's, for the 24-hour minimum, without the disk
+and the address, which I did not price:
+
+| Host | An hour | The day |
+|---|---|---|
+| **a. `mac2.metal`, M1 (recommended)** | 0.65 USD | 15.60 USD |
+| b. `mac2-m2.metal`, M2 | 0.878 USD | 21.07 USD |
+| c. `mac-m4.metal`, M4 | 1.23 USD | 29.52 USD |
+
+AWS's pricing page shows no Mac price in its text. These come from an article that asked AWS's price
+API on 2026-07-14, and two others from October 2026 agree on the ones they list. **The human reads the
+price in the console before allocating.** If only a newer host offers macOS 27, c is the better buy.
+
+---
+
+## 5. Out of scope
+
+- Intel (D1), signing and notarizing (D4), Homebrew, the Mac App Store, an updater.
+- Native Windows (1.190). `Platform` gets no Windows implementation.
+- The site's captures on a Mac: they stay Linux's, in the human's look (1.222).
+- Open in Ghostty: hidden unless `ghostty` is on the `PATH`, as today.
+- The release check's containers and its sandbox stage, which are Linux's own.
+
+## 6. Do not touch
+
+- **What Linux does.** No key, folder, menu or package of Linux changes. `tests/core/r10.test.ts` stays
+  as it is, and so do the `.deb`'s contents, which `package:check` reads.
+- `checks.yml`'s three required jobs and their names, which the ruleset lists.
+- `publish.yml` and Cloudsmith: the `.dmg` never goes there.
+- What tasks 287 and 289 change in the release workflows: block 6 starts from their result.
+- The five `sh` blocks of `docs/packaging.md`'s "Installing from the repository", which the release
+  check counts and runs: the Mac's commands go in a section of their own there, and after the Linux ones
+  in `README.md` and the site's Install page.
+- The human's `~/.claude`, and their logins: no probe copies a login to a runner.
+
+---
+
+## 7. Execution blocks
+
+Every block ends with `npm run ci` and, when it touches `src/` or `e2e/`, `npm run ui-check`, both green
+on Linux. A block's macOS result is read on GitHub, from its own pull request.
+
+### Block 1 — The app builds and the unit tests run on a macOS runner
+
+Needs nothing. The first evidence; it changes no file under `src/`.
+
+- [ ] `.github/workflows/checks-macos.yml` with the job `unit` on `macos-26`, called from `pr.yml`.
+      Vitest and the build both run even if the other fails. Not required, and not `continue-on-error`:
+      a red job is seen.
+- [ ] `scripts/macos-facts.mjs`, a step of that job that only prints and never fails it: the macOS
+      version; `ps` with the candidate columns for a process of its own, including one started through
+      a link with another name; the time `ps` and `lsof` take; `/System/Library/Sounds`; `tmpdir()` and
+      its real path; whether an Electron window opens and gets the focus.
+- [ ] `tests/scripts/workflows.test.ts` covers the new file: actions pinned, `contents: read`, no
+      secret, and `release.yml` does not call it.
+- [ ] In the execution log: each failing test with its cause (L21, L23 or a new one), the job's time,
+      and what the facts change in 3.2 and 3.9.
+
+**Verification:** the PR shows `unit` run to its end on a Mac, with the app built. The block is done
+with failing tests there, each one in the log; Linux's three checks are green.
+
+### Block 2 — The processes, the folders, and the suite on macOS
+
+- [ ] The tests of 3.2 and 3.4 first, seen failing; then `src/main/platform/`, the process table, the
+      reaper, the phone, `openFiles`, and `paths.ts` with Chromium's profile and `MENKAR_DIRS_ROOT`.
+- [ ] The rule of 3.1 in `check-code-rules.mjs`, seen failing on an injected `process.platform`.
+- [ ] L8: the overlay's colours are not sent on macOS.
+- [ ] L24: a watch event without a file name reads the whole folder again, in `pane-starts.ts` and
+      `context.ts`. Test: an event with a null name after a new record: the pane follows it.
+- [ ] `e2e/app.ts` and `e2e/display.ts` as 3.9 says, with one helper, `processAlive(pid)`, in the place
+      of the direct `/proc` reads. A test that can only be Linux's says why in its skip.
+- [ ] The job `e2e`, split as its measured time asks.
+
+**Verification:** `unit` is green on macOS. `e2e` runs to its end, and each red test is in the log with
+the block that fixes it. `npm run ui-check` on Linux has the same number of tests as before.
+
+### Block 3 — The agents are found from the Dock
+
+- [ ] The tests of 3.3 first; then the login shell's environment and the `-l`.
+- [ ] A spec, macOS only, that starts the built app with `PATH=/usr/bin:/bin` and a stand-in `claude`
+      that only the test shell's startup files put on the `PATH`: Add session offers Claude Code and
+      its tab starts.
+- [ ] The log's start timings get the phase "login shell's environment".
+
+**Verification:** that spec is green on macOS and fails with the environment step removed. Linux's start
+timings have no new phase.
+
+### Block 4 — The window, the menu and the keys
+
+Needs **D2, D3 and D8**.
+
+- [ ] The tests of 3.5 first (quit, cancel, reopen and save), then the fixes of L11 and L12.
+- [ ] The menu, the headers and full screen.
+- [ ] The keys' tests, then `mac` in the table, the labels from the table, Cmd in the switcher and the
+      links, and the Option setting, with its row in Settings and its strings in both catalogs.
+- [ ] Sounds, fonts, and the notification's fallback.
+- [ ] The specs press a key by its action (`press(window, 'newSession')`), so one spec runs on both.
+
+**Verification:** `e2e` is green on macOS. Its screenshots show the window buttons clear of the
+sidebar's header, of the content's header with the sidebar hidden, and in full screen; the New menu and
+Settings' list with the Mac's keys. Linux's screenshots are unchanged, and `npm run captures` changes
+no image except Settings', if the Option row shows on Linux: it must not.
+
+### Block 5 — The `.dmg`
+
+Needs **D1, D4 and D9**. `packager` reviews it.
+
+- [ ] `electron-builder.yml`, the launcher, the icon, and `--targets dmg` in `package.mjs`, refused off
+      macOS with a sentence.
+- [ ] `scripts/check-package-mac.mjs`: mounts the `.dmg` and checks the programs inside `app.asar`, the
+      plugin, `spawn-helper` unpacked, executable and signed, the launcher, `arm64`, the version, no update
+      feed, and that `codesign --verify --deep --strict` passes. Its logic is tested on Linux from a
+      recorded listing in `tests/data/package/mac/`, with one defect injected per rule.
+- [ ] The job `package` in `checks-macos.yml`: build, check, then the version, terminal, hang-up and
+      integrations specs on the app copied from the mounted `.dmg`.
+- [ ] The integrations off outside Applications (3.8), with its test.
+
+**Verification:** `package` is green; the `.dmg` is an artifact of the run. On Linux, `package:check`
+and `package:smoke` are green and the `.deb` lists the same files as before.
+
+### Block 6 — The release
+
+Needs **D5 and D6**, and the result of tasks 287 and 289.
+
+- [ ] `package-mac` in `release.yml`, on the tag: build, check, specs, `SHA256SUMS-macos`, artifact.
+- [ ] `draft` attaches the Mac's files after checking their own sums, or does as D6 says.
+- [ ] `release-check.yml`'s rehearsal builds it too, so it is tried before a tag.
+- [ ] `tests/scripts/release-workflow.test.ts`: `publish.yml` names no `.dmg`, and `SHA256SUMS` lists
+      only the files it lists today.
+- [ ] The release-reviewer's skill and `docs/release-checklist.md` name the new evidence.
+- [ ] When D5's condition holds, `set` asks the human to add the checks to the ruleset.
+
+**Verification:** a rehearsal run by `set` (1.230) ends green with the `.dmg` and its sums among its
+artifacts. With an injected failure in `package-mac`, the workflow's test shows D6's behaviour.
+
+### Block 7 — The day on the real Mac
+
+Needs **D10**, and block 6's rehearsal with a `.dmg`. The steps are in section 8.
+
+- [ ] Before the day: `scripts/real-mac/` (prepare, run, collect), tried on a runner as far as it goes,
+      and the list of checks with what each must show.
+- [ ] The day. Each check with its evidence in `$MENKAR_FILES`, under the worker's name.
+- [ ] The findings fixed, each with a test that fails without it when a runner can show it.
+- [ ] `docs/agent-versions.md`: each agent's macOS line. D4 goes back to the human with the result on
+      notifications.
+
+**Verification:** every row of section 8's table has a result. A fix that only a real Mac can confirm is
+written as not confirmed until the next day there.
+
+### Block 8 — What the user reads
+
+Needs **D7** and block 7's result.
+
+- [ ] `README.md` and the site in both languages: Install (the `.dmg`, the first opening, the command,
+      removing it and the folders that stay), the shortcuts with both systems, the pages that name a
+      Ctrl key, "What comes next".
+- [ ] `AGENTS.md`, the docs of the exit table, `docs/NOT_BUILT_YET.md`; the old text to its history.
+- [ ] `CHANGELOG.md`, with the human's approval.
+
+**Verification:** `npm run ci` and `npm run site:check` are green. The Install page's steps, followed on
+the real Mac or on the next one, open the app.
+
+---
+
+## 8. The real Mac
+
+### Checked there and nowhere else
+
+| What | What it must show |
+|---|---|
+| The `.dmg` downloaded with a browser | The system's message, Open Anyway, and the app open the second time |
+| The app run from the `.dmg` or from Downloads | Whether its path changes, and the integrations off |
+| Started from the Dock | The four agents found (L1) |
+| Each agent, logged in | One session started, resumed, renamed and closed; a worker woken |
+| Claude Code | Its process's name, `procStart` against `ps`, the socket's path, the phone's mark |
+| Codex | The early bind, its socket and `codex queue` |
+| OpenCode | Its server gone after Menkar quits, and after Menkar is killed |
+| Cursor | `/new` followed in a folder reached through a link; the wake |
+| Notifications | Shown or not with the ad-hoc signature; the click; the sound |
+| The Dock and the menus | Icon, bounce, Quit with a session running, reopening with no window |
+| The keyboard | The table of D2 and Option (D3), with a US and a Spanish layout |
+| Agents running Menkar's programs | No second icon in the Dock when the statusline or the MCP server runs |
+| macOS 27, if AWS has it | The same list, the first part at least |
+
+### The human's steps
+
+1. **Days before:** in the AWS console, ask for a quota of 1 Dedicated Host of the chosen type in one
+   region. A guide from October 2026 says new accounts start at zero; AWS's pages do not say.
+2. Create an SSH key for this alone, kept outside the repository.
+3. **The day, early:** allocate the host, read its price, and start an instance with the newest macOS on
+   it. It takes about 6 to 20 minutes to be ready. Allow SSH from your address only.
+4. Give `set` the address and the key's path. The worker connects as `ec2-user`, sets up Screen Sharing
+   and tells you the tunnel's command. You set that user's password yourself, with `sudo passwd ec2-user`.
+5. Through the screen, log in to each agent once. Claude Code and Cursor keep the login in the Keychain,
+   so log in from the desktop and not over SSH; a password question from the Keychain is yours to answer.
+6. Answer what only a person can: Open Anyway, and the permission prompts.
+7. **At the end:** log out of the four agents, terminate the instance, and release the host once its 24
+   hours have passed. Terminating alone does not end the charge. Delete the key.
+
+AWS pauses the charge while it cleans the host after a stop, up to 4.5 hours on Apple silicon, and no
+instance starts meanwhile: **do not stop the instance during the day**. Don't turn on FileVault: the
+host then fails to boot.
+
+**The day's cost:** D10's table, plus the disk and the address. A second day is a second minimum.
+
+---
+
+## 9. Sources, read on 2026-12-07
+
+- Runners: `docs.github.com/en/actions/reference/runners/github-hosted-runners`, `…/reference/limits`,
+  `github.com/actions/runner-images`. The end of Intel: its issue 13045, opened 2025-09-19.
+- EC2: `docs.aws.amazon.com/AWSEC2/latest/UserGuide/` `ec2-mac-instances`, `mac-instance-launch`,
+  `connect-to-mac-instance`, `mac-instance-stop`; `aws.amazon.com/ec2/dedicated-hosts/pricing/`.
+- EC2's prices: `dev.classmethod.jp/en/articles/ec2-mac-m3ultra-metal-pricing-api/` (2026-07-14),
+  `macrun.dev/ec2-mac-alternative` (2026-10-01), `computingforgeeks.com/ec2-mac-instance/` (2026-12-01,
+  also the quota).
+- Gatekeeper: `support.apple.com/en-us/102445` (2026-05-27), `support.apple.com/guide/mac-help/mh40616/mac`.
+- Apple's program: `developer.apple.com/programs/`.
+- Homebrew: `docs.brew.sh/Acceptable-Casks`, `brew.sh/2025/11/12/homebrew-5.0.0/`,
+  `brew.sh/2026/09/13/homebrew-7.0.0/`, `github.com/Homebrew/brew/issues/20755` (also macOS 26 as the
+  last for Intel).
+- Electron: `electronjs.org/docs/latest/` `api/notification`, `api/app`, `api/menu`,
+  `breaking-changes` (macOS 13 from Electron 44). Node: `nodejs.org/docs/latest-v22.x/api/fs.html`.
+
+**Not found, so not claimed:** whether an ad-hoc signature is enough for notifications; whether AWS
+offers macOS 27; Apple's notarization requirements, whose page did not load.
+
+---
+
+## Execution log
+
+(Written by the session that executes it.)

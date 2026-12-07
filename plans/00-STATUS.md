@@ -253,7 +253,7 @@
 | 1 | 38 — more coding agents: Codex, OpenCode, Cursor in the orchestration mode | Design approved, D1–D22 decided (1.137–1.143); its software architecture is plan 39 (row 2), being built phase by phase |
 | 2 | 39 — the software architecture of multi-agent support (1.135 step 2): plan 38's design as per-agent strategies, phase by phase (P0, P1a, P1b, P2, P3, P4) | **P0–P3 merged into `main`** (P3, Cursor as a worker in the orchestration mode, 2026-11-25, 1.216). Open: `cursor`'s re-check after 2026-12-14 (task 226: Cursor as orchestrator and the unchecked points, then `orchestrates: true`). P4 (the classifier per agent) after 1.0 |
 | — | 1.0.1 | Decided for it: 1.227 (task 280) and 1.228 (task 281). Also in it: the flaky tests (task 282) and whatever the alerts on `tar` and `minimatch` need (task 283). Its upload waits on 2.23 |
-| — | macOS, 1.1's first priority (1.218) | A plan to design, after 1.0.1's work |
+| 1 (1.1) | 49 — Menkar on macOS (1.218) | Written 2026-12-07, not started. Blocks 1 to 3 (the app building and tested on a macOS runner, processes and folders, the agents found from the Dock) need no answer; blocks 4 to 8 wait on its D1–D10 (topic 132) |
 
 ## 4. Next plan number
 

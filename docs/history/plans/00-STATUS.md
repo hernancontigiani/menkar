@@ -2911,3 +2911,7 @@ Deviations and what the plan did not anticipate:
 | 5 | 28 — going public at 1.0: GitHub CI, releases, the APT repository | Blocks 1–6 built; block 7's site job, e2e workers, triggers, model A and rulesets done, and the release check automated (1.219, 1.221: PRs #12, #14, #20; the release-reviewer verified by tasks 257–259). **Block 7 left**: the human's site text changes first (task 261), then the 1.0 commit with its approved CHANGELOG, `set`'s PR, the tag, the release-reviewer's report and Publish |
 
 | — | The next package | **1.0's own release**, built by `release.yml` from the tag; no interim .deb is cut before it. 0.1.0-493 is installed |
+
+## 2026-12-07 — the roadmap's macOS row before plan 49 was written (`set`)
+
+| — | macOS, 1.1's first priority (1.218) | A plan to design, after 1.0.1's work |
