@@ -32,7 +32,7 @@ const push = {
   input: { command: 'git push origin main', description: 'Push the branch' },
 }
 const SCENARIOS = [
-  { name: 'manual', mode: 'manual', card: 'This command requires approval', severity: 80, ...push },
+  { name: 'manual', mode: 'manual', card: 'Bash command', severity: 80, ...push },
   {
     name: 'auto-block',
     mode: 'auto',
