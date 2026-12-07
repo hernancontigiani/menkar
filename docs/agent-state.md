@@ -58,6 +58,27 @@ built.
 - **Auto mode's "Allow this read outside the working directories?" card is blocked** (Claude Code
   2.1.257 on, captured on 2.1.327): the question on its own line with the first choice under it,
   since the screen ends at the cursor and its footer is not read.
+- **Claude Code's question card is blocked whatever it asks** (2.1.337, captured 2026-12-07): the
+  question and its choices are the model's text, and the footer is below the cursor, so the rule
+  reads the card's head, a rule in the first column with the questions' tabs (`☐`, `☒`) under it.
+  In a pane too short for the card the head scrolls off; there, a screen that ends on a numbered
+  choice in the first column with no input box's rule above it is the card. **Not covered:** a pane
+  so short that the selected choice is scrolled off too. The text to the cursor then holds nothing
+  of the card, and the session reads idle until the cursor moves.
+- **The plan card is blocked** (2.1.337): with a plan it asks "Would you like to proceed?"; with none,
+  its sentence "Claude wants to exit plan mode" is read with the choices down to the cursor.
+- **A running turn is working from its spinner line too** (2.1.337, the human's decision of
+  2026-12-07): the title's busy mark is a plugin the user can turn off, and "esc to interrupt" is below
+  the cursor. The line above the input box is read by its shape, a symbol in the first column and "…",
+  never by its verb, which the user can change. A failed request's retry line has no "…" and is read
+  by its "retrying". With reduced motion the symbol is the "●" of a reply, so the line must also have
+  its count and be right above the box: for its first second or so, with no count yet, such a turn
+  reads idle when the mark is off.
+- **What keeps quoted text idle is the first column**: Claude Code indents a reply's lines and starts
+  its first with "● ", a message with "❯ ", and the box's text sits under the box's rule. A finished
+  turn's summary ("✻ Cooked for 14s · done …") has the spinner's symbol and no "…", and wraps rather
+  than being cut in a narrow pane. The pickers the user opens (`/model`, `/theme`…) indent their
+  choices, so they stay idle.
 - **Auto mode's billing notice behind a gateway is blocked** (captured on Claude Code 2.1.330): with
   a base URL that is not Anthropic's, a full notice opens before the session can go on and ends
   "Enter to continue · Esc to cancel"; "enter to continue" with "esc to cancel" reads as blocked.

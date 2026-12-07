@@ -130,5 +130,149 @@
     "title": "✳ Claude Code",
     "screen": "\n ▐▛███▛█   Claude Code v2.1.330\n▝▜██████▀  Opus 5.5 · API Usage Billing\n ▝▝   ▝▝   /tmp/probe/work\n\n\n❯ PROBE-CALL please                                                                                                     \n\n● Pushing the branch\n  ⎿  $ git push origin main\n\n● Auto mode lets Claude handle permission prompts automatically — Claude checks each tool call for risky actions\n  and prompt injection before executing. Actions Claude identifies as safe are executed, while actions Claude \n  identifies as risky are blocked and Claude may try a different approach. Ideal for long-running tasks. \n  Sessions are slightly more expensive. Claude can make mistakes that allow harmful commands to run, it's \n  recommended to only use in isolated environments. Shift+Tab to change mode.\n\n\n\n\n\n\n\n\n\n\n\n────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────\n  We're changing auto mode to no longer charge for classifier requests in Claude Code.\n\n  However, this session isn't eligible because your requests go through 127.0.0.1:39311, which isn't compatible with\n  this update.\n\n  Auto mode works for now, and its classifier requests are billed as before. An upcoming release removes this\n  fallback. In sessions like this one, each checked action will then be asked about or denied.\n\n  To fix it and access the new version of auto mode, ask your gateway to implement:\n  https://code.claude.com/docs/en/auto-mode-classifier-billing\n\n  Enter to continue · Esc to cancel",
     "state": "blocked"
+  },
+  {
+    "name": "a one-question card, the cursor on its first choice (2.1.337)",
+    "title": "✳ Claude Code",
+    "screen": "❯ PROBE-GO please                                                                                                       \n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────\n ☐ Pick \n\nWhich one?\n\n❯ 1. One",
+    "state": "blocked"
+  },
+  {
+    "name": "a one-question card with the cursor on its free-text choice (2.1.337)",
+    "title": "✳ Claude Code",
+    "screen": "❯ PROBE-GO please                                                                                                       \n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────\n ☐ Pick \n\nWhich one?\n\n  1. One\n     The first\n  2. Two\n     The second\n❯ 3. Type something.",
+    "state": "blocked"
+  },
+  {
+    "name": "a one-question card with the cursor on Chat about this (2.1.337)",
+    "title": "✳ Claude Code",
+    "screen": "❯ PROBE-GO please                                                                                                       \n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────\n ☐ Pick \n\nWhich one?\n\n  1. One\n     The first\n  2. Two\n     The second\n  3. Type something.\n────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────\n❯ 4. Chat about this\n\nEnter to select · ↑/↓ to navigate · ctrl+g to edit in VS Code · Esc to cancel",
+    "state": "blocked"
+  },
+  {
+    "name": "a card with several questions, on its first (2.1.337)",
+    "title": "✳ Claude Code",
+    "screen": "❯ PROBE-GO please                                                                                                       \n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────\n←  ☐ Pick  ☐ Colour  ☐ Size  ✔ Submit  →\n\nWhich one?\n\n❯ 1. One",
+    "state": "blocked"
+  },
+  {
+    "name": "a card with several questions, on one that takes several answers (2.1.337)",
+    "title": "✳ Claude Code",
+    "screen": "❯ PROBE-GO please                                                                                                       \n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────\n←  ☒ Pick  ☐ Colour  ☐ Size  ✔ Submit  →\n\nWhich colours?\n\n❯ 1. [ ] Red",
+    "state": "blocked"
+  },
+  {
+    "name": "a card with several questions, on its last (2.1.337)",
+    "title": "✳ Claude Code",
+    "screen": "❯ PROBE-GO please                                                                                                       \n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────\n←  ☒ Pick  ☒ Colour  ☐ Size  ✔ Submit  →\n\nHow big?\n\n❯ 1. One",
+    "state": "blocked"
+  },
+  {
+    "name": "a card with several questions, on the review of its answers (2.1.337)",
+    "title": "✳ Claude Code",
+    "screen": "❯ PROBE-GO please                                                                                                       \n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────\n←  ☒ Pick  ☒ Colour  ☒ Size  ✔ Submit  →\n\nReview your answers\n\n ● Which one?\n   → One \n ● Which colours?\n   → Blue\n ● How big?\n   → One\n  \n❯ 1. Submit answers",
+    "state": "blocked"
+  },
+  {
+    "name": "a question whose text and choices fill more than 14 lines (2.1.337)",
+    "title": "✳ Claude Code",
+    "screen": "❯ PROBE-GO please                                                                                                       \n\n\n\n\n\n\n\n\n\n────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────\n ☐ Storage \n\n│ Which of the storage layouts should the new history use, given that the old one is read by three programs, that one of\n│ them cannot be changed this year, and that the migration has to run on machines with very little free disk space, \n│ where a copy of the whole file is not possible at all?\n\n  1. One\n     The first Which of the storage layouts should the new history use, given that the old one is read by three \n     programs, that one of them cannot be changed this year, and that the migration has to run on machines with very \n     little free disk space, where a copy of the whole file is not possible at all?\n  2. Two\n     The second Which of the storage layouts should the new history use, given that the old one is read by three \n     programs, that one of them cannot be changed this year, and that the migration has to run on machines with very \n     little free disk space, where a copy of the whole file is not possible at all?\n  3. Three\n     x\n  4. Four\n     y\n❯ 5. Type something.",
+    "state": "blocked"
+  },
+  {
+    "name": "a question whose choices have previews (2.1.337)",
+    "title": "✳ Claude Code",
+    "screen": "❯ PROBE-GO please                                                                                                       \n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────\n ☐ Layout \n\nWhich layout?\n\n❯ 1. One                          ┌──────────────────────────────────────────┐\n  2. Two                          │ +----+                                   │\n                                  │ | One |                                  │\n                                  │ +----+                                   │\n                                  └──────────────────────────────────────────┘\n\n                                  Notes: press n to add notes\n\n────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────\n  Chat about this\n\nEnter to select · ↑/↓ to navigate · n to add notes · Esc to cancel",
+    "state": "blocked"
+  },
+  {
+    "name": "the plan card with a real plan (2.1.337)",
+    "title": "✳ Claude Code",
+    "screen": "\n  ⎿  /plan to preview\n▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔\n\n  ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────\n   Ready to code?\n   Here is Claude's plan:\n\n  ╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌\n   Plan: the history\n\n   Steps\n\n   1. Read the old file\n   2. Write the new one\n   3. Compare them\n\n   - Detail 1 of the plan\n   - Detail 2 of the plan\n   - Detail 3 of the plan\n   - Detail 4 of the plan\n   - Detail 5 of the plan\n   - Detail 6 of the plan\n   - Detail 7 of the plan\n   - Detail 8 of the plan\n   - Detail 9 of the plan\n   - Detail 10 of the plan\n   - Detail 11 of the plan\n   - Detail 12 of the plan\n  ╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌\n\n  ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────\n   Would you like to proceed?\n\n   ❯ 1. Yes, and use auto mode",
+    "state": "blocked"
+  },
+  {
+    "name": "the plan card with the cursor on its third choice (2.1.337)",
+    "title": "✳ Claude Code",
+    "screen": "\n  ⎿  /plan to preview\n▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔\n\n  ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────\n   Ready to code?\n   Here is Claude's plan:\n\n  ╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌\n   Plan: the history\n\n   Steps\n\n   1. Read the old file\n   2. Write the new one\n   3. Compare them\n\n   - Detail 1 of the plan\n   - Detail 2 of the plan\n   - Detail 3 of the plan\n   - Detail 4 of the plan\n   - Detail 5 of the plan\n   - Detail 6 of the plan\n   - Detail 7 of the plan\n   - Detail 8 of the plan\n   - Detail 9 of the plan\n   - Detail 10 of the plan\n   - Detail 11 of the plan\n   - Detail 12 of the plan\n  ╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌\n\n  ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────\n   Would you like to proceed?\n\n     1. Yes, and use auto mode\n     2. Yes, manually approve edits\n   ❯ 3. Tell Claude what to change",
+    "state": "blocked"
+  },
+  {
+    "name": "the Exit plan mode card of an empty plan (2.1.337)",
+    "title": "✳ Claude Code",
+    "screen": "❯ PROBE-GO                                                                                                              \n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔\n\n  ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────\n   Exit plan mode?                                                                 ctrl+x r to report unwanted prompt\n\n   Claude wants to exit plan mode\n\n   ❯ 1. Yes, and switch to default (ask each time) for this session",
+    "state": "blocked"
+  },
+  {
+    "name": "a turn that just started, the title mark off (2.1.337)",
+    "title": "Claude Code",
+    "screen": "❯ PROBE-GO please                                                                                                       \n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n✻ Propagating… \n                                                                                                    ◐ medium · /effort\n────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────\n❯ ",
+    "state": "working"
+  },
+  {
+    "name": "a running tool, the title mark off (2.1.337)",
+    "title": "Claude Code",
+    "screen": "❯ PROBE-GO please                                                                                                       \n\n● Waiting\n  ⎿  $ sleep 2\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n* Propagating… (7s · ↓ 5 tokens)\n                                                                                                    ◐ medium · /effort\n────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────\n❯ ",
+    "state": "working"
+  },
+  {
+    "name": "a running turn with text typed in the box, the title mark off (2.1.337)",
+    "title": "Claude Code",
+    "screen": "❯ PROBE-GO please                                                                                                       \n\n● Waiting\n  ⎿  $ sleep 2\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n✶ Propagating… (8s · ↓ 5 tokens)\n                                                                                                    ◐ medium · /effort\n────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────\n❯ hello",
+    "state": "working"
+  },
+  {
+    "name": "a running turn with queued messages, the title mark off (2.1.337)",
+    "title": "Claude Code",
+    "screen": "❯ PROBE-GO please                                                                                                       \n\n● Waiting · 5s\n  ⎿  $ sleep 8 (6s)\n     (ctrl+b to run in background)\n\n❯ a queued message                                                                                                      \n\n❯ second                                                                                                                \n  ⎿  Queued · ctrl+x ctrl+s to send now\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n✻ Boondoggling… (8s · ↓ 5 tokens)\n                                                                                                    ◐ medium · /effort\n────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────\n❯ Press up to edit queued messages",
+    "state": "working"
+  },
+  {
+    "name": "a finished turn's summary under a numbered list and a question (2.1.337)",
+    "title": "Claude Code",
+    "screen": "❯ PROBE-GO please                                                                                                       \n\n  Ran 2 shell commands \n\n● PROBE-DONE, a reply:\n\n  1. One\n  2. Two\n\n  Which one?\n\n✻ Cooked for 14s · done 10:50 AM\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────\n❯ hello",
+    "state": "idle"
+  },
+  {
+    "name": "an interrupted turn (2.1.337)",
+    "title": "Claude Code",
+    "screen": "❯ PROBE-GO please                                                                                                       \n\n  No result recorded for 1 call \n  ⎿  $ sleep 20\n  ⎿  Interrupted · What should Claude do instead?\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n                                                                                                    ◐ medium · /effort\n────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────\n❯ ",
+    "state": "idle"
+  },
+  {
+    "name": "a spinner line, a question card and a list quoted in the reply, a choice typed in the box (2.1.337)",
+    "title": "Claude Code",
+    "screen": "❯ PROBE-GO please                                                                                                       \n\n● The line looks like this:\n\n  ✻ Frolicking… (3s · ↓ 10 tokens)\n\n  ✻ Frolicking… (3s · ↓ 10 tokens)\n  ────────────\n   ☐ Pick\n\n  Which one?\n\n  ❯ 1. One\n\n  1. One\n  2. Two\n\n  Which one do you prefer?\n\n✻ Cogitated for 0s · done 10:51 AM\n\n\n\n\n\n\n\n\n\n                                                                                                    ◐ medium · /effort\n────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────\n❯ 1. One",
+    "state": "idle"
+  },
+  {
+    "name": "a spinner line typed in the box (2.1.337)",
+    "title": "Claude Code",
+    "screen": "❯ PROBE-GO please                                                                                                       \n\n● The line looks like this:\n\n  ✻ Frolicking… (3s · ↓ 10 tokens)\n\n  ✻ Frolicking… (3s · ↓ 10 tokens)\n  ────────────\n   ☐ Pick\n\n  Which one?\n\n  ❯ 1. One\n\n  1. One\n  2. Two\n\n  Which one do you prefer?\n\n✻ Cogitated for 0s · done 10:51 AM\n\n\n\n\n\n\n\n\n\n                                                                                          ctrl+y to paste deleted text\n────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────\n❯ ✻ Frolicking… (3s · ↓ 10 tokens)",
+    "state": "idle"
+  },
+  {
+    "name": "a failed request waiting for its next try, the title mark off (2.1.337)",
+    "title": "Claude Code",
+    "screen": "❯ PROBE-GO please                                                                                                       \n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n✻ 500 Internal server error · retrying in 5s · attempt 4/10\n                                                                                                    ◐ medium · /effort\n────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────\n❯ ",
+    "state": "working"
+  },
+  {
+    "name": "a running tool with reduced motion, the title mark off (2.1.337)",
+    "title": "Claude Code",
+    "screen": "❯ PROBE-GO please                                                                                                       \n\n● Waiting\n  ⎿  $ sleep 4\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n● Churning… (6s · ↓ 5 tokens)\n                                                                                                    ◐ medium · /effort\n────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────\n❯ ",
+    "state": "working"
+  },
+  {
+    "name": "a finished reply that ends in an ellipsis, with reduced motion (2.1.337)",
+    "title": "Claude Code",
+    "screen": "❯ PROBE-GO please                                                                                                       \n\n  Ran 1 shell command \n\n● Let me think about it…\n\n✻ Baked for 7s · done 11:04 AM\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────\n❯ ",
+    "state": "idle"
+  },
+  {
+    "name": "a finished turn's summary wrapped at 26 columns (2.1.337)",
+    "title": "Claude Code",
+    "screen": "❯ PROBE-GO please         \n\n  Ran 1 shell command \n\n● PROBE-DONE\n\n✻ Worked for 4s · done \n  11:04 AM\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n──────────────────────────\n❯ ",
+    "state": "idle"
   }
 ]

@@ -214,7 +214,8 @@ async function loadDetect() {
 
 // The text Menkar's mirror would read (rows ending at the cursor), and main's `detectState` over it,
 // at the end of each burst: a read followed by at least 250 ms of quiet, as the pane watcher checks.
-export async function judge(reads, { cols = 120, rows = 40 } = {}) {
+// A running turn redraws with no such quiet: `every` also judges it each that many milliseconds.
+export async function judge(reads, { cols = 120, rows = 40, every = Infinity } = {}) {
   const { Terminal } = require('@xterm/headless')
   const { detectState } = await loadDetect()
   const terminal = new Terminal({ cols, rows, allowProposedApi: true, scrollback: 1000 })
@@ -223,10 +224,12 @@ export async function judge(reads, { cols = 120, rows = 40 } = {}) {
     title = t
   })
   const verdicts = []
+  let judged = 0
   for (let i = 0; i < reads.length; i += 1) {
     await new Promise((done) => terminal.write(reads[i].chunk, done))
     const quiet = i === reads.length - 1 || reads[i + 1].at - reads[i].at >= 250
-    if (!quiet) continue
+    if (!quiet && reads[i].at - judged < every) continue
+    judged = reads[i].at
     const screen = screenOf(terminal)
     verdicts.push({ at: reads[i].at, state: detectState('claude', title, screen), screen, title })
   }

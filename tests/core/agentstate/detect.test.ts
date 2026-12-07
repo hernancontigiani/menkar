@@ -151,6 +151,61 @@ describe("Claude Code's rules", () => {
     expect(state).toBe('done')
   })
 
+  // The shape of a screen at rest or at work, with what differs between the two above the box.
+  const rule = '─'.repeat(40)
+  const above = (...lines: string[]) => screen('❯ go', '', ...lines, '', rule, '❯ ')
+  const spinner = '✻ Frolicking… (3s · ↓ 10 tokens)'
+
+  test.each([
+    '· Frolicking…',
+    spinner,
+    '* Compacting conversation… (4s)',
+    '✽ Doing the first thing… (1m 3s · ↑ 2.1k tokens · thinking)',
+    '✻ Waiting for API response · will retry in 5s · check your network',
+    '✻ 500 Internal server error · retrying… · attempt 4/10',
+  ])('with no mark in the title, "%s" above the box is working', (line) => {
+    expect(detectState('claude', 'Claude Code', above(line))).toBe('working')
+    expect(detectState('claude', 'Claude Code', above(line, '  ⎿  Tip: try /help'))).toBe('working')
+  })
+
+  test.each([
+    ['a finished turn', ['● Done.', '', '✻ Brewed for 3s · done 8:47 PM']],
+    ['a spinner line quoted in a reply', ['● It shows:', `  ${spinner}`, '✻ Brewed for 3s']],
+    ['a reply that starts with one', [`● ${spinner}`, '', '✻ Brewed for 3s']],
+    ['the reduced-motion line quoted', ['● Frolicking… (3s · ↓ 10 tokens)', '', '✻ Brewed for 3s']],
+    ['a spinner line sent as a message', [`❯ ${spinner}`, '', '● Yes.', '✻ Brewed for 3s']],
+    ['a reply that ends in an ellipsis', ['● Let me think…']],
+    ['a numbered list and a question', ['● Pick:', '  1. One', '  2. Two', '  Which one?']],
+    [
+      'a question card quoted in a reply',
+      ['● It shows:', `  ${rule}`, '   ☐ Pick', '  Which one?', '  ❯ 1. One'],
+    ],
+    [
+      'the empty plan card quoted in a reply',
+      ['● It shows:', '   Claude wants to exit plan mode', '   ❯ 1. Yes'],
+    ],
+    ['a question card that is gone', [rule, ' ☐ Pick', 'Which one?', '❯ 1. One', '● Done.']],
+  ])('%s is idle', (_, lines) => {
+    expect(detectState('claude', 'Claude Code', above(...lines))).toBe('idle')
+  })
+
+  test('a question card too tall for its pane, its head scrolled off, is blocked', () => {
+    expect(detectState('claude', '✳ Claude Code', '❯ 2. Two')).toBe('blocked')
+    const choices = screen('│ Which one?', '  1. One', '     The first', '❯ 2. Two')
+    expect(detectState('claude', '✳ Claude Code', choices)).toBe('blocked')
+  })
+
+  test('the /model picker, which ends on an indented choice, is idle', () => {
+    const picker = screen('  Select model', '    1. Default (recommended) ✔', '  ❯ 2. Opus')
+    expect(detectState('claude', '✳ Claude Code', picker)).toBe('idle')
+  })
+
+  test.each(['1. One', spinner, '☐ Pick'])('"%s" typed in the box is idle', (typed) => {
+    const box = screen('● Done.', '✻ Brewed for 3s', rule, `❯ ${typed}`)
+    expect(detectState('claude', 'Claude Code', box)).toBe('idle')
+    expect(detectState('claude', 'Claude Code', `${box}\n  ${typed}`)).toBe('idle')
+  })
+
   test('AST-10 other permission prompts are blocked', () => {
     for (const text of [
       'Review your answers',
