@@ -2,10 +2,13 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { type ElectronApplication, expect, type Page, test } from '@playwright/test'
 import { launchApp } from './app'
+import { atMidday } from './midday'
 
 // The Usage window on the real app (docs/spec/usage.md, USG-39, USG-44 to USG-53), over synthetic
 // transcripts in a temporary HOME. Screenshots land in test-results/usage/ to compare with
 // docs/spec/img/usage-*.png.
+
+atMidday()
 
 function transcripts(home: string): void {
   const dir = join(home, '.claude', 'projects', '-home-demo-app')

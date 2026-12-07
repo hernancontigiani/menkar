@@ -20,6 +20,7 @@ import {
 } from '../../../../src/main/agents/opencode/server'
 import { inboxWaker } from '../../../../src/main/agents/opencode/waker'
 import type { PrepareInput } from '../../../../src/main/agents/types'
+import { serversGone } from '../../../factories/opencode'
 
 const root = join(process.env.MENKAR_TEST_ROOT ?? '', 'opencode-prepare')
 const home = join(root, 'home')
@@ -65,6 +66,7 @@ beforeEach(() => {
 })
 afterEach(async () => {
   await preparer.quit()
+  await serversGone(home)
   vi.unstubAllEnvs()
 })
 
@@ -167,11 +169,13 @@ describe('a new session', () => {
   })
 
   test('outside the mode it holds no entry, and a resume there drops the one it had', async () => {
-    await preparer.prepare(input())
+    expect(await preparer.prepare(input())).not.toBeNull()
     preparer.release('pane-1')
-    await preparer.prepare(
-      outside({ start: { kind: 'resume', id: 'ses_0000000000a1AAAAAAAAAAAAAA' } }),
-    )
+    expect(
+      await preparer.prepare(
+        outside({ start: { kind: 'resume', id: 'ses_0000000000a1AAAAAAAAAAAAAA' } }),
+      ),
+    ).not.toBeNull()
     expect(await entries('ses_0000000000a1AAAAAAAAAAAAAA')).toEqual([])
   })
 

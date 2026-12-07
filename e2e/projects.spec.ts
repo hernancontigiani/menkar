@@ -12,6 +12,7 @@ import { expect, type Page, test } from '@playwright/test'
 import type { MenkarApi } from '../src/shared/ipc'
 import { clickToClose, launchApp, savedState } from './app'
 import { CLIENT, CLIENT_NAMES, clientWork } from './fixtures'
+import { middayZone } from './midday'
 
 type PageGlobals = { menkar: MenkarApi }
 
@@ -1110,7 +1111,7 @@ test('PRJ-64 (decision 1.25) Usage still counts a hidden member under its projec
       const saved = JSON.parse(readFileSync(file, 'utf8'))
       saved.projects[0].hidden = [CLIENT.long]
       writeFileSync(file, JSON.stringify(saved))
-      return env
+      return { ...env, TZ: middayZone() }
     },
   })
   const page = launched.window

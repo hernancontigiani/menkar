@@ -9,6 +9,9 @@ import { withoutSessionEnv } from '../../../core/sessionenv'
 
 // The real server prints its address about 6 s after the spawn.
 export const START_WAIT_MS = 30_000
+// The port is chosen before the server takes it, and another process can take it first: a first
+// start that ends before its address is tried on another port, this many tries in all.
+export const START_TRIES = 3
 // A server that dies while tabs use it is started again at most once in this time.
 export const RETRY_EVERY_MS = 30_000
 // Closing its input ends it within 100 ms; one still alive after these is signalled.
@@ -48,6 +51,9 @@ export interface ServerOptions {
   readonly config?: () => string
   readonly retryEveryMs?: number
 }
+
+// The server ended by itself before giving its address.
+class EndedEarly extends Error {}
 
 function freePort(): Promise<number> {
   return new Promise((resolve, reject) => {
@@ -149,7 +155,10 @@ export class OpenCodeServer {
   private readonly panes = new Set<string>()
   private child: Child | null = null
   private starting: Promise<Running> | null = null
+  // The one it gave its address on; null until it has.
   private port: number | null = null
+  // Counts the stops, so a start knows it was stopped meanwhile.
+  private stops = 0
   private password: string | null = null
   private lastRestart: number | null = null
   private retry: NodeJS.Timeout | null = null
@@ -197,10 +206,38 @@ export class OpenCodeServer {
   }
 
   private async start(): Promise<Running> {
-    this.port ??= await freePort()
-    this.password ??= randomBytes(24).toString('base64url')
-    const port = this.port
-    const password = this.password
+    const stops = this.stops
+    const until = now() + START_WAIT_MS
+    for (let tries = 1; ; tries += 1) {
+      const port = this.port ?? (await freePort())
+      if (stops !== this.stops) throw new Error('it was stopped while starting')
+      this.password ??= randomBytes(24).toString('base64url')
+      const password = this.password
+      try {
+        const url = await this.launch(port, password, until)
+        if (stops === this.stops) this.port = port
+        return { url, password, features: await checkFeatures(url, password) }
+      } catch (error) {
+        const again =
+          error instanceof EndedEarly &&
+          this.port === null &&
+          stops === this.stops &&
+          tries < START_TRIES
+        if (!again) {
+          log.warn("OpenCode's server did not start", { port, error })
+          throw error
+        }
+        log.warn("OpenCode's server ended before its address; tried on another port", {
+          port,
+          tries,
+          error,
+        })
+      }
+    }
+  }
+
+  // One server process on this port, up to its address.
+  private async launch(port: number, password: string, until: number): Promise<string> {
     const env = withoutSessionEnv(process.env)
     for (const key of PANE_VARIABLES) delete env[key]
     env.OPENCODE_PASSWORD = password
@@ -226,15 +263,17 @@ export class OpenCodeServer {
       const timer = setTimeout(() => {
         reject(new Error(`no address within ${START_WAIT_MS} ms`))
         this.endChild(child)
-      }, START_WAIT_MS)
+      }, until - now())
       const fail = (error: Error) => {
         clearTimeout(timer)
         reject(error)
       }
       child.on('error', fail)
-      child.on('exit', (code, signal) =>
-        fail(new Error(`it ended before its address, with ${code ?? signal}`)),
-      )
+      child.on('exit', (code, signal) => {
+        const message = `it ended before its address, with ${code ?? signal}`
+        const byItself = code !== null && !this.ended.has(child)
+        fail(byItself ? new EndedEarly(message) : new Error(message))
+      })
       child.stdout.on('data', (chunk: Buffer) => {
         if (up) return
         pending += chunk.toString('utf8')
@@ -251,12 +290,9 @@ export class OpenCodeServer {
           this.endChild(child)
         }
       })
-    }).catch((error: unknown) => {
-      log.warn("OpenCode's server did not start", { port, error })
-      throw error
     })
     log.notice("OpenCode's server started", { pid: child.pid, port })
-    return { url, password, features: await checkFeatures(url, password) }
+    return url
   }
 
   private scheduleRestart(): void {
@@ -285,6 +321,7 @@ export class OpenCodeServer {
   }
 
   private end(): void {
+    this.stops += 1
     if (this.retry !== null) clearTimeout(this.retry)
     this.retry = null
     this.starting = null

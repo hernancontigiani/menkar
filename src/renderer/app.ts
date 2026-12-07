@@ -1227,7 +1227,7 @@ function rowMenu(info: SessionInfo, running: boolean, project: ProjectInfo): Men
     })
   else {
     // Only a session without a tab: a tab is never without its row.
-    const hasTab = state?.open.includes(info.id) ?? false
+    const hasTab = state?.tabbed.includes(info.id) ?? false
     entries.push({
       label: t('row.hideInProject'),
       disabled: hasTab,
@@ -1237,7 +1237,7 @@ function rowMenu(info: SessionInfo, running: boolean, project: ProjectInfo): Men
   }
   entries.push({ label: t('row.remove'), run: () => void removeFromProject(info, running) })
   // Never a session with a tab: a running agent is not removed under it.
-  if (!running && !state?.open.includes(info.id)) {
+  if (!running && !state?.tabbed.includes(info.id)) {
     const earlier = earlierOf(info.id, project).map((e) => e.id)
     entries.push(
       { label: t('row.trash'), run: () => void confirmRemove(info, 'trash', earlier) },

@@ -77,6 +77,12 @@ built and why.
   project, and no other project or the history's global hide is touched.
 - Only a session without a tab can be hidden (a tab is never without its row): the row menu's
   Hide is off for it, saying to close its tab first.
+- **A saved tab counts before its agent starts** (2026-12-07): while it waits for its project to be
+  shown and while its pane is made, its session has no pane. The row menu reads `tabbed` of the
+  pushed state (the layout's tabs and the panes), not `open` (the panes), and main refuses Hide for
+  any session with a tab. Trash and delete are refused only while the tab has no pane: the agent is
+  about to start on that file, or the tab would be left without its session. With a pane, Add
+  session's history still removes the file and then stops the pane.
 - It is shown again from its menu's Show (with the list's "N hidden" toggle on, which is per window
   and not saved), by being picked in Add session, or by being started from anywhere: running
   implies shown (`startPane`). The quick switcher lists hidden members, dimmed.

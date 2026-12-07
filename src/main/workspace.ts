@@ -670,6 +670,7 @@ function stateFor(windowId: string): WindowState | undefined {
       .filter((p) => p.sessionId && p.terminal.running)
       .map((p) => p.sessionId as string),
     open: [...panes.values()].flatMap((p) => (p.sessionId ? [p.sessionId] : [])),
+    tabbed: tabbedSessions(),
     readings: readingsOf(w.shown),
     remoteControl: [...remoteIds],
     muted: [...mutedIds],
@@ -3200,6 +3201,15 @@ onShownChange((paneId, _sessionId, _previous, next) => {
 
 // ---------------------------------------------------------------- a pane's session changing id
 
+// A saved tab has no pane while it waits for its project to be shown, nor until its pane is made.
+function tabbedSessions(): string[] {
+  const inTabs = layout.windows.flatMap((w) =>
+    w.tabs.flatMap((tab) => (tab.kind === 'session' ? tab.panes : [])),
+  )
+  const inPanes = [...panes.values()].flatMap((p) => (p.sessionId ? [p.sessionId] : []))
+  return [...new Set([...inTabs, ...inPanes])]
+}
+
 const inSomeTab = (sessionId: string) =>
   layout.windows.some((w) =>
     w.tabs.some((t) => t.kind === 'session' && t.panes.includes(sessionId)),
@@ -4297,11 +4307,7 @@ export async function runAction(contents: WebContents, action: Action): Promise<
       return {}
     }
     case 'hideSession': {
-      const result = hideMember(
-        projects,
-        action.session,
-        paneOfSession(action.session) !== undefined,
-      )
+      const result = hideMember(projects, action.session, tabbedSessions().includes(action.session))
       if (!result.ok) return { refusal: result.refusal }
       projects = result.projects
       changed({ projects: true })
@@ -4656,6 +4662,9 @@ export async function runAction(contents: WebContents, action: Action): Promise<
       const trash = kitOf(info.agent).catalog.trash
       if (!trash) return { refusal: failed }
       const target = trash.target(info.file)
+      // Its agent is about to start on that file, or its tab would be left without a session.
+      if (inSomeTab(action.session) && !paneOfSession(action.session))
+        return { refusal: 'projects.hideRunning' }
       try {
         if (action.type === 'trashSession') await shell.trashItem(target)
         else await unlink(target)

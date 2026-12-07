@@ -58,6 +58,9 @@ out of date.
   temporary file and rename it into place.
 - **A move links then unlinks**, so both names exist for a moment: poll each name, never read it
   once.
+- **A tab is drawn before its pane exists**: poll for the pane's id before reading its output.
+- **Data seeded "N minutes ago" is yesterday's just after midnight**: a spec that reads today calls
+  `atMidday()` (`e2e/midday.ts`).
 
 ## When done
 

@@ -3,7 +3,8 @@
 // killed, and started again once per 30 s when it dies while tabs use it. Driven with the stand-in
 // `opencode`, which records its environment and PIDs in HOME.
 import { spawn } from 'node:child_process'
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { createServer, type Server } from 'node:net'
 import { join, resolve } from 'node:path'
 import { build } from 'vite'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
@@ -15,7 +16,9 @@ import {
   OpenCodeServer,
   RETRY_EVERY_MS,
   type Running,
+  START_TRIES,
 } from '../../../../src/main/agents/opencode/server'
+import { serversGone } from '../../../factories/opencode'
 
 const root = join(process.env.MENKAR_TEST_ROOT ?? '', 'opencode-server')
 const home = join(root, 'home')
@@ -26,6 +29,7 @@ const IDENTITY = Object.values(SESSION_ENV).flat()[0] ?? ''
 let servers: OpenCodeServer[] = []
 let lines: string[] = []
 let removeSink = () => {}
+let holders: Server[] = []
 beforeEach(() => {
   rmSync(root, { recursive: true, force: true })
   opencodeStandIn(bin)
@@ -40,9 +44,12 @@ beforeEach(() => {
   lines = []
   removeSink = addSink((line) => lines.push(line))
 })
-afterEach(() => {
+afterEach(async () => {
   for (const server of servers) server.stop()
   servers = []
+  for (const holder of holders) holder.close()
+  holders = []
+  await serversGone(home)
   removeSink()
   vi.unstubAllEnvs()
 })
@@ -57,6 +64,10 @@ const pids = (): number[] => {
   const file = join(home, 'opencode-serve-pids.txt')
   return existsSync(file) ? readFileSync(file, 'utf8').trim().split('\n').map(Number) : []
 }
+
+// Each launch's arguments: one whose port another process had taken is here and not in pids().
+const launchArgs = (): string[] =>
+  readFileSync(join(home, 'opencode-args.txt'), 'utf8').trim().split('\n')
 
 function alive(pid: number): boolean {
   try {
@@ -85,7 +96,7 @@ test('nothing runs before the first acquire; it starts one stdio server on a fre
   expect(made.pid()).toBeNull()
   expect(pids()).toEqual([])
   const running = await made.acquire('pane-1')
-  const args = readFileSync(join(home, 'opencode-args.txt'), 'utf8').trim()
+  const args = launchArgs().at(-1) ?? ''
   expect(args).toMatch(/^serve --stdio --port \d+$/)
   const port = Number(args.split(' ').pop())
   expect(port).toBeGreaterThan(0)
@@ -185,6 +196,129 @@ test('a server that dies with no tab left is not started again', async () => {
   await new Promise((done) => setTimeout(done, 500))
   expect(pids()).toHaveLength(1)
   expect(made.restarts()).toBe(0)
+})
+
+// An `opencode` whose nth launch waits, its port recorded, until `go(n)`: what happens between
+// Menkar's choice of a port and the server taking it happens there.
+function gated(): string {
+  const path = join(bin, 'gated-opencode')
+  writeFileSync(
+    path,
+    `#!/bin/bash
+echo "$4" >> "$HOME/launches"
+n=$(wc -l < "$HOME/launches")
+until [ -e "$HOME/go-$n" ]; do sleep 0.02; done
+exec "${command}" "$@"
+`,
+  )
+  chmodSync(path, 0o755)
+  return path
+}
+
+const launches = (): number[] => {
+  const file = join(home, 'launches')
+  return existsSync(file) ? readFileSync(file, 'utf8').trim().split('\n').map(Number) : []
+}
+
+async function launched(n: number): Promise<number> {
+  await vi.waitFor(() => expect(launches()).toHaveLength(n), { timeout: 5_000, interval: 20 })
+  return launches()[n - 1] ?? 0
+}
+
+const go = (n: number) => writeFileSync(join(home, `go-${n}`), '')
+
+// Taken by this test, or already by another process.
+async function hold(port: number): Promise<void> {
+  const holder = createServer()
+  holders.push(holder)
+  await new Promise<void>((done, fail) => {
+    holder.once('error', (error: NodeJS.ErrnoException) =>
+      error.code === 'EADDRINUSE' ? done() : fail(error),
+    )
+    holder.listen(port, '127.0.0.1', done)
+  })
+}
+
+const retries = () => lines.filter((l) => l.includes('tried on another port')).length
+
+test('a port another process takes before the server does is left for another one, and logged', async () => {
+  const made = new OpenCodeServer({ command: gated() })
+  servers.push(made)
+  const starting = made.acquire('pane-1')
+  const taken = await launched(1)
+  await hold(taken)
+  for (let n = 1; n <= START_TRIES; n += 1) go(n)
+  const running = await starting
+  expect(launches().length).toBeGreaterThan(1)
+  expect(running.url).toBe(`http://127.0.0.1:${launches().at(-1)}`)
+  expect(launches().at(-1)).not.toBe(taken)
+  expect(await answers(running)).toBe(200)
+  expect(retries()).toBe(launches().length - 1)
+  expect(made.restarts()).toBe(0)
+})
+
+test('with every try’s port taken the start fails, and the next start takes a port of its own', async () => {
+  const made = new OpenCodeServer({ command: gated() })
+  servers.push(made)
+  const failing = expect(made.acquire('pane-1')).rejects.toThrow('it ended before its address')
+  for (let n = 1; n <= START_TRIES; n += 1) {
+    await hold(await launched(n))
+    go(n)
+  }
+  await failing
+  expect(launches()).toHaveLength(START_TRIES)
+  expect(retries()).toBe(START_TRIES - 1)
+  for (let n = 1; n <= START_TRIES; n += 1) go(START_TRIES + n)
+  const running = await made.acquire('pane-1')
+  expect(launches().slice(0, START_TRIES)).not.toContain(launches().at(-1))
+  expect(await answers(running)).toBe(200)
+})
+
+test('a server stopped while it starts is not started again', async () => {
+  const made = new OpenCodeServer({ command: gated() })
+  servers.push(made)
+  const failing = expect(made.acquire('pane-1')).rejects.toThrow()
+  await hold(await launched(1))
+  made.stop()
+  go(1)
+  go(2)
+  await failing
+  // Stopped before its port was chosen, it is not launched at all.
+  const early = expect(made.acquire('pane-1')).rejects.toThrow('stopped while starting')
+  made.stop()
+  await early
+  await new Promise((done) => setTimeout(done, 300))
+  expect(launches()).toHaveLength(1)
+  expect(retries()).toBe(0)
+})
+
+test('a missing command is not tried again', async () => {
+  const made = new OpenCodeServer({ command: join(bin, 'no-opencode') })
+  servers.push(made)
+  await expect(made.acquire('pane-1')).rejects.toThrow('ENOENT')
+  expect(lines.filter((l) => l.includes('did not start'))).toHaveLength(1)
+  expect(retries()).toBe(0)
+})
+
+test('a restart whose port is taken keeps asking for that port: its TUIs know no other', async () => {
+  const made = new OpenCodeServer({ command: gated(), retryEveryMs: 200 })
+  servers.push(made)
+  for (let n = 1; n <= START_TRIES; n += 1) go(n)
+  const running = await made.acquire('pane-1')
+  const up = launches().length
+  const port = launches()[up - 1] ?? 0
+  const tried = retries()
+  for (let n = up + 1; n <= START_TRIES; n += 1) rmSync(join(home, `go-${n}`))
+  process.kill(pids()[0] ?? 0, 'SIGKILL')
+  expect(await launched(up + 1)).toBe(port)
+  await hold(port)
+  go(up + 1)
+  expect(await launched(up + 2)).toBe(port)
+  await new Promise((done) => holders[0]?.close(done))
+  for (let n = up + 2; n <= up + 20; n += 1) go(n)
+  await vi.waitFor(async () => expect(await answers(running)).toBe(200), { timeout: 5_000 })
+  expect(new Set(launches().slice(up))).toEqual(new Set([port]))
+  expect(retries()).toBe(tried)
 })
 
 test('with main killed, the server is gone', async () => {
