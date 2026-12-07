@@ -244,7 +244,7 @@
 | # | Question | Owner | Blocks |
 |---|---|---|---|
 | 2.22 | Codex with a real OpenAI model, once before 1.0 if ready by 2026-12-14 (1.221 D5, `release:probes --real-model codex`): not run yet; else in 1.1 | `codex`, `set` | Nothing (1.0 does not wait for it) |
-| 2.23 | Whether OIDC and the service account `sa-menkar` survive the end of Cloudsmith's trial (about 2026-12-10): its pricing page lists both as paid, and the upload uses both; the API key is the fallback (task 279) | the human, `set` | 1.0.1's upload to the APT and RPM repository |
+| 2.23 | What Cloudsmith leaves us after its trial, which ended on 2026-12-07 (its Billing page): whether OIDC and the service account `sa-menkar` still work, since its pricing page lists both as paid and the upload uses both, with the API key as the fallback; and which open-source allowance applies, the 50 GB stored and 200 GB delivered a month of its policy or the 500 MB and 1 GB that Billing showed that day. Looked at on 2026-12-08 without waiting for Cloudsmith's answer (the human, 2026-12-07; task 279) | the human, `set` | 1.0.1's upload to the APT and RPM repository |
 
 ## 3. Roadmap and plans in flight
 
@@ -253,7 +253,7 @@
 | 1 | 38 — more coding agents: Codex, OpenCode, Cursor in the orchestration mode | Design approved, D1–D22 decided (1.137–1.143); its software architecture is plan 39 (row 2), being built phase by phase |
 | 2 | 39 — the software architecture of multi-agent support (1.135 step 2): plan 38's design as per-agent strategies, phase by phase (P0, P1a, P1b, P2, P3, P4) | **P0–P3 merged into `main`** (P3, Cursor as a worker in the orchestration mode, 2026-11-25, 1.216). Open: `cursor`'s re-check after 2026-12-14 (task 226: Cursor as orchestrator and the unchecked points, then `orchestrates: true`). P4 (the classifier per agent) after 1.0 |
 | — | 1.0.1 | Decided for it: 1.227 (task 280) and 1.228 (task 281). Also in it: the flaky tests (task 282) and whatever the alerts on `tar` and `minimatch` need (task 283). Its upload waits on 2.23 |
-| 1 (1.1) | 49 — Menkar on macOS (1.218) | Written 2026-12-07, not started. Blocks 1 to 3 (the app building and tested on a macOS runner, processes and folders, the agents found from the Dock) need no answer; blocks 4 to 8 wait on its D1–D10 (topic 132) |
+| 1 (1.1) | 49 — Menkar on macOS (1.218) | **Block 1 done** (2026-12-07, PR #47): the app builds on GitHub's Mac and 196 to 197 of 205 test files pass; `macos / unit` is red and not required until block 2. Blocks 2 and 3 need no answer; blocks 4 to 8 wait on its D1–D10 (topic 132) |
 
 ## 4. Next plan number
 

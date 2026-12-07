@@ -168,7 +168,8 @@ Nothing runs on a push to a branch. Each can also be started by hand, and `docs.
 | `.github/workflows/release.yml` | A pushed `v*` tag: `verify` (the tag, its branch, its `CHANGELOG.md` section), `checks` (`checks.yml` on the tag), `package` (the `.deb` and `.rpm` built, `package:check`, `package:smoke`, uploaded as the run artifact `packages-<tag>`; `contents: read`), `check` (`release-check.yml` on that artifact), and only after it `draft`, the one job with `contents: write`, which makes the draft release from the same files |
 | `.github/workflows/release-check.yml` | Called by `release.yml` with `tag` and `artifact`, or run by hand with `ref` for a rehearsal: `build` (a rehearsal only: `release.yml`'s package steps on that ref, uploaded as `packages-<sha8>`), then `check`: `npm run release:check` on the runner VM, its evidence uploaded as `release-check-<tag>` or `release-check-rehearsal-<sha8>` for 30 days. Beside them, `documented-install`: `release:check --repository --published`, the ref's documented commands on the version already published, its evidence uploaded as `documented-install`. Every job `contents: read`, no token ("Release check", below) |
 | `.github/workflows/publish.yml` | A published release: `upload` (the only job in the `packages` environment, `contents: read` and `id-token: write`) checks the files against `SHA256SUMS` and pushes them to Cloudsmith; `repository` (`contents: read`) runs `release:check --repository --tag <tag>` with `main`'s commands; `credential` (no permission) fails when the upload fell back to the API key, and no job waits for it; `site` (`actions: write` only), after `repository`, starts `docs.yml` on `main` |
-| `.github/workflows/pr.yml` | A pull request against `origin/<its base>`, or, by hand, the branch it is run on against `origin/<base>` (default `main`); an older run of the same PR or ref cancelled. Its `site` job runs `npm --prefix site ci` and the site's check on Node 22.23.x when the branch changed `site/` against its base, and passes doing nothing otherwise; it is not a required check |
+| `.github/workflows/pr.yml` | A pull request against `origin/<its base>`, or, by hand, the branch it is run on against `origin/<base>` (default `main`); an older run of the same PR or ref cancelled. Its `site` job runs `npm --prefix site ci` and the site's check on Node 22.23.x when the branch changed `site/` against its base, and passes doing nothing otherwise; it is not a required check. Its `macos` job calls `checks-macos.yml`, not required either |
+| `.github/workflows/checks-macos.yml` | Called by `pr.yml` alone: `unit`, on `macos-26`, runs `npm ci`, then the type check, Vitest, the build and `scripts/macos-facts.mjs`, each one whichever of the others failed. `contents: read`, no secret |
 
 **The e2e workers, measured on the runner** (2026-11-28, `ubuntu-24.04`, 4 vCPU and 15,701 MB of
 memory as `free -m` reads it; 464 tests, the e2e job's `npm run ui-check` step):
@@ -182,12 +183,23 @@ memory as `free -m` reads it; 464 tests, the e2e job's `npm run ui-check` step):
 4 is the fastest green; every failure seen at 4 while measuring was a race in a test, fixed, and 3
 found as many. The e2e job's `timeout-minutes` is 15, about twice the job's measured 6.5 minutes.
 
+**A red Mac stops nothing while macOS is experimental** (2026-12-07). The ruleset "CI green"
+requires `checks / ci`, `checks / e2e` and `checks / dco`, so `macos / unit` may be red on a pull
+request that merges, though the `pr` run as a whole then shows red. It has no `continue-on-error`,
+which would show it green. It is a file of its own because `release.yml`'s `package` needs all of
+`checks.yml`: a job there would stop a Linux release. `scripts/macos-facts.mjs` prints what that Mac
+answers to the questions the macOS code depends on (`ps`, `lsof`, a folder's watch, the sounds, the
+temporary folder, a window's focus). The script always ends well, asks nothing off the hosted
+runner, and gives what it runs no token, because the log is public. The job's first run took 2 min
+39 s; its limit is 15 minutes, as for the Linux jobs.
+
 The release workflow checks its tag with `scripts/release-version.mjs` (the tag is `v` +
 `package.json`'s version, no pre-release) and writes its notes with `scripts/release-notes.mjs`
 (the version's section of `CHANGELOG.md`, the notes' only source; a release without one is
 refused).
 
-Every job runs on `ubuntu-24.04`, not `ubuntu-latest`: the label would move to a new Ubuntu with
+Every Linux job runs on `ubuntu-24.04`, not `ubuntu-latest`, and every macOS one on `macos-26`, not
+`macos-latest`: the label would move to a new system with
 no change in the tree, and pinned, the move is a reviewed change. Every action is pinned to a full
 commit SHA with its version in a comment; Dependabot's weekly `github-actions` updates move them.
 **No path filter on the PR jobs** but the site's, which filters in a step, not on the trigger: a required check that a filter skips stays "Expected — waiting"

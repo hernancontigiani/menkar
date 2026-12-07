@@ -176,6 +176,59 @@ describe('the workflows', () => {
     }
   })
 
+  // macOS is experimental: a red Mac is seen on the pull request, and stops no check the ruleset
+  // requires and no Linux release.
+  test('checks-macos.yml is called by pr.yml alone, beside the required checks', () => {
+    const calls = files.flatMap((name) =>
+      Object.entries(parsed(name).jobs ?? {})
+        .filter(([, job]) => job.uses?.endsWith('/checks-macos.yml'))
+        .map(([id]) => `${name} ${id}`),
+    )
+    expect(calls).toEqual(['pr.yml macos'])
+    const pr = parsed('pr.yml').jobs ?? {}
+    expect(pr.macos).toEqual({
+      if: pr.checks?.if,
+      uses: './.github/workflows/checks-macos.yml',
+    })
+    for (const [id, job] of Object.entries(pr))
+      expect({ id, needs: job.needs }).toEqual({ id, needs: undefined })
+    // The names the ruleset requires: `checks / ci`, `checks / e2e` and `checks / dco`.
+    expect(Object.keys(parsed('checks.yml').jobs ?? {})).toEqual(['ci', 'e2e', 'dco'])
+  })
+
+  test('checks-macos.yml only reads the repository, with no secret and no group of its own', () => {
+    const workflow = parsed('checks-macos.yml')
+    expect(Object.keys(triggerMap(workflow))).toEqual(['workflow_call'])
+    expect(workflow.permissions).toEqual({ contents: 'read' })
+    // Group names are the repository's: one equal to pr.yml's would cancel the run that calls it.
+    expect(workflow.concurrency).toBeUndefined()
+    expect(JSON.stringify(workflow)).not.toMatch(/secrets\b|GH_TOKEN|GITHUB_TOKEN|github\.token/)
+    for (const [id, job] of Object.entries(workflow.jobs ?? {})) {
+      expect({ id, permissions: job.permissions }).toEqual({ id, permissions: undefined })
+      expect({ id, on: job['runs-on'] }).toEqual({ id, on: 'macos-26' })
+    }
+  })
+
+  test('the macOS unit job runs tsc, Vitest, the build and the facts whichever of them fails, and hides no failure', () => {
+    const unit = parsed('checks-macos.yml').jobs?.unit
+    const steps = unit?.steps ?? []
+    const install = steps.find((step) => step.run === 'npm ci')
+    expect(install?.id).toBeDefined()
+    for (const command of [
+      'npm run typecheck',
+      'npm test',
+      'npm run build',
+      'node scripts/macos-facts.mjs',
+    ]) {
+      const step = steps.find((each) => each.run === command)
+      expect({ command, if: step?.if }).toEqual({
+        command,
+        if: `\${{ !cancelled() && steps.${install?.id}.outcome == 'success' }}`,
+      })
+    }
+    expect(JSON.stringify(unit)).not.toContain('continue-on-error')
+  })
+
   test('each workflow starts on what it is for, and on nothing else', () => {
     expect(Object.keys(triggerMap(parsed('pr.yml'))).sort()).toEqual([
       'pull_request',
