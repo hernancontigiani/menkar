@@ -2,10 +2,13 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { type ElectronApplication, expect, type Page, test } from '@playwright/test'
 import { launchApp } from './app'
+import { atMidday } from './midday'
 
 // Usage with a Codex session beside a Claude one (plan 39's P1a.6): Codex's turn from its rollout,
 // its tokens from the response's record, its cost from OpenAI's prices, marked as an estimate.
 // Screenshots in both themes go to the files folder when it is set.
+
+atMidday()
 
 const THREAD = '019a6000-0000-7000-8000-0000000000aa'
 const TURN = '019a6000-0010-7000-8000-0000000000a1'

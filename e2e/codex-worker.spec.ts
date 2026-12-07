@@ -149,9 +149,13 @@ test('a Codex worker started by a Claude session is member and child by a provis
     expect(answer).toContain('Started "cx"')
     await expect.poll(() => app.read('codex-args.txt')).not.toBe('')
 
-    // Placed at once, under a provisional id: no thread exists before its first message.
+    // Placed at once, under a provisional id: no thread exists before its first message. The agent
+    // may start before the file that says so is written.
+    const held = () =>
+      app.saved().projects[0]?.members.find((id) => id.startsWith('pending:')) ?? ''
+    await expect.poll(held).not.toBe('')
     const before = app.saved().projects[0]
-    const provisional = before?.members.find((id) => id.startsWith('pending:')) ?? ''
+    const provisional = held()
     expect(provisional).not.toBe('')
     expect(before?.members).toEqual([SESSION, provisional])
     expect(before?.parents).toEqual({ [provisional]: SESSION })

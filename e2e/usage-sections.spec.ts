@@ -2,12 +2,15 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { type ElectronApplication, expect, type Page, test } from '@playwright/test'
 import { launchApp } from './app'
+import { atMidday } from './midday'
 
 // The Usage window's left bar (decision 1.184): Spend, Your time and Task times, the scope at its
 // foot, and the period carried from one section to another, on the real app in a temporary HOME.
 // Screenshots land in test-results/usage-sections/.
 
 const SHOTS = 'test-results/usage-sections'
+
+atMidday()
 
 // Two projects with a session each, an hour ago; the window opens on Shop.
 function twoProjects(root: string, home: string, scheme: 'dark' | 'light' = 'dark'): void {

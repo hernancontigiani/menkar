@@ -454,8 +454,10 @@ one of its own and attaches every OpenCode pane to it.
   `opencode`). Its stdin is held by main: a server whose stdin closes exits, so a Menkar that dies
   leaves no server behind. Stopped by closing stdin, then its process group signalled by PID if it
   is still alive. One that dies while panes use it is started again on the same port with the same
-  password, the next try no sooner than `RETRY_EVERY_MS` after the last; a first start that fails
-  is retried only by the next pane's start.
+  password, the next try no sooner than `RETRY_EVERY_MS` after the last. The port is chosen before
+  the server takes it, so another process can take it first: a first start whose server ends by
+  itself before its address is tried on another port, `START_TRIES` in all. One that still fails,
+  finds no command or gives no address in `START_WAIT_MS` is retried only by the next pane's start.
 - **Its environment** is `withoutSessionEnv` of Menkar's, without the pane variables
   (`MENKAR_PANE`, `MENKAR_FILES`, `MENKAR_PRIVATE`): an MCP server it starts inherits the server's
   whole environment but the password, so nothing of a pane or of the session that started Menkar

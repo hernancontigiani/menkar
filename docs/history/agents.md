@@ -187,3 +187,9 @@ kept in one place per agent, so a change to one agent cannot break another and s
 - **As the orchestrator** (the first-time card offers it, with its limits): it has no inbox, so
   everything for it is posted through its waker (`docs/session-control.md`, "Waking a parent"),
   held as for a worker.
+
+## OpenCode
+
+> Left on 2026-12-07: a first start whose port was taken is tried on another one (task 282).
+  password, the next try no sooner than `RETRY_EVERY_MS` after the last; a first start that fails
+  is retried only by the next pane's start.

@@ -17,6 +17,7 @@ import {
   type Running,
 } from '../../../../src/main/agents/opencode/server'
 import { paneOfCaller } from '../../../../src/main/agents/registry'
+import { serversGone } from '../../../factories/opencode'
 
 const root = join(process.env.MENKAR_TEST_ROOT ?? '', 'opencode-proxy')
 const home = join(root, 'home')
@@ -42,7 +43,14 @@ beforeEach(async () => {
   running = await server.acquire('tests')
 })
 afterEach(async () => {
-  for (const tui of tuis) tui.kill()
+  await Promise.all(
+    tuis.map((tui) => {
+      if (tui.exitCode !== null || tui.signalCode !== null) return undefined
+      const ended = new Promise((resolve) => tui.once('exit', resolve))
+      tui.kill()
+      return ended
+    }),
+  )
   tuis = []
   await Promise.all(made.map((p) => p.closeAll()))
   made = []
@@ -50,6 +58,7 @@ afterEach(async () => {
   for (const fake of fakes) fake.close()
   fakes = []
   server.stop()
+  await serversGone(home)
   vi.unstubAllEnvs()
 })
 
@@ -95,6 +104,8 @@ async function create(id: string, parentID?: string): Promise<void> {
 }
 
 const wait = (check: () => void) => vi.waitFor(check, { timeout: 10_000, interval: 50 })
+// Typed into once its screen is drawn, as a person would.
+const drawn = (t: Tui) => wait(() => expect(t.screen()).toContain('ctrl+p commands'))
 const paneOf = async (p: OpenCodeProxies, id: string) => (await p.paneOf(id))?.pane ?? null
 
 // A server that answers every request with one status, to see what the proxy makes of an answer.
@@ -125,6 +136,7 @@ test("a new session's id is learnt from the TUI's own create, and /new moves the
   expect(url).toMatch(/^http:\/\/127\.0\.0\.1:\d+$/)
   expect(url).not.toBe(running.url)
   const t = tui(url)
+  await drawn(t)
   // The event stream is relayed live: the TUI draws the answer from it.
   type(t, 'hello')
   await wait(() => expect(t.screen()).toContain('ack 1: hello'))
@@ -155,6 +167,7 @@ test("a pane started on a session knows it at once, and its TUI's requests on it
   expect(seen).toEqual([{ pane: 'pane-1', id, previous: null }])
   expect(created).toEqual([false])
   const t = tui(url, ['-s', id])
+  await drawn(t)
   type(t, 'hello')
   await wait(() => expect(t.screen()).toContain('ack 1: hello'))
   expect(seen).toHaveLength(1)
@@ -208,6 +221,7 @@ test('two panes keep their own sessions', async () => {
   const { proxies: p } = proxies()
   const a = tui(await p.open('pane-a', running, null))
   const b = tui(await p.open('pane-b', running, null))
+  await Promise.all([drawn(a), drawn(b)])
   type(a, 'from a')
   type(b, 'from b')
   await wait(() => {

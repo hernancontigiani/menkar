@@ -775,6 +775,8 @@ test("Ctrl+` in the orchestrator's tab asks which of the team's folders; the las
 // The stand-in agent in that session's pane is up. Only the panes a test types into are waited on:
 // with several apps starting at once, a shell the test never uses may still be starting.
 const agentReady = async (page: Page, session: string) => {
+  // A tab is drawn before its pane is made.
+  await expect.poll(() => paneOf(page, session)).not.toBe('')
   const pane = await paneOf(page, session)
   await expect
     .poll(() => paneOutput(page, pane), { timeout: 15_000 })

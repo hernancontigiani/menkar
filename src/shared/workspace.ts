@@ -121,8 +121,10 @@ export interface WindowState {
   readonly starting: readonly SessionInfo[]
   // Sessions whose agent is in the foreground of their pane.
   readonly running: readonly string[]
-  // Sessions that have a pane (a tab) in any window.
+  // Sessions that have a pane in any window.
   readonly open: readonly string[]
+  // Sessions that have a tab in any window: those, and the ones whose saved tab has not started.
+  readonly tabbed: readonly string[]
   // The context reading of each member session of the shown project that has one.
   readonly readings: Readonly<Record<string, Reading>>
   readonly notices: readonly Notice[]

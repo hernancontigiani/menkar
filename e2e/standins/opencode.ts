@@ -8,7 +8,7 @@ import { join } from 'node:path'
 //
 // `opencode serve --stdio --port <p>` (`--port 0`, or none, takes a free one):
 // - Its environment, as given, goes to opencode-serve-env.json in HOME and its PID is appended to
-//   opencode-serve-pids.txt. It reads OPENCODE_PASSWORD (a random one when unset) and removes it
+//   opencode-serve-pids.txt once it listens: one whose port was taken is not there. It reads OPENCODE_PASSWORD (a random one when unset) and removes it
 //   from what its MCP servers inherit; they get everything else (OPENCODE_CONFIG_CONTENT too).
 // - It listens on 127.0.0.1, after FAKE_OPENCODE_START_MS (0 by default; about 6 s for the real
 //   one), and prints one line, {"url":"http://127.0.0.1:<p>"}. It exits 0 when its stdin closes,
@@ -98,7 +98,6 @@ function serve() {
     process.exit(2)
   }
   fs.writeFileSync(path.join(HOME, 'opencode-serve-env.json'), JSON.stringify(process.env))
-  fs.appendFileSync(path.join(HOME, 'opencode-serve-pids.txt'), process.pid + '\n')
   const password = process.env.OPENCODE_PASSWORD || rand(24)
   delete process.env.OPENCODE_PASSWORD
   let config = {}
@@ -113,7 +112,8 @@ function serve() {
     path.join(HOME, '.local', 'share'), 'opencode', 'opencode.db')
   fs.mkdirSync(path.dirname(dbPath), { recursive: true })
   const db = new DatabaseSync(dbPath)
-  db.exec('PRAGMA journal_mode=WAL; PRAGMA busy_timeout=5000')
+  // The wait first: switching to WAL needs the lock a server that is closing still holds.
+  db.exec('PRAGMA busy_timeout=5000; PRAGMA journal_mode=WAL')
   if (!db.prepare("SELECT 1 FROM sqlite_master WHERE name = 'session_v2'").get())
     db.exec(fs.readFileSync(path.join(__dirname, 'opencode-schema.sql'), 'utf8'))
 
@@ -511,6 +511,7 @@ function serve() {
   heartbeat.unref()
   setTimeout(() => {
     server.listen(Number(flag('--port') || 0), '127.0.0.1', () => {
+      fs.appendFileSync(path.join(HOME, 'opencode-serve-pids.txt'), process.pid + '\n')
       process.stdout.write(JSON.stringify({ url: 'http://127.0.0.1:' + server.address().port }) + '\n')
     })
   }, Number(process.env.FAKE_OPENCODE_START_MS || 0))
@@ -587,9 +588,12 @@ function tui() {
   }
   async function refresh() {
     if (!created) return draw()
-    const s = await api('GET', '/api/session/' + session)
+    const shown = session
+    const s = await api('GET', '/api/session/' + shown)
+    const m = await api('GET', '/api/session/' + shown + '/message')
+    // Left meanwhile (/new, /switch): its rows are not the ones to draw any more.
+    if (session !== shown) return
     if (s.status === 200) title = s.body.data.title || ''
-    const m = await api('GET', '/api/session/' + session + '/message')
     rows = m.status === 200 ? m.body.data : []
     const idle = [...rows].reverse().find((r) => r.type === 'idle')
     lastIdle = idle ? idle.data.time.created : null
@@ -606,8 +610,10 @@ function tui() {
     await api('POST', '/api/session/' + session + '/model', { model: MODEL })
     await api('POST', '/api/session/' + session + '/prompt', { id: 'msg_' + rand(26), text, files: [], agents: [], delivery: 'steer' })
   }
-  function listen() {
+  // Resolves once the stream is open: what happens before that is never told.
+  const listen = () => new Promise((resolve) => {
     const req = http.request(base + '/api/event', { headers: { authorization: auth } }, (res) => {
+      resolve()
       let buffer = ''
       res.on('data', (d) => {
         buffer += d.toString()
@@ -620,7 +626,7 @@ function tui() {
       })
     })
     req.end()
-  }
+  })
   async function onEvent(e) {
     const d = e.data || {}
     if (d.sessionID !== session) return
@@ -650,7 +656,7 @@ function tui() {
         '    at cli.server-connection.resolve (stand-in)\n  [cause]: UnauthorizedError: Authentication required\n')
       process.exit(1)
     }
-    listen()
+    await listen()
     if (created) {
       await goal()
       await api('POST', '/api/session/' + session + '/agent', { agent: 'build' })
