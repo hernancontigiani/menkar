@@ -199,6 +199,121 @@ describe('the reading', () => {
   })
 })
 
+// Since 2.1.336 Claude Code's percentage counts against the window it compacts at, which it does not
+// report: Math.round(100 * tokens / window), clamped to 100.
+describe('the window the percentage counts against', () => {
+  const SIZE = 1_000_000
+  const AT = '2026-11-08T10:00:05+00:00'
+  const claude = (input_tokens: number, window: number, extra: Record<string, unknown> = {}) => ({
+    percentage: Math.min(100, Math.round((100 * input_tokens) / window)),
+    window: SIZE,
+    input_tokens,
+    model: 'claude-opus-5-5',
+    updated_at: AT,
+    ...extra,
+  })
+
+  test.each([
+    [25, 400_000, '25% of 400k'],
+    [50, 200_000, '50% of 200k'],
+    [10, SIZE, '10% of 1M'],
+  ])(
+    'CTX-18 100,000 tokens reported as %d percent are of a window of %d',
+    async (percentage, window, text) => {
+      const d = dirs()
+      d.report(claude(100_000, window))
+      const reading = await read(d)
+      expect(reading).toEqual({ percentage, window, source: 'statusline' })
+      expect(tooltip(reading as Reading)).toBe(text)
+    },
+  )
+
+  test('CTX-19 the estimate after the report counts against the same window', async () => {
+    const d = dirs()
+    d.report(claude(100_000, 400_000))
+    writeFileSync(d.transcript, `${assistant('2026-11-08T10:01:00Z', { input_tokens: 120_000 })}\n`)
+    expect(await read(d)).toEqual({ percentage: 30, window: 400_000, source: 'estimate' })
+  })
+
+  test('CTX-20 the full window stays the full window at every figure', async () => {
+    const d = dirs()
+    for (let tokens = 0; tokens <= 1_100_000; tokens += 7_919) {
+      d.report(claude(tokens, SIZE))
+      expect((await read(d))?.window).toBe(SIZE)
+    }
+  })
+
+  test('CTX-21 from a first reply of 15,000 tokens, 400k is said at every figure', async () => {
+    const d = dirs()
+    for (let tokens = 15_000; tokens <= 450_000; tokens += 1_013) {
+      d.report(claude(tokens, 400_000))
+      expect((await read(d))?.window).toBe(400_000)
+    }
+  })
+
+  test('CTX-22 an odd window is narrowed report by report, and no label comes back', async () => {
+    const d = dirs()
+    const said: number[] = []
+    for (let tokens = 15_000; tokens <= 130_000; tokens += 1_013) {
+      d.report(claude(tokens, 123_456))
+      const window = (await read(d))?.window ?? 0
+      if (said.at(-1) !== window) said.push(window)
+    }
+    expect(new Set(said).size).toBe(said.length)
+    expect(Math.abs((said.at(-1) ?? 0) - 123_456)).toBeLessThan(1000)
+  })
+
+  test.each([
+    ['0%', { percentage: 0, input_tokens: 1000 }],
+    ['no percentage', { percentage: null }],
+    ['a percentage in text', { percentage: '25' }],
+    ['no tokens', { input_tokens: null }],
+    ['0 tokens', { input_tokens: 0 }],
+    ['tokens in text', { input_tokens: '100000' }],
+    ['negative tokens', { input_tokens: -5 }],
+    ['a window above the full one', { percentage: 5, input_tokens: 100_000 }],
+  ])('CTX-23 %s gives the full window', async (_name, extra) => {
+    const d = dirs()
+    d.report(claude(100_000, 400_000, extra))
+    writeFileSync(d.transcript, `${assistant('2026-11-08T10:00:00Z', { input_tokens: 50_000 })}\n`)
+    expect((await read(d))?.window).toBe(SIZE)
+  })
+
+  test('CTX-24 a compaction, which reports nothing until the next reply, keeps the window', async () => {
+    const d = dirs()
+    writeFileSync(d.transcript, `${assistant('2026-11-08T10:00:00Z', { input_tokens: 100_000 })}\n`)
+    d.report(claude(100_000, 400_000))
+    await read(d)
+    d.report(claude(0, 400_000, { percentage: null }))
+    expect(await read(d)).toEqual({ percentage: 25, window: 400_000, source: 'estimate' })
+  })
+
+  test('CTX-25 a change of the setting or of the model replaces the window', async () => {
+    const d = dirs()
+    const windowAfter = async (report: unknown) => {
+      d.report(report)
+      return (await read(d))?.window
+    }
+    expect(await windowAfter(claude(100_000, 400_000))).toBe(400_000)
+    expect(await windowAfter(claude(101_000, 200_000))).toBe(200_000)
+    expect(await windowAfter(claude(102_000, SIZE))).toBe(SIZE)
+    expect(await windowAfter(claude(103_000, 400_000))).toBe(400_000)
+    // another model says nothing yet about its window: what the last one had is not its own
+    const other = { model: 'claude-sonnet-5-5', percentage: null }
+    expect(await windowAfter({ ...claude(0, 400_000), ...other, updated_at: AT })).toBeUndefined()
+    writeFileSync(d.transcript, `${assistant('2026-11-08T10:00:00Z', { input_tokens: 50_000 })}\n`)
+    expect((await read(d))?.window).toBe(SIZE)
+  })
+
+  test('CTX-26 at 100% the window already known is kept', async () => {
+    const d = dirs()
+    d.report(claude(150_000, 200_000))
+    await read(d)
+    d.report(claude(390_000, 200_000))
+    expect(await read(d)).toEqual({ percentage: 100, window: 200_000, source: 'statusline' })
+  })
+})
+
 describe('keeping it current', () => {
   test('CTX-14 a statusline write re-reads its session; a temporary file does not', async () => {
     const reads: string[] = []

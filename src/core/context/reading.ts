@@ -1,6 +1,7 @@
 import { open, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { t } from '../i18n'
+import { windowLabel } from '../ring'
 import { parseSeconds } from '../usage/transcript'
 import { sessionsDir } from './statusline'
 import type { Reading } from './types'
@@ -10,7 +11,13 @@ import type { Reading } from './types'
 
 // The keys of the session file this reader uses; the statusline writes them (a parity test holds
 // the two sides together).
-export const CONTEXT_READ_KEYS = ['percentage', 'window', 'updated_at'] as const
+export const CONTEXT_READ_KEYS = [
+  'percentage',
+  'window',
+  'input_tokens',
+  'model',
+  'updated_at',
+] as const
 
 // The transcript never says the window's size: a session that never reported is estimated over
 // this, which is why the ring says "estimate".
@@ -106,17 +113,72 @@ function round(value: number, digits: number): number {
   return rounded / 10 ** digits
 }
 
+// What a session's reports leave possible for the window its percentage counts against: above `low`,
+// up to `high`, for one model and full size.
+interface WindowRange {
+  readonly model: unknown
+  readonly size: number
+  readonly low: number
+  readonly high: number
+}
+
+// By session file. Kept between reads so each report narrows the last one's range: on its own, a
+// whole percent leaves a range that moves with every report, and the window said would move with it.
+const ranges = new Map<string, WindowRange>()
+
+// Claude Code says Math.round(100 * tokens / window), at most 100, and not that window: the one it
+// compacts at, never above the full size. Null when the report says nothing of it.
+function rangeOf(report: Record<string, unknown>, size: number): WindowRange | null {
+  const { model, percentage, input_tokens: used } = report
+  if (typeof percentage !== 'number' || !Number.isFinite(percentage) || percentage < 1) return null
+  if (typeof used !== 'number' || !Number.isFinite(used) || used <= 0) return null
+  // At 100 the figure is clamped: the window may be any smaller one.
+  const low = percentage >= 100 ? 0 : (200 * used) / (2 * percentage + 1)
+  return { model, size, low, high: Math.min(size, (200 * used) / (2 * percentage - 1)) }
+}
+
+// The full size while it is possible, else the largest multiple of the roundest step. Narrowing a
+// range keeps that choice until a report rules it out.
+function windowIn(range: WindowRange): number {
+  if (range.high >= range.size) return range.size
+  for (const step of [100_000, 50_000, 10_000, 5000, 1000]) {
+    const window = Math.floor(range.high / step) * step
+    if (window > range.low) return window
+  }
+  return Math.floor(range.high)
+}
+
+function windowOf(path: string, report: Record<string, unknown>, size: number): number {
+  const before = ranges.get(path)
+  const known = before?.size === size && before.model === report.model ? before : null
+  const said = rangeOf(report, size)
+  let range = said ?? known
+  if (said !== null && known !== null) {
+    const low = Math.max(said.low, known.low)
+    const high = Math.min(said.high, known.high)
+    // Ranges that do not meet: the setting changed, and only the new report counts.
+    if (low < high) range = { ...said, low, high }
+  }
+  if (range === null) {
+    ranges.delete(path)
+    return size
+  }
+  ranges.set(path, range)
+  return windowIn(range)
+}
+
 export async function readingFor(
   sessionId: string,
   transcript: string,
   dir = sessionsDir(),
 ): Promise<Reading | null> {
-  const reported = (await readJsonObject(join(dir, `${sessionId}.json`))) ?? {}
+  const path = join(dir, `${sessionId}.json`)
+  const reported = (await readJsonObject(path)) ?? {}
   const reportedAt = parseSeconds(reported.updated_at)
   const reportedWindow = reported.window
   const window =
     typeof reportedWindow === 'number' && Number.isInteger(reportedWindow) && reportedWindow > 0
-      ? reportedWindow
+      ? windowOf(path, reported, reportedWindow)
       : DEFAULT_WINDOW
   const last = await lastAssistantUsage(transcript)
   const percentage = reported.percentage
@@ -126,13 +188,6 @@ export async function readingFor(
   }
   if (last === null) return null
   return { percentage: round((100 * last.tokens) / window, 1), window, source: 'estimate' }
-}
-
-// The window as the tooltip says it: whole millions, else whole thousands.
-export function windowLabel(window: number): string {
-  return window >= 1_000_000
-    ? `${Math.floor(window / 1_000_000)}M`
-    : `${Math.floor(window / 1000)}k`
 }
 
 export function tooltip(reading: Reading): string {

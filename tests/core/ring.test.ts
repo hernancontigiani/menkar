@@ -49,5 +49,7 @@ describe('the context ring', () => {
     expect([r.trackOpacity, r.arcOpacity]).toEqual([0.25 * 0.45, 0.45])
     expect(r.title).toEqual({ key: 'ring.estimate', values: { pct: '25', window: '200k' } })
     expect(ringOf(reading(25, 'statusline', 1_000_000)).title.values.window).toBe('1M')
+    expect(ringOf(reading(25, 'statusline', 400_000)).title.values.window).toBe('400k')
+    expect(ringOf(reading(25, 'statusline', 258_600)).title.values.window).toBe('259k')
   })
 })
