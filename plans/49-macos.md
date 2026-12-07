@@ -1,9 +1,8 @@
 # 49 — Menkar on macOS (1.1)
 
 **Status:** written 2026-12-07 against `main` 3941bfa. Block 1 was built and run on a Mac on 2026-12-07
-(the log, at the end); the others are not executed. Blocks 1 to 3 need no answer from
-the human. Blocks 4 to 8 are written on the recommendations in "The human's decisions" and each names
-the ones it needs: it does not start until those are answered.
+(the log, at the end); the others are not executed. **The human answered D1 to D10 on 2026-12-07, all as recommended** (decision
+1.233), so every block is written on what was decided. Block 2 starts after the v1.0.1 tag.
 
 **Comes from:** decisions 1.218 (macOS is 1.1's first priority, on GitHub's runners and on a real Mac
 on EC2), 1.191 (unsigned, experimental) and 1.190 (no native Windows).
@@ -258,7 +257,8 @@ every job of `checks.yml`: a red Mac must not stop a Linux release while macOS i
 
 ## 4. The human's decisions
 
-Each has one recommendation. The plan is written on it; another answer changes the blocks named.
+**Decided on 2026-12-07: the recommended option in each of the ten** (decision 1.233). The options stay here
+for whoever asks why.
 
 **D1 — Which Macs** (blocks 5 to 8)
 
