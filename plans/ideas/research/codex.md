@@ -566,6 +566,26 @@ are saved in the scratchpad at `probe/log/screen-*.txt`.
       `refresh_token_reused` maps to "your refresh token was already used. Please log out and sign
       in again." (:236, :1868). So a refresh in a copied home leaves the original `auth.json` with
       a spent refresh token, and its Codex fails at its own next refresh.
+31. **Codex on macOS** (2026-12-07, task 288; read at `rust-v0.169.0`, nothing run on macOS).
+    - **Daemon socket:** bound at `/private/tmp/codex-daemon-<uid>/<sha256 hex>`, the hash of
+      `<CODEX_HOME>/app-server-control/app-server-control.sock`, which is only a symlink to it
+      (`uds/src/daemon_directory.rs`, `app-server-transport/src/transport/unix_socket.rs:71-143,
+      354-368`). The root is `/tmp` on purpose, independent of `HOME`, `TMPDIR` and `CODEX_HOME`.
+      The bound path is 94 bytes for uid 501 and 101 for a ten-digit uid; macOS allows 103.
+      A connect through a long alias resolves the symlink and retries (`uds/src/lib.rs:165-175`).
+    - **Rollout:** the writer is the same code on every OS and keeps its file handle between
+      writes (`rollout/src/recorder.rs:1745-1752,1834-1845`). It drops the handle after a write
+      error and reopens at the next write.
+    - **Login:** `cli_auth_credentials_store = file | keyring | auto | ephemeral`, default `file`
+      (`$CODEX_HOME/auth.json`) on macOS too (`config/src/types.rs:138-148`). The keyring entry is
+      service `Codex Auth`, account `cli|<16 hex of sha256(canonical CODEX_HOME)>`
+      (`login/src/auth/storage.rs:307-322`), so another `CODEX_HOME` does not find it.
+    - **`notify` and stdio MCP servers** are spawned from an argv, with no shell, so a space in a
+      path is safe (`hooks/src/registry.rs:407-421`, `rmcp-client/src/stdio_server_launcher.rs:469-473`).
+    - **Correction: zstd compression of old rollouts is off by default in 0.169.0**
+      (`local_thread_store_compression`, under development, `features/src/lib.rs:1461-1466`;
+      gated at `core/src/thread_store_builder.rs:64`). With it on, the 7-day rule applies.
+
 ## 1. The five facts
 
 ### 1.1 Starting and resuming
@@ -619,7 +639,7 @@ are saved in the scratchpad at `probe/log/screen-*.txt`.
 - **Where:** `$CODEX_HOME/sessions/YYYY/MM/DD/rollout-<YYYY-MM-DDTHH-MM-SS>-<thread uuid>.jsonl`
   (`rollout/src/lib.rs:88`, `rollout_file_name.rs`). Archived sessions move to
   `$CODEX_HOME/archived_sessions/` (`lib.rs:89`). `CODEX_HOME` defaults to `~/.codex`.
-- **Compression:** rollouts older than 7 days are compressed to **`.jsonl.zst`** by a background
+- **Compression (off by default in 0.169.0, item 31):** rollouts older than 7 days are compressed to **`.jsonl.zst`** by a background
   job at start (`rollout/src/compression.rs:46`, `MIN_ROLLOUT_AGE` at :371). Readers must accept
   both (`compression.rs:63`). Menkar's reader needs zstd (inferred: Node 22's `zlib` has zstd only
   in recent minors; check before relying on it).
