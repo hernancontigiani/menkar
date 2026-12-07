@@ -1135,6 +1135,7 @@ async function startPaneHeld(tabId: string, spec: PaneSpec): Promise<void> {
   let command: string | undefined
   // Set when the start gives the CLI an id a later version of it may refuse.
   let refusal: IdRefusal | null = null
+  let promptedStart: string | null = null
   // The tab's project files folder (decision 1.51), made first so the --settings file names one that
   // exists.
   const projectId = tabById(tabId)?.project
@@ -1237,11 +1238,19 @@ async function startPaneHeld(tabId: string, spec: PaneSpec): Promise<void> {
             pane?.terminal.say(appMessage(tag, t('terminal.idRefused', { cli: cliName })))
           })
         const promptedId = spec.sessionId ?? start.id
-        if (spec.promptFile && promptedId && !isProvisional(promptedId))
-          recordPromptedStart(promptedId, projectId)
+        if (spec.promptFile && promptedId && !isProvisional(promptedId)) promptedStart = promptedId
       }
     }
   }
+  // Checked after the last wait: from here to the pane's place in its tab nothing can close it.
+  if (!startWanted(tabId, spec.sessionId)) {
+    log.info('a start was dropped: its tab was closed meanwhile', { pane: id, tab: tabId })
+    if (spec.agent !== 'shell') mainKitOf(spec.agent).prepare?.release(id)
+    forgetTeam(id)
+    heldNotices.delete(id)
+    return
+  }
+  if (promptedStart) recordPromptedStart(promptedStart, projectId)
   const size = { cols: 80, rows: 24 }
   let pane: Pane | undefined
   const terminal = new Terminal(
@@ -1309,6 +1318,29 @@ async function startPaneHeld(tabId: string, spec: PaneSpec): Promise<void> {
   inboxes.sync()
   for (const notice of heldNotices.get(id) ?? []) showNotice(self, notice)
   heldNotices.delete(id)
+}
+
+function startWanted(tabId: string, sessionId: string | null): boolean {
+  const tab = tabById(tabId)
+  if (!tab) return false
+  return tab.kind !== 'session' || sessionId === null || tab.panes.includes(sessionId)
+}
+
+// A session whose start has not made its pane yet: without its place in the tab, the start is
+// dropped.
+function stopStarting(sessionId: string): void {
+  const tab = layout.windows
+    .flatMap((w) => w.tabs)
+    .find((x) => x.kind === 'session' && x.panes.includes(sessionId))
+  if (tab?.kind !== 'session') return
+  if (tab.panes.length <= 1) {
+    closeTab(tab.id)
+    return
+  }
+  replaceTab(tab.id, (x) =>
+    x.kind === 'session' ? { ...x, panes: x.panes.filter((id) => id !== sessionId) } : x,
+  )
+  changed()
 }
 
 // A notice found while its pane was still being made waits for its terminal.
@@ -4060,9 +4092,8 @@ export async function runAction(contents: WebContents, action: Action): Promise<
     }
     case 'stopSession': {
       const pane = paneOfSession(action.session)
-      if (!pane) return {}
-      if ((tabPanes.get(pane.tabId) ?? []).length <= 1) closeTab(pane.tabId)
-      else pane.terminal.hangUp()
+      if (pane) stopPane(pane)
+      else stopStarting(action.session)
       return {}
     }
     case 'setGroup': {
