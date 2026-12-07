@@ -526,6 +526,20 @@ logs each download's address. Deferred at 1.0 (the human, 2026-11-19).
 plan, or the download logs become a concern for users. First question: whether sponsorship from
 Cloudsmith answers it, before building and signing a repository of our own.
 
+### `tar` 8, `minimatch` 11 and `glob` 14 in the build tools
+
+GitHub's alerts on them are dismissed as a tolerable risk (decision 1.232, 2026-12-07). They come with
+electron-builder and node-gyp, and none is in the app. Their fixes are in major versions those tools
+do not accept: `tar` 8 for everything breaks `npm install`, because node-gyp still extracts with the
+streams `tar` 8 removed, and `tar` 8 for electron-builder alone built both packages but closed only a
+few alerts (`packager`, task 283). Our build gives `tar` three archives, Electron's headers, Node's and
+electron-builder's 7zip. Whoever could replace Electron's headers could already put code in the
+`pty.node` we ship, without a bug of `tar`.
+
+**Trigger:** a stable electron-builder and a stable node-gyp that take `tar` 8 (node-gyp's is its pull
+request 3396), or an alert on an archive the build gets from anywhere else. First question: whether
+updating the two closes the alerts with no `overrides` of ours.
+
 ### The public site's `llms.txt` in Spanish
 
 `llms.txt`, `llms-full.txt` and `llms-small.txt` are English only: `starlight-llms-txt` reads the

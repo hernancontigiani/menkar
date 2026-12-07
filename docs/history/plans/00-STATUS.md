@@ -2923,3 +2923,7 @@ Deviations and what the plan did not anticipate:
 ## 2026-12-07 — plan 49's row before block 1 (`set`)
 
 | 1 (1.1) | 49 — Menkar on macOS (1.218) | Written 2026-12-07, not started. Blocks 1 to 3 (the app building and tested on a macOS runner, processes and folders, the agents found from the Dock) need no answer; blocks 4 to 8 wait on its D1–D10 (topic 132) |
+
+## 2026-12-07 — plan 49's row before its D1–D10 were decided (`set`)
+
+| 1 (1.1) | 49 — Menkar on macOS (1.218) | **Block 1 done** (2026-12-07, PR #47): the app builds on GitHub's Mac and 196 to 197 of 205 test files pass; `macos / unit` is red and not required until block 2. Blocks 2 and 3 need no answer; blocks 4 to 8 wait on its D1–D10 (topic 132) |
