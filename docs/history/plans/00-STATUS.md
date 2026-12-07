@@ -2915,3 +2915,11 @@ Deviations and what the plan did not anticipate:
 ## 2026-12-07 — the roadmap's macOS row before plan 49 was written (`set`)
 
 | — | macOS, 1.1's first priority (1.218) | A plan to design, after 1.0.1's work |
+
+## 2026-12-07 — 2.23 before the human read Cloudsmith's Billing page (`set`)
+
+| 2.23 | Whether OIDC and the service account `sa-menkar` survive the end of Cloudsmith's trial (about 2026-12-10): its pricing page lists both as paid, and the upload uses both; the API key is the fallback (task 279) | the human, `set` | 1.0.1's upload to the APT and RPM repository |
+
+## 2026-12-07 — plan 49's row before block 1 (`set`)
+
+| 1 (1.1) | 49 — Menkar on macOS (1.218) | Written 2026-12-07, not started. Blocks 1 to 3 (the app building and tested on a macOS runner, processes and folders, the agents found from the Dock) need no answer; blocks 4 to 8 wait on its D1–D10 (topic 132) |

@@ -108,3 +108,7 @@ branch's.
 | `.github/workflows/publish.yml` | A published release: `upload` (the only job in the `packages` environment, `contents: read` and `id-token: write`) checks the files against `SHA256SUMS` and pushes them to Cloudsmith; `repository` (`contents: read`) runs `release:check --repository` and fails when the upload fell back to the API key; `site` (`actions: write` only) starts `docs.yml` on `main` |
   write token, and only a green check lets `draft` make the release. "Re-run failed jobs" re-runs
   `check` and then `draft` on the same artifact.
+
+> Replaced 2026-12-07: `pr.yml` also calls `checks-macos.yml`, on `macos-26` (plan 49, block 1). It was:
+| `.github/workflows/pr.yml` | A pull request against `origin/<its base>`, or, by hand, the branch it is run on against `origin/<base>` (default `main`); an older run of the same PR or ref cancelled. Its `site` job runs `npm --prefix site ci` and the site's check on Node 22.23.x when the branch changed `site/` against its base, and passes doing nothing otherwise; it is not a required check |
+Every job runs on `ubuntu-24.04`, not `ubuntu-latest`: the label would move to a new Ubuntu with

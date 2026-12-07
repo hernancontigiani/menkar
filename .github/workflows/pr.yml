@@ -26,6 +26,11 @@ jobs:
     with:
       base: origin/${{ github.base_ref || inputs.base }}
 
+  # Not a required check while macOS is experimental: red, it is seen and stops nothing.
+  macos:
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    uses: ./.github/workflows/checks-macos.yml
+
   # Not a required check: it does nothing on a branch that leaves site/ alone.
   site:
     if: github.event_name != 'pull_request' || !github.event.pull_request.draft

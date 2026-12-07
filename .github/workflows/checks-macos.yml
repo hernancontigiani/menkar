@@ -1,0 +1,40 @@
+# The app built and its unit tests run on a Mac. Called by pr.yml alone: a release's packages wait
+# for every job of checks.yml, and a red Mac must not stop a Linux release.
+name: checks-macos
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  unit:
+    runs-on: macos-26
+    timeout-minutes: 15
+    steps:
+      # Full history, as the Linux job has it.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: npm
+      - id: install
+        run: npm ci
+      # Each of these runs whichever of the others failed: one run shows everything that is red.
+      - if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm run typecheck
+      - if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm test
+      - if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm run build
+        env:
+          MENKAR_FLAVOR_BUILD: menkar
+      - if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        name: Electron's binary
+        run: node node_modules/electron/install.js
+      - if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        name: What this Mac answers
+        run: node scripts/macos-facts.mjs

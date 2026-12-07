@@ -1,6 +1,7 @@
 # 49 — Menkar on macOS (1.1)
 
-**Status:** written 2026-12-07 against `main` 3941bfa, not executed. Blocks 1 to 3 need no answer from
+**Status:** written 2026-12-07 against `main` 3941bfa. Block 1 was built and run on a Mac on 2026-12-07
+(the log, at the end); the others are not executed. Blocks 1 to 3 need no answer from
 the human. Blocks 4 to 8 are written on the recommendations in "The human's decisions" and each names
 the ones it needs: it does not start until those are answered.
 
@@ -382,16 +383,16 @@ on Linux. A block's macOS result is read on GitHub, from its own pull request.
 
 Needs nothing. The first evidence; it changes no file under `src/`.
 
-- [ ] `.github/workflows/checks-macos.yml` with the job `unit` on `macos-26`, called from `pr.yml`.
+- [x] `.github/workflows/checks-macos.yml` with the job `unit` on `macos-26`, called from `pr.yml`.
       Vitest and the build both run even if the other fails. Not required, and not `continue-on-error`:
       a red job is seen.
-- [ ] `scripts/macos-facts.mjs`, a step of that job that only prints and never fails it: the macOS
+- [x] `scripts/macos-facts.mjs`, a step of that job that only prints and never fails it: the macOS
       version; `ps` with the candidate columns for a process of its own, including one started through
       a link with another name; the time `ps` and `lsof` take; `/System/Library/Sounds`; `tmpdir()` and
       its real path; whether an Electron window opens and gets the focus.
-- [ ] `tests/scripts/workflows.test.ts` covers the new file: actions pinned, `contents: read`, no
+- [x] `tests/scripts/workflows.test.ts` covers the new file: actions pinned, `contents: read`, no
       secret, and `release.yml` does not call it.
-- [ ] In the execution log: each failing test with its cause (L21, L23 or a new one), the job's time,
+- [x] In the execution log: each failing test with its cause (L21, L23 or a new one), the job's time,
       and what the facts change in 3.2 and 3.9.
 
 **Verification:** the PR shows `unit` run to its end on a Mac, with the app built. The block is done
@@ -405,8 +406,17 @@ with failing tests there, each one in the log; Linux's three checks are green.
 - [ ] L8: the overlay's colours are not sent on macOS.
 - [ ] L24: a watch event without a file name reads the whole folder again, in `pane-starts.ts` and
       `context.ts`. Test: an event with a null name after a new record: the pane follows it.
+- [ ] **No watch depends on one event on macOS** (block 1's log, "Product gap"): each watch without a
+      poll of its own reads its folder again shortly after any watch starts, and at a slow interval,
+      behind `Platform` so Linux does not change. `pane-starts.ts` first, then `context.ts`,
+      `sessions/service.ts`, `project-files.ts` and `files.ts`. Test: a record written with no event
+      delivered is followed.
+- [ ] The terminal's foreground group [measure 2], with a real pty (node-pty) and not through a pipe,
+      before `foregroundGroup` relies on `tpgid`; `scripts/macos-facts.mjs` asks it that way.
+- [ ] The runner's screen, 1024 × 768: a larger resolution if it can be set, else what each spec that
+      sizes a window does there.
 - [ ] `e2e/app.ts` and `e2e/display.ts` as 3.9 says, with one helper, `processAlive(pid)`, in the place
-      of the direct `/proc` reads. A test that can only be Linux's says why in its skip.
+      of the direct `/proc` reads, under `tests/` too, where `alive()` now passes for the wrong reason. A test that can only be Linux's says why in its skip.
 - [ ] The job `e2e`, split as its measured time asks.
 
 **Verification:** `unit` is green on macOS. `e2e` runs to its end, and each red test is in the log with
@@ -567,4 +577,101 @@ offers macOS 27; Apple's notarization requirements, whose page did not load.
 
 ## Execution log
 
-(Written by the session that executes it.)
+### Block 1 (menkar-t291, 2026-12-07)
+
+**The app builds on a Mac. Of 2773 unit tests, 12 fail there in every run and one in some, and one file
+cannot start.** Two runs on PR #47, with Linux's three required checks green in both: 47852623605 (job
+146745029134, 12 failed) and 47854864501 (job 146753005564, 13 failed).
+
+**What was built, beyond the block's text**
+
+- The check is `macos / unit`. The ruleset "CI green", read with `gh`, requires `checks / ci`,
+  `checks / e2e` and `checks / dco`, and none of them waits for it.
+- The type check and the facts also run whichever step failed, not only Vitest and the build.
+- The facts script asks two things more than the block lists: the foreground job of a shell in a
+  terminal (3.2 needs `tpgid`), and what `fs.watch` reports for a folder (L24). It asks nothing off the
+  hosted runner, because its window would open on a person's screen.
+
+**The time:** 2 min 39 s for the job: `npm ci` 24 s, the type check 30 s, Vitest 69 s, the build 2 s, the
+facts 17 s. Linux's `ci` took 1 min 24 s in the same run. The second run took 1 min 39 s. The limit is 15
+minutes.
+
+**The failing tests.** "Reproduced" means that the same test failed on Linux, in a copy of the tree,
+with only that cause put in.
+
+| Test | Cause | Known how |
+|---|---|---|
+| `core/chat/processes`: CHT-6; CHT-9, CHT-10 | L23: the temporary folder is `/var/…`, a link to `/private/var/…`. The test expects the first, and the process answers with the second | Reproduced with `TMPDIR` behind a link |
+| `core/classifier/pass`: CLS-12 | L23, the same | Reproduced, the same way |
+| `core/files/check`: FIL-10 | L23: `checkFile` resolves links, as it should | Reproduced, the same way |
+| `core/agents/shared/zstd`: "stopping after the first line closes the file" | L21: reads `/proc/self/fd`. **With that fixed, L23 is next**: it compares an open file's path with the unresolved one | The log; L23 reproduced |
+| `main/agents/claude/remote`: the whole file, 8 tests not run | L21: its setup reads `/proc/<pid>/task` | The log |
+| `main/agents/opencode/server`: "it stops with the last pane released…"; "with main killed…" | L21: the test's `alive()` reads `/proc/<pid>/stat`, so it is always false | The log and the test |
+| `main/agents/opencode/server`: "a port another process takes…"; "with every try's port taken…"; "a restart whose port is taken…" | **New: BSD's `wc -l` pads its number with spaces**, so the stand-in waits for a file named `go-       1` | Reproduced with a padded `wc` |
+| `core/sessions/discover`: SES-1 | **New: the disk ignores case.** The test writes the same id in upper case, over the first file | Reproduced by writing the same name twice |
+| `core/control/server`: "a call writes its request by rename…" | **New: the watch of a folder just made first reports the folder's own name**, and the test expects only names ending in `.json` | The facts script saw it: "rename new" in a folder named `new`, and nothing like it in one made 3 s before |
+| `main/agents/codex/namer`: "the watch calls back when the rollout appears…". **Only in the second run** | **New: a change made right after `watch()` can be lost** (below). The test makes a folder at once and waits 1 s for an event that never came | libuv's source; the loss itself was not reproduced |
+
+Only the last one points at `src/`.
+
+**Product gap for block 2, beyond L24: on macOS a watch can miss changes.** In libuv's source (`v1.x`,
+`src/unix/fsevents.c`, read 2026-12-07) `watch()` on a folder returns before its stream exists: another
+thread creates it, from "now". Each new watch also destroys and recreates the one stream that all the
+watches of the process share, so a watch already running may miss a change then too (inferred from the
+code, not seen). On Linux a watch is in place when the call returns, and Menkar relies on that. Read in
+`src/`:
+
+| Watch | When an event is lost |
+|---|---|
+| Codex's rollout (`codex/namer.ts`) | **The rollout is not missed**: the join poll looks every 1.5 s while the pane waits. The session is bound and named later, perhaps after Codex gave it a title. This needs 3.2's `openFiles`: today's early bind finds nothing without `/proc` |
+| `main/control.ts`, `core/control/files.ts`, `main/remote-live.ts` | Nothing is missed: they also poll, every 1 s, 100 ms and 5 s |
+| **`main/pane-starts.ts`** | **No poll. After `/clear` or a resume inside the session, the tab keeps the old session** until another record is written |
+| `core/sessions/service.ts` | No poll of its own. A new or changed session is not listed until the next event or refresh |
+| `main/context.ts`, `main/project-files.ts`, `main/files.ts` | No poll. The reading, the list of files or the open file stays old until the next change |
+| `cursor/waker.ts` | It also looks when the pane's screen changes, but only while it holds a wake |
+
+Proposed for block 2, not decided: on macOS, each watch without a poll reads its folder again shortly
+after any watch starts, and at a slow interval. `pane-starts.ts` goes first.
+
+**Passing for the wrong reason (L21).** `alive()` is always false there, so these pass without checking
+that anything ended: "on quit it stops" and one wait in "a server that dies with no tab left…" in
+`opencode/server`, and `serversGone` in `tests/factories/opencode.ts`, which `prepare` and `proxy` also
+use. Block 2's `processAlive(pid)` must replace them under `tests/` too, not only under `e2e/`. The runner
+ended three leftover processes after the job, two `node` and one `bash`. They are probably these tests'
+own, which the log does not prove.
+
+**Skipped there:** the real reaper test (Linux only, 3.2 changes it) and one that needs `dpkg`.
+
+**What the facts change in 3.2**
+
+- macOS 26.7.2 on arm64. `ps` takes 48 ms in the middle of 10 runs (37 to 68) for 510 processes; in the
+  second run, 21 ms for 492.
+- **The columns:** `ps -axww -o pid=,ppid=,pgid=,tpgid=,stat=,lstart=,comm=`, with `comm` last because it is
+  a path and may hold spaces. `sess` is 0 for every process, so rejecting `ps -o sess` was right.
+- `lstart` is "Mon Dec  7 15:21:42 2026" under `LC_ALL=C TZ=UTC`, the format of 3.2's test. It has no
+  fraction of a second, so a pid reused within the same second would look like the same process.
+- **`comm` and `ucomm` differ for a program started through a link.** `comm` is the name it was started
+  by, a path (`…/other-name`) or a bare name (`node`, for the script itself), and `ucomm` the name of the
+  real file (`node`). So a `claude` that is a link to
+  `versions/2.1.337` should show `claude` in `comm` and the version in `ucomm`. Block 2 reads `comm`. Not
+  seen with Claude Code itself.
+- `tpgid` is 0 without a terminal, where Linux has -1; `foregroundGroup` already asks for more than 0.
+  `stat` may carry more letters (`S<s+`): only the first is the state.
+- **Not answered: a foreground group different from the shell's [measure 2].** With `bash -mc`, macOS's
+  bash left the job in its own group. With an interactive zsh fed through a pipe, `ps` no longer found the
+  `script` process that held the terminal, and the log does not say why it ended. Block 2 measures it
+  with a real pty (node-pty), as the app has, before `foregroundGroup` relies on `tpgid`.
+- **`lsof` is fast enough for Codex's early bind:** 12 ms for one process and 15 ms for four (10 and 7
+  in the second run), against the limit of 200 ms. So `openFiles` uses it on macOS. It answers with
+  resolved paths (`/private/var/…`), so they are compared with the sessions folder's real path.
+
+**What the facts change in 3.9**
+
+- The runner has a logged-in desktop. An Electron window opened, was visible and had the focus without
+  asking for it. One worker per job stays.
+- **New: its screen is 1024 × 768, with 1024 × 677 free.** Linux's Xvfb is 1280 × 1024, and the app's first
+  window is 1280 × 800 (LOOK-1 asserts it), so it does not fit. Block 2 decides between a larger
+  resolution on the runner, if it can be set, and what each spec that sizes a window does there.
+
+**For 3.7:** `/System/Library/Sounds` has Basso, Blow, Bottle, Frog, Funk, Glass, Hero, Morse, Ping, Pop, Purr,
+Sosumi, Submarine and Tink.
