@@ -1,9 +1,10 @@
 // Decision 1.176: in the orchestration mode the orchestrator's workers run without a tab in the
 // strip. A click on a worker's row shows it in its project's one peek tab, last; closing a worker's
 // tab only sends it back to the background, its process running; only Stop ends it.
-import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { _electron, type ElectronApplication, expect, type Page, test } from '@playwright/test'
+import type { MenkarApi } from '../src/shared/ipc'
 import {
   clickToClose,
   endSessions,
@@ -202,6 +203,63 @@ test('a started worker runs with no tab; a click on its row shows it last; ×, C
       false,
     )
   } finally {
+    await launched.close()
+  }
+})
+
+// A start waits for the CLI's version: a stand-in that answers only once told holds it there.
+function holdVersion(root: string, home: string) {
+  const claude = join(root, 'bin', 'claude')
+  const asked = join(home, 'version-asked')
+  const go = join(home, 'version-go')
+  renameSync(claude, `${claude}-held`)
+  writeFileSync(
+    `${claude}.tmp`,
+    `#!/bin/sh
+if [ "$1" = --version ]; then
+  : > "${asked}"
+  until [ -e "${go}" ]; do sleep 0.05; done
+fi
+exec "${claude}-held" "$@"
+`,
+    { mode: 0o755 },
+  )
+  renameSync(`${claude}.tmp`, claude)
+  return { asked: () => existsSync(asked), release: () => writeFileSync(go, '') }
+}
+
+test('a session whose tab is closed, or a worker that is stopped, while it is still starting never runs', async () => {
+  const { launched, page, home } = await open({ helper: true })
+  const opened = () =>
+    page.evaluate(
+      async () =>
+        (await (globalThis as unknown as { menkar: MenkarApi }).menkar.window.state())?.open,
+    )
+  let release = () => {}
+  try {
+    await endSessions(launched.app)
+    await expect.poll(opened).toEqual([])
+    // A worker with no tab is among the orchestrator's earlier children.
+    await page.locator('.earlier-row').click()
+    const version = holdVersion(launched.root, home)
+    release = version.release
+    await page.locator('.row', { hasText: 'api' }).dblclick()
+    await expect.poll(version.asked).toBe(true)
+    await page.locator('.row', { hasText: 'helper' }).dblclick()
+    await expect.poll(async () => (await tabsOf(page)).length).toBe(2)
+    expect(await opened()).toEqual([])
+
+    await endSessions(launched.app)
+    expect(await tabsOf(page)).toEqual([])
+
+    // A later start waits for the same answer and gets its pane after theirs.
+    await page.locator('.row', { hasText: 'api' }).dblclick()
+    await expect.poll(async () => (await tabsOf(page)).length).toBe(1)
+    version.release()
+    await expect.poll(async () => (await opened())?.at(-1)).toBe(SESSION)
+    expect(await opened()).toEqual([SESSION])
+  } finally {
+    release()
     await launched.close()
   }
 })

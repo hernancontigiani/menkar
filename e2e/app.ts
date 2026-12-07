@@ -236,7 +236,12 @@ async function responsive(app: ElectronApplication, stderr: () => string): Promi
     )
   const main = await answers(app.evaluate(() => 1))
   const windows = await Promise.all(
-    app.windows().map(async (page) => `${page.url()} ${await answers(page.evaluate(() => 1))}`),
+    app
+      .windows()
+      .map(
+        async (page) =>
+          `${page.url()} ${await answers(page.evaluate(() => 1))}, ${await question(page)}`,
+      ),
   )
   return [
     `main ${main}`,
@@ -252,6 +257,16 @@ async function responsive(app: ElectronApplication, stderr: () => string): Promi
     )),
     `main's last stderr lines:\n${stderr()}`,
   ].join('; ')
+}
+
+// The question a window waits on, which holds a quit for good when nobody answers it. The failure
+// screenshot cannot show it: Playwright takes that one before it asks the app to quit.
+function question(page: Page): Promise<string> {
+  return bounded(page.locator('.dialog').allInnerTexts(), 5_000, 'reading its dialog').then(
+    (texts) =>
+      texts.length === 0 ? 'no dialog open' : `asking "${texts.join(' / ').replace(/\s+/g, ' ')}"`,
+    (error: unknown) => `its dialog not read (${error instanceof Error ? error.message : error})`,
+  )
 }
 
 // The last lines the app wrote to its stderr, kept from the launch on.
@@ -389,7 +404,8 @@ async function processState(app: ElectronApplication): Promise<string> {
 }
 
 // A running agent makes closing the window ask: a test's end closes its tabs first, then stops
-// the orchestrator's workers Close all leaves running in the background.
+// the orchestrator's workers Close all leaves running in the background. Every session with a tab,
+// not only those with a pane: a worker still starting gets its pane later, and the quit then asks.
 export async function endSessions(app: ElectronApplication): Promise<void> {
   for (const page of app.windows()) {
     await page
@@ -399,14 +415,14 @@ export async function endSessions(app: ElectronApplication): Promise<void> {
             menkar?: {
               window: {
                 act(a: { type: string; session?: string }): Promise<unknown>
-                state(): Promise<{ open: readonly string[] }>
+                state(): Promise<{ tabbed: readonly string[] }>
               }
             }
           }
         ).menkar
         if (!menkar) return
         await menkar.window.act({ type: 'closeAllTabs' })
-        for (const session of (await menkar.window.state()).open)
+        for (const session of (await menkar.window.state()).tabbed)
           await menkar.window.act({ type: 'stopSession', session })
       })
       .catch(() => undefined)

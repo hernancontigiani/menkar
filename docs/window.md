@@ -329,6 +329,12 @@ seen one at a time.
   dialog → `confirmClose`). A window that is not the last leaves the saved layout. The last one
   keeps it and **waits for that save before the app quits**: a write cut short left its temporary
   file instead of the new `projects.json`.
+- **A start is dropped when its tab goes first** (2026-12-07). A start waits before it has a pane
+  (the folders, the CLI's version, up to 5 s), and in that time its tab can be closed or its session
+  stopped. `startPaneHeld` looks again after its last wait (`startWanted`), and Stop takes a session
+  with no pane yet out of its tab (`stopStarting`). Before, the agent started with no tab, where
+  neither Stop nor the closing question reached it, and a background worker stopped too early ran on
+  and made the quit ask.
 - Settings' Restart now quits every window at once without that question (`quitApp()`, 2026-11-10):
   the same save and hang-up, then the relaunch. Unsaved edits are asked about first, on Settings
   (`docs/preferences.md`).
