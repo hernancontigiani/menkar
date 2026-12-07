@@ -2,7 +2,7 @@ import { readdir, readFile, readlink } from 'node:fs/promises'
 import { heldThread } from '../../../core/agents/codex/binding'
 import type { EarlyBind } from '../types'
 
-// Codex creates a new thread's rollout when the session starts and keeps it open, so the file its
+// Codex creates a new thread's rollout at its first user message and keeps it open, so the file its
 // process holds names the thread before any turn ends, and ties it to this pane's own process: two
 // sessions in one folder cannot be confused. Linux only; elsewhere /proc does not exist and the pane
 // binds on its first turn's end.
