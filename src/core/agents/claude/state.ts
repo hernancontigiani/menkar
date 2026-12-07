@@ -38,6 +38,37 @@ const BACKGROUND = new RegExp(
 // the conversation does not have.
 const READ_OUTSIDE_CARD = /^\s*allow this read outside the working directories\?\n\s*(?:❯\s*)?1\./mu
 
+// AskUserQuestion's card (2.1.337). Its text and choices are the model's and any number of lines, and
+// the screen ends at the cursor on a choice, so only its head is matched: a rule in the first column,
+// then the questions' tabs (" ☐ pick", "←  ☒ pick  ☐ size  ✔ submit  →"). A reply is indented, so a
+// card quoted in one has no rule there. An input box below the head means the card is gone.
+const QUESTION_CARD = /^─.*\n(?: |← +)[☐☒] (?![\s\S]*^─.*\n❯(?!\s\d+\.))/mu
+
+// The same card in a pane too short for it, its head scrolled off: the screen ends on a numbered choice
+// in the first column. The input box's text starts there too, but under the box's rule.
+const CARD_CHOICE = /(?:^|\n)(?!─)[^\n]*\n❯\s\d+\.[^\n]*$|^❯\s\d+\.[^\n]*$/u
+
+// The plan card of an empty plan (2.1.337): its sentence, then choices down to the cursor. With a
+// plan in it, the card asks "would you like to proceed?".
+const EMPTY_PLAN_CARD =
+  /^\s*claude wants to exit plan mode\n(?:\s*\d+\..*\n)*\s*❯\s\d+\.[^\n]*$(?![\s\S])/mu
+
+// The line a running turn draws above the input box, whatever its verb: "✻ frolicking… (3s · ↓ 10
+// tokens)", with no count in its first seconds. The title's busy mark can be turned off; this line
+// stays. It starts in the first column, where a reply, a message and the box's text never put a
+// symbol of these, and the line a finished turn leaves ("✻ cooked for 14s") has no "…".
+const SPINNER_LINE = /^[·✢✳✶✻✽*] \S.*…(?: \(.*\))?\s*$/mu
+
+// What that line says while a failed request waits for its next try: "✻ api error · retrying in 2s ·
+// attempt 2/10".
+const RETRY_LINE = /^✻ \S.* · (?:retrying|will retry in|next try in)(?![\p{L}\p{N}_])/mu
+
+// With reduced motion its symbol is the "●" a reply starts with, so it needs its count and its place:
+// right above the input box but for a tip and the label at the right. A finished turn leaves its
+// summary in between.
+const STILL_SPINNER_LINE =
+  /^● \S.*… \(\d+[smh][^)\n]*\)\s*(?:\n\s+⎿\s+tip: .*)?(?:\n\s{20,}\S.*)?\n─/mu
+
 function detect(title: string, screen: string): RawState {
   const recent = bottom(screen, 14)
   if (recent.includes('select model') && recent.includes('enter to set as default')) {
@@ -49,6 +80,9 @@ function detect(title: string, screen: string): RawState {
     recent.includes('do you want to allow this connection?') ||
     recent.includes('review your answers') ||
     READ_OUTSIDE_CARD.test(recent) ||
+    QUESTION_CARD.test(bottom(screen, Number.POSITIVE_INFINITY)) ||
+    CARD_CHOICE.test(recent) ||
+    EMPTY_PLAN_CARD.test(recent) ||
     (recent.includes('esc to cancel') &&
       (recent.includes('enter to confirm') ||
         recent.includes('enter to select') ||
@@ -61,6 +95,9 @@ function detect(title: string, screen: string): RawState {
   if (
     TITLE_WORKING.test(title) ||
     recent.includes('esc to interrupt') ||
+    SPINNER_LINE.test(recent) ||
+    RETRY_LINE.test(recent) ||
+    STILL_SPINNER_LINE.test(recent) ||
     BACKGROUND.test(bottom(screen, FOOTER_LINES))
   ) {
     return 'working'
