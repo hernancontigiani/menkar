@@ -196,7 +196,7 @@ run by hand is a **rehearsal** on a ref (`docs/toolchain.md`, "Release check").
 
 ```
 release:check --packages <dir> (--tag vX.Y.Z | --rehearsal <sha> | --local) [--out <dir>] [--only <stage,…>]
-release:check --repository --tag vX.Y.Z [--out <dir>]
+release:check --repository (--tag vX.Y.Z | --published) [--out <dir>]
 release:check --bind <evidence-dir> --probes <probes-dir> --sums <SHA256SUMS>
 ```
 
@@ -263,7 +263,7 @@ release:check --bind <evidence-dir> --probes <probes-dir> --sums <SHA256SUMS>
     kept.
   - In **local** mode smoke and shots run on a `dpkg-deb -x` extraction on the developer's
     machine, and sandboxed is skipped ("needs the runner").
-- **After Publish**, `release:check --repository --tag <tag>` (`scripts/release-check/repo.mjs`)
+- **The install from the repository**, `release:check --repository` (`scripts/release-check/repo.mjs`),
   runs the install blocks of "Installing from the repository" below, as they are, in fresh
   `ubuntu:24.04` (the key check first, then Debian's block) and `fedora:latest` containers; the
   section's five blocks are read in their order, so one added or removed fails the stage. It adds only what a stock image lacks (`sudo`,
@@ -272,7 +272,19 @@ release:check --bind <evidence-dir> --probes <probes-dir> --sums <SHA256SUMS>
   `E:` line, that this version installs with apt and dnf, and that rpm imported the key with that
   fingerprint. Cloudsmith re-indexes after an upload, so the install is tried every minute for up
   to 15 minutes (`MENKAR_REPO_RETRY_MS` shortens it for a trial run). A doc that loses a block, or
-  drifts from what works, fails here.
+  drifts from what works, fails here. The summary names the commit whose commands ran
+  (`docsCommit`, `-dirty` for a tree with changes). It runs at two moments (2026-12-07, from what
+  1.0.0 found only after Publish):
+  - **Before a release, on the version already published** (`--published`): the job
+    `documented-install` of `release-check.yml`, in every rehearsal and, called by `release.yml`,
+    before the draft. It tries the ref's commands on what users install today, so a wrong line or a
+    path no longer served shows before the tag. It finds the version where GitHub's
+    `releases/latest` redirects, which needs no token, and waits 2 minutes, not 15: nothing new is
+    being indexed. **It says nothing about the new packages**, and its failure says so: a Cloudsmith
+    outage holds a release here until the job is run again.
+  - **After Publish, on the version just uploaded** (`--tag <tag>`): `publish.yml`'s `repository`.
+    **The commands are `main`'s, not the tag's**: users read `README.md` on `main` and the site
+    deployed from it, and a fix to them after the tag is checked by running the job again.
 - **The evidence** (`release-check/<name>/`, uploaded as an artifact, which any GitHub user can
   download for a public repository): `summary.json` and `summary.md` (mode, packages and their
   hashes, each container image's digest, the runner's image, every check), `logs/`, `shots/`,
@@ -418,8 +430,10 @@ Ubuntu, Fedora and RPM release.
   a GitHub token only with the claims `repository` = `hernancontigiani/menkar` and `environment` =
   `packages`, so no long-lived secret is used. The action verifies the exchange (`verify-auth`)
   before any push; only if it is refused does the job fall back to the API key
-  `CLOUDSMITH_API_KEY` stored in that environment, and says so with a warning on the run. The key
-  is deleted once a real run shows OIDC working; then the fallback step fails, as it should.
+  `CLOUDSMITH_API_KEY` stored in that environment, and says so with a warning on the run. The job
+  `credential` then turns the run red, on its own: the packages are up, so the install check and the
+  site's deploy go on. The key is deleted once a real run shows OIDC working; then the fallback step
+  fails, as it should.
 - **The signing key** is Cloudsmith's, generated for the repository; it signs APT's `InRelease` and
   RPM's metadata. Fingerprint **`4D80 2D23 F528 B669 95C6  529D 32B2 97F2 B56D 38CD`**, RSA 3072,
   created 2026-11-23, **no expiry**, no subkeys (read 2026-11-23 with `gpg --show-keys` from the
@@ -444,7 +458,8 @@ Ubuntu, Fedora and RPM release.
 
 ## Installing from the repository
 
-The source of truth for these commands: `README.md` and the site's Install page copy them. They are
+The source of truth for these commands: `README.md` and the site's Install page, in both languages,
+copy them, and `tests/site/install.test.ts` fails when a copy's commands or fingerprint differ. They are
 the manual steps, not Cloudsmith's `curl … | sudo bash` script: the reader sees each thing added to
 their system. The `.repo` file is the one Cloudsmith serves for this repository
 (`…/cfg/setup/config.rpm.txt?distro=any-distro&codename=any-version`, read 2026-11-23). **The APT

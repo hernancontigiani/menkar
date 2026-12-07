@@ -36,7 +36,8 @@ What runs where and why: `docs/release-checklist.md`, `docs/packaging.md` "Check
 ## Steps
 
 1. **The evidence of the check run** `set` names (the `release` run of the tag; its `check` job):
-   `gh run download <run> -n release-check-<tag> -D <release folder>/evidence`.
+   `gh run download <run> -n release-check-<tag> -D <release folder>/evidence`, and
+   `-n documented-install -D <release folder>/documented-install`.
 2. **The probes**: `npm run release:probes -- <tag>` from the repository's root. It exports the
    tag, downloads the draft's `.deb` and `SHA256SUMS` with your `gh`, and writes `probes/`. Before
    1.0 there is no previous tag, so no Cursor "kit touched" line.
@@ -46,16 +47,21 @@ What runs where and why: `docs/release-checklist.md`, `docs/packaging.md` "Check
    finding**: "the evidence is not about this draft". Stop the review there and report it.
 4. **Read and judge** (next section), then write `report.md` and `baseline.json`.
 5. `task_review` waiting on `release`, and your report as your last message.
-6. **After Publish**, when `set` tells you the `publish` run: read its `repository` and `site`
-   jobs (`gh run view <run>`), download `release-check-repo-<tag>`, add a section "After Publish"
-   to the same `report.md` (the same rules: every check `pass`), and `task_review` again. Only
-   then is your task done.
+6. **After Publish**, when `set` tells you the `publish` run: read its `repository`, `credential`
+   and `site` jobs (`gh run view <run>`), download `release-check-repo-<tag>`, add a section "After
+   Publish" to the same `report.md` (the same rules: every check `pass`; and `docsCommit`, the
+   commit of `main` whose commands ran), and `task_review` again. A red `credential` is a finding for
+   `set`, not a failed install: the packages went up with the API key instead of OIDC. Only then is
+   your task done.
 
 ## What you must look at
 
 - **`evidence/summary.json`**: every check `pass`; its `mode` is `release` and its `tag` the tag.
   A `fail` or `skipped` is blocking. The `hosts` (images and their digests) and `runner` go into
   the report as they are.
+- **`documented-install/summary.json`**: every check `pass`, its `mode` `published` and its `tag` the
+  **previous** release's. It is about what users install today, not about this draft: `--bind` does
+  not read it.
 - **The logs**: `evidence/logs/start-menkar.log`: every `ERROR`
   line is a finding; every `WARN` message not in the previous `baseline.json` is a finding (not
   blocking unless it says the app could not do something). `evidence/logs/smoke.log`: its last

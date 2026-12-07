@@ -250,7 +250,7 @@ describe('the workflows', () => {
     const workflow = parsed('release-check.yml')
     expect(workflow.permissions).toEqual({ contents: 'read' })
     const jobs = Object.entries(workflow.jobs ?? {})
-    expect(jobs.map(([id]) => id).sort()).toEqual(['build', 'check'])
+    expect(jobs.map(([id]) => id).sort()).toEqual(['build', 'check', 'documented-install'])
     for (const [id, job] of jobs) {
       expect({ id, permissions: job.permissions }).toEqual({
         id,
@@ -264,12 +264,57 @@ describe('the workflows', () => {
     }
   })
 
+  test('release-check.yml installs the published version by the docs of the ref it checks, on its own', () => {
+    const job = parsed('release-check.yml').jobs?.['documented-install']
+    const steps = job?.steps ?? []
+    // Called with a tag or run by hand on a ref, it runs either way, and waits for no build.
+    expect({ needs: job?.needs, if: job?.if }).toEqual({ needs: undefined, if: undefined })
+    const checkout = steps.find((step) => step.uses?.startsWith('actions/checkout@'))
+    expect(checkout?.with?.ref).toBe(`\${{ inputs.tag || inputs.ref }}`)
+    const check = steps.find((step) => step.run?.includes('npm run release:check'))
+    expect(check?.run).toBe(
+      'npm run release:check -- --repository --published --out release-check/documented-install',
+    )
+    const upload = steps.find((step) => step.uses?.startsWith('actions/upload-artifact@'))
+    expect(upload?.if).toBe('always()')
+    expect(upload?.with).toMatchObject({
+      name: 'documented-install',
+      path: 'release-check/documented-install/',
+      overwrite: true,
+    })
+  })
+
   test('publish.yml: the repository install and the site follow the upload, with no write', () => {
     const jobs = parsed('publish.yml').jobs ?? {}
     expect(jobs.repository?.needs).toBe('upload')
     expect(jobs.repository?.permissions).toEqual({ contents: 'read' })
     expect(jobs.site?.needs).toBe('repository')
     expect(jobs.site?.permissions).toEqual({ actions: 'write' })
+  })
+
+  // Users read README.md on main, and the site is deployed from main.
+  test("publish.yml's repository install reads main's commands and expects the tag's version", () => {
+    const steps = parsed('publish.yml').jobs?.repository?.steps ?? []
+    const checkout = steps.find((step) => step.uses?.startsWith('actions/checkout@'))
+    expect(checkout?.with?.ref).toBe('main')
+    const check = steps.find((step) => step.run?.includes('npm run release:check'))
+    expect(check?.run).toContain('--repository --tag "$TAG"')
+    const upload = steps.find((step) => step.uses?.startsWith('actions/upload-artifact@'))
+    expect(upload?.with?.overwrite).toBe(true)
+  })
+
+  test('an upload with the API key turns the run red in a job of its own, which the site does not wait for', () => {
+    const jobs = parsed('publish.yml').jobs ?? {}
+    const naming = Object.entries(jobs).filter(([, job]) =>
+      JSON.stringify(job).includes('needs.upload.outputs.oidc'),
+    )
+    expect(naming.map(([id]) => id)).toEqual(['credential'])
+    const credential = jobs.credential
+    expect(credential?.needs).toBe('upload')
+    expect(credential?.permissions).toEqual({})
+    expect(credential?.steps?.[0]?.run).toContain('exit 1')
+    for (const [id, job] of Object.entries(jobs))
+      expect({ id, waits: [job.needs].flat().includes('credential') }).toEqual({ id, waits: false })
   })
 })
 

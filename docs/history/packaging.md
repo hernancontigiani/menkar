@@ -1,5 +1,25 @@
 # History of `docs/packaging.md`
 
+## The release check
+
+> Replaced 2026-12-07: the repository install also runs before a release, on the version already published, and after Publish it reads `main`'s commands (task 289). It was:
+release:check --repository --tag vX.Y.Z [--out <dir>]
+- **After Publish**, `release:check --repository --tag <tag>` (`scripts/release-check/repo.mjs`)
+  runs the install blocks of "Installing from the repository" below, as they are, in fresh
+  to 15 minutes (`MENKAR_REPO_RETRY_MS` shortens it for a trial run). A doc that loses a block, or
+  drifts from what works, fails here.
+
+## The package repository
+
+> Replaced 2026-12-07: an upload with the API key turns the run red in a job of its own (task 289). It was:
+  `CLOUDSMITH_API_KEY` stored in that environment, and says so with a warning on the run. The key
+  is deleted once a real run shows OIDC working; then the fallback step fails, as it should.
+
+## Installing from the repository
+
+> Replaced 2026-12-07: a test holds the copies to these commands (task 289). It was:
+The source of truth for these commands: `README.md` and the site's Install page copy them. They are
+
 ## Checks
 
 > Replaced 2026-11-28: cli.js joins the programs package:check requires (decision 1.220). It was:

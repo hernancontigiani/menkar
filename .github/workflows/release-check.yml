@@ -2,7 +2,8 @@
 # the launcher with the sandbox on, smoked, photographed and removed, and tried in stock Ubuntu and
 # Fedora containers; the evidence is an artifact a release-reviewer reads. release.yml calls it on
 # a tag's packages. Run by hand on a ref, it is a rehearsal: it builds that ref's packages first,
-# and its result is never a release's.
+# and its result is never a release's. Either way the ref's documented install is tried too, on the
+# version already published.
 name: release-check
 
 on:
@@ -27,6 +28,33 @@ permissions:
   contents: read
 
 jobs:
+  # docs/packaging.md's own commands, as this ref has them, install the version users have today. It
+  # says nothing about the new packages: red, it is Cloudsmith or the documented commands.
+  documented-install:
+    name: the published version's documented install
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.tag || inputs.ref }}
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+      - name: The published version, installed by the documented commands
+        run: npm run release:check -- --repository --published --out release-check/documented-install
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: documented-install
+          path: release-check/documented-install/
+          retention-days: 30
+          if-no-files-found: warn
+          # This job is meant to be run again once Cloudsmith answers.
+          overwrite: true
+
   # A rehearsal builds its packages from the ref as release.yml's package job does, up to SHA256SUMS.
   build:
     if: inputs.ref != ''

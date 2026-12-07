@@ -11,9 +11,10 @@ export interface PackageFile {
   version: string
 }
 export interface Summary {
-  mode: 'release' | 'rehearsal' | 'local' | 'repository'
+  mode: 'release' | 'rehearsal' | 'local' | 'repository' | 'published'
   tag?: string
   rehearsalOf?: string
+  docsCommit?: string
   packages: PackageFile[]
   hosts: { stage: string; image: string; digest: string }[]
   runner: { imageOS: string; imageVersion: string }

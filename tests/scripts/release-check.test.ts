@@ -9,7 +9,9 @@ import type { Call, Exec } from '../../scripts/release-check/exec.mjs'
 import {
   containerScript,
   installBlocks,
+  latestPublished,
   PRELUDE,
+  PUBLISHED_RETRY_MS,
   REPO_RETRY_MS,
   readAttempt,
   repositoryRun,
@@ -443,6 +445,128 @@ describe('the repository install waits for Cloudsmith, then stops', () => {
     expect(summary.checks.find((check) => check.id === 'repo.deb.install-version')?.status).toBe(
       'pass',
     )
+  })
+})
+
+describe('the evidence names the commit whose commands ran', () => {
+  const SHA = '3941bfa'.padEnd(40, '0')
+
+  test.each([
+    ['a clean checkout', `${SHA}\n`, SHA],
+    ['a tree with changes', `${SHA}-dirty\n`, `${SHA}-dirty`],
+    ['no git', '', 'unknown'],
+  ])('%s', (_, stdout, commit) => {
+    const { exec } = recorder((call) => {
+      if (call.command === 'git') return { stdout }
+      return call.args[0] === 'run'
+        ? { stdout: 'RC-DOC-START\nRC-DOC-END\nRC-VERSION 1.0.0-700.gabcdef12\n' }
+        : {}
+    })
+    const out = temp()
+    repositoryRun({ exec, env: {}, ...quiet, sleep: () => {}, tag: 'v1.0.0', out })
+    const summary = JSON.parse(readFileSync(join(out, 'summary.json'), 'utf8')) as Summary
+    expect(summary.docsCommit).toBe(commit)
+    expect(readFileSync(join(out, 'summary.md'), 'utf8')).toContain(
+      `docs/packaging.md at \`${commit}\``,
+    )
+  })
+})
+
+describe('the documented install of the version already published', () => {
+  const LATEST = 'https://github.com/hernancontigiani/menkar/releases/latest'
+  const { fingerprint } = installBlocks(DOC)
+  const key = fingerprint.replaceAll(' ', '').toLowerCase()
+  const published = (version: string) =>
+    recorder((call) => {
+      if (call.command === 'curl')
+        return { stdout: 'https://github.com/hernancontigiani/menkar/releases/tag/v1.0.0' }
+      if (call.args[0] !== 'run') return {}
+      return {
+        stdout: `RC-DOC-START\n${fingerprint}\nRC-DOC-END\nRC-VERSION ${version}\nRC-KEYS ${key}\n`,
+      }
+    })
+  const go = async (version: string, env: Record<string, string> = {}) => {
+    const { calls, exec } = published(version)
+    const log: string[] = []
+    const out = temp()
+    const code = await run(['--repository', '--published', '--out', out], {
+      exec,
+      env: { MENKAR_REPO_RETRY_MS: '0', ...env },
+      now: quiet.now,
+      log: (line) => log.push(line),
+    })
+    const summary = JSON.parse(readFileSync(join(out, 'summary.json'), 'utf8')) as Summary
+    return { calls, code, log, summary, markdown: readFileSync(join(out, 'summary.md'), 'utf8') }
+  }
+
+  test("it installs the latest release's version, found with no token", async () => {
+    const { calls, code, summary } = await go('1.0.0-595.ge2863736')
+    expect(code).toBe(0)
+    expect(summary).toMatchObject({ mode: 'published', tag: 'v1.0.0' })
+    const lookup = calls.filter((call) => call.command === 'curl')
+    expect(lookup).toHaveLength(1)
+    expect(lookup[0]?.args.at(-1)).toBe(LATEST)
+    expect(JSON.stringify(calls)).not.toMatch(/authorization|token/i)
+  })
+
+  test('a failure says the published version failed, not the new packages', async () => {
+    const { code, log, markdown, summary } = await go('')
+    expect(code).toBe(1)
+    expect(summary.checks.filter((check) => check.status === 'fail').map(({ id }) => id)).toEqual([
+      'repo.deb.install-version',
+      'repo.rpm.install-version',
+    ])
+    expect(log.at(-1)).toMatch(/^Installing v1\.0\.0, the version already published, failed/)
+    expect(log.at(-1)).toContain('repo.deb.install-version')
+    expect(log.at(-1)).toContain('The new packages were not tested here')
+    expect(markdown).toContain('the version already published, not the new packages')
+  })
+
+  test("on GitHub that sentence is the run's error; a pass prints none", async () => {
+    const failed = await go('', { GITHUB_ACTIONS: 'true' })
+    expect(failed.log.at(-1)).toMatch(/^::error title=[^:]+::Installing v1\.0\.0, /)
+    const passed = await go('1.0.0-595.ge2863736', { GITHUB_ACTIONS: 'true' })
+    expect(passed.log.join('\n')).not.toContain('::error')
+  })
+
+  test('it waits two minutes, not the fifteen of a fresh upload', () => {
+    expect(PUBLISHED_RETRY_MS).toBe(2 * 60_000)
+    let clock = Date.parse('2026-12-07T10:00:00Z')
+    const { calls, exec } = published('')
+    repositoryRun({
+      exec,
+      env: {},
+      log: () => {},
+      now: () => new Date(clock),
+      sleep: (ms) => {
+        clock += ms
+      },
+      tag: 'v1.0.0',
+      out: temp(),
+      published: true,
+    })
+    const ubuntu = calls.filter((call) => call.args[0] === 'run' && call.args[3] === 'ubuntu:24.04')
+    expect(ubuntu).toHaveLength(3)
+  })
+
+  test.each([
+    ['GitHub does not answer', { status: 22, stdout: '' }],
+    ['there is no release', { stdout: 'https://github.com/hernancontigiani/menkar/releases' }],
+  ])('when %s it says the install was not tried', (_, answer) => {
+    const { exec } = recorder(() => answer)
+    expect(() => latestPublished(exec)).toThrow(
+      /latest published release could not be read.*new packages were not tested here/,
+    )
+  })
+
+  test('it takes no tag: the published version is the one to find', async () => {
+    const { exec } = published('1.0.0-595.ge2863736')
+    await expect(
+      run(['--repository', '--published', '--tag', 'v1.0.0'], { ...quiet, exec, env: {} }),
+    ).rejects.toThrow(/--published/)
+    await expect(
+      run(['--packages', temp(), '--local', '--published'], { ...quiet, exec, env: {} }),
+    ).rejects.toThrow(/--published/)
   })
 })
 
