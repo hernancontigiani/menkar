@@ -112,3 +112,11 @@ branch's.
 > Replaced 2026-12-07: `pr.yml` also calls `checks-macos.yml`, on `macos-26` (plan 49, block 1). It was:
 | `.github/workflows/pr.yml` | A pull request against `origin/<its base>`, or, by hand, the branch it is run on against `origin/<base>` (default `main`); an older run of the same PR or ref cancelled. Its `site` job runs `npm --prefix site ci` and the site's check on Node 22.23.x when the branch changed `site/` against its base, and passes doing nothing otherwise; it is not a required check |
 Every job runs on `ubuntu-24.04`, not `ubuntu-latest`: the label would move to a new Ubuntu with
+
+## The hosted CI, Release check
+
+> Replaced 2026-12-07: the right to upload is tried at the tag by `release.yml`'s `upload-rights`, the second job that reaches the credential (decision 1.231, task 294). It was:
+| `.github/workflows/release.yml` | A pushed `v*` tag: `verify` (the tag, its branch, its `CHANGELOG.md` section), `checks` (`checks.yml` on the tag), `package` (the `.deb` and `.rpm` built, `package:check`, `package:smoke`, uploaded as the run artifact `packages-<tag>`; `contents: read`), `check` (`release-check.yml` on that artifact), and only after it `draft`, the one job with `contents: write`, which makes the draft release from the same files |
+| `.github/workflows/publish.yml` | A published release: `upload` (the only job in the `packages` environment, `contents: read` and `id-token: write`) checks the files against `SHA256SUMS` and pushes them to Cloudsmith; `repository` (`contents: read`) runs `release:check --repository --tag <tag>` with `main`'s commands; `credential` (no permission) fails when the upload fell back to the API key, and no job waits for it; `site` (`actions: write` only), after `repository`, starts `docs.yml` on `main` |
+  `draft`; `id-token` only in `publish.yml`'s `upload` (and Pages' deploy in `docs.yml`); the
+  `packages` environment only on `upload`.

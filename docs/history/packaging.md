@@ -140,3 +140,10 @@ echo "deb [signed-by=/usr/share/keyrings/menkar-archive-keyring.gpg] https://dl.
   app itself stays `0.1.0` (About, `package.json`), and so does the file name,
   `release/menkar_0.1.0_amd64.deb`, so the install command never changes. Read a build's version
   with `dpkg-deb -f release/menkar_0.1.0_amd64.deb Version`.
+
+## The package repository, Cutting a release
+
+> Replaced 2026-12-07: the right to upload is tried at the tag by `release.yml`'s `upload-rights`, the second job that reaches the credential (decision 1.231, task 294). It was:
+  refs are `v*` tags, so no PR workflow reaches it, and a run by hand must be started from the tag
+  ("Use workflow from"), not from `main`. The upload goes by **OIDC** first: Cloudsmith's service
+   then the release check on a throwaway runner VM ("Checks"). Only a green check makes the draft.

@@ -1,9 +1,9 @@
 # A tag becomes a draft GitHub Release: the tag checked, the tagged tree gated, the .deb and the
 # .rpm built and checked, then installed, started and removed on a throwaway runner by the release
-# check, and only then attached with their checksums and the version's CHANGELOG.md section. A red
-# check leaves no draft. The draft is the candidate a release-reviewer reports on; Publish is the
-# human's. A pushed v* tag starts it; run by
-# hand, the tag is its input, and every step reads the tag the same way.
+# check, and only then attached with their checksums and the version's CHANGELOG.md section. Beside
+# the check, the upload to Cloudsmith is tried without uploading. Either one red leaves no draft. The
+# draft is the candidate a release-reviewer reports on; Publish is the human's. A pushed v* tag starts
+# it; run by hand, from the tag, the tag is also its input, and every step reads the tag the same way.
 name: release
 
 on:
@@ -129,8 +129,79 @@ jobs:
       tag: ${{ inputs.tag || github.ref_name }}
       artifact: packages-${{ inputs.tag || github.ref_name }}
 
+  # The right to upload, tried before there is a draft: 1.0.0's was refused only after Publish. With
+  # --dry-run the CLI asks Cloudsmith to accept the push and stops before sending the file, checked on
+  # the cli-version named below: another one is checked again before it is named here. The sign-in
+  # and the pushes are publish.yml's own. No checkout and no npm ci: none of our code or dependencies
+  # runs beside the credential. The packages environment accepts only v* tags, so this workflow run by
+  # hand is run from the tag itself ("Use workflow from").
+  upload-rights:
+    needs: package
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: packages
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      VERSION: ${{ needs.package.outputs.version }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: packages-${{ env.TAG }}
+          path: ${{ runner.temp }}/packages
+      - name: The run's packages, checked against their SHA256SUMS
+        id: packages
+        run: |
+          cd "$RUNNER_TEMP/packages"
+          sha256sum --check --strict SHA256SUMS
+          {
+            echo "DEB=$RUNNER_TEMP/packages/menkar_${VERSION}_amd64.deb"
+            echo "RPM=$RUNNER_TEMP/packages/menkar-${VERSION}.x86_64.rpm"
+          } >> "$GITHUB_ENV"
+
+      - name: Cloudsmith, by OIDC
+        id: oidc
+        continue-on-error: true
+        uses: cloudsmith-io/cloudsmith-cli-action@43ad6309c0e532af72d816fb256fa2f3161f765a # v3.3.1
+        with:
+          cli-version: '1.32.0'
+          oidc-namespace: menkar
+          oidc-service-slug: sa-menkar
+          verify-auth: 'true'
+
+      # A key given to the action takes precedence over the OIDC settings the step above exported.
+      - name: Cloudsmith, by API key (OIDC was refused)
+        if: steps.oidc.outcome == 'failure'
+        uses: cloudsmith-io/cloudsmith-cli-action@43ad6309c0e532af72d816fb256fa2f3161f765a # v3.3.1
+        with:
+          cli-version: '1.32.0'
+          api-key: ${{ secrets.CLOUDSMITH_API_KEY }}
+          verify-auth: 'true'
+
+      - name: Say which credential works
+        env:
+          OIDC: ${{ steps.oidc.outcome }}
+        run: |
+          if [ "$OIDC" = success ]; then
+            echo "Signed in with OIDC"
+          else
+            echo "::warning::OIDC was refused; signed in with the CLOUDSMITH_API_KEY fallback, as the upload after Publish would"
+          fi
+
+      - name: Try the .deb's upload
+        run: cloudsmith push deb menkar/menkar-packages/any-distro/any-version "$DEB" --republish --dry-run
+      - name: Try the .rpm's upload
+        run: cloudsmith push rpm menkar/menkar-packages/any-distro/any-version "$RPM" --republish --dry-run
+
+      - name: What a refusal means
+        if: failure() && steps.packages.outcome == 'success'
+        run: |
+          echo "::error::the right to upload to Cloudsmith is what failed, not the packages: the failed step above has the answer. Fix it in Cloudsmith (the sign-in, or Write on menkar-packages), then use \"Re-run failed jobs\" on this run. There is no draft until it passes"
+          exit 1
+
   draft:
-    needs: [package, check]
+    needs: [package, check, upload-rights]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
