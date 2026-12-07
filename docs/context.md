@@ -91,6 +91,28 @@ Integrations page are still `docs/spec/context.md` until they are built.
   in flight per session, plus one re-read. Main watches the sessions folder and sends every window
   `context:reading`. The window calls `trackContext(sessionId, transcript)` for each session it
   shows.
+- **The window a Claude percentage counts against** (the human, 2026-12-07: Menkar follows Claude
+  Code, so the percentage says how close the session is to compacting). Since 2.1.336 that is the
+  auto-compact window, which the status line does not report; `context_window_size` stays the
+  model's full one. The estimate and the tooltip use the same window, derived in `reading.ts`.
+  - **The formula** (read and measured by `claude-cli` on 2.1.337, 2026-12-07):
+    `Math.round(100 * total_input_tokens / window)`, clamped to 0–100, over the smaller of the
+    auto-compact window and the full one. The window is any integer from 100,000; its default
+    depends on the model and the account, so no default is written in the code.
+  - **A range, not a figure.** A whole percent leaves a range of windows: about ±2% at 25%, ±17% at
+    3%. Main keeps each session's range in memory and narrows it with each report. It starts again
+    when the model or the full size changes, or when a report's range does not meet it, which is a
+    changed setting.
+  - **What is said** is the full window while the range allows it, which is how an older Claude Code
+    or auto-compact off comes out with no check of the version; otherwise the largest multiple of
+    the roundest step in the range (100k, 50k, 10k, 5k, 1k). Narrowing keeps that choice until a
+    report rules it out, so the label does not go back and forth.
+  - **With nothing to derive from** (0%, no percentage, no tokens) the range already known is kept,
+    else the full window is used. After `/compact` the report is null until the next reply, so the
+    range is what keeps the estimate on the same window.
+  - **What it misses.** The range is not saved: after a restart it starts from the last report. If
+    that report says 100%, only the window's upper bound is known and the label can be too large.
+    An odd setting may be said a little off until the percentage grows.
 - **OpenCode's reading** (`src/core/agents/opencode/context.ts`, measured by `opencode` on v2.3.0,
   2026-11-21): as its own footer counts it, every token (input, output, reasoning, cache read and
   write) of the session's last step that has them, after its last `compaction` row whose status
