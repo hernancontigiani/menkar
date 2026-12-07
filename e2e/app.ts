@@ -7,6 +7,7 @@ import {
   readdirSync,
   readFileSync,
   readlinkSync,
+  renameSync,
   rmSync,
   writeFileSync,
 } from 'node:fs'
@@ -16,6 +17,7 @@ import { join, resolve } from 'node:path'
 import {
   _electron,
   type ElectronApplication,
+  expect,
   type Locator,
   type Page,
   test,
@@ -147,23 +149,24 @@ export async function launchApp(options: LaunchOptions = {}): Promise<LaunchedAp
     window,
     async close() {
       const thrown = await uncaught(app)
-      await bounded(endSessions(app), 15_000, "ending the app's sessions").catch(
-        async (error: unknown) => {
-          throw new Error(
-            `${error instanceof Error ? error.message : String(error)}; ${await responsive(app, stderr)}`,
-          )
-        },
-      )
-      await bounded(app.close(), 15_000, 'closing the app').catch(async (error: unknown) => {
-        throw new Error(
-          `${error instanceof Error ? error.message : String(error)}; ${await responsive(app, stderr)}`,
-        )
-      })
+      try {
+        await bounded(endSessions(app), 15_000, "ending the app's sessions")
+        await bounded(app.close(), 15_000, 'closing the app')
+      } catch (error) {
+        if (!(error instanceof Late)) throw error
+        failed(`${error.message}; ${await responsive(app, stderr)}`)
+        return
+      }
       rmSync(root, { recursive: true, force: true })
-      if (thrown.length > 0)
-        throw new Error(`the main process threw, uncaught:\n${thrown.join('\n---\n')}`)
+      if (thrown.length > 0) failed(`the main process threw, uncaught:\n${thrown.join('\n---\n')}`)
     },
   }
+}
+
+// Fails the test without throwing: an app is closed in a test's `finally`, where a throw takes the
+// place of the error that brought the test there, and both must be seen.
+function failed(message: string): void {
+  expect.soft(false, message).toBe(true)
 }
 
 // An exception nothing catches in the main process makes Electron open a modal error box, which
@@ -212,12 +215,14 @@ function writersOf(file: string): string[] {
   return writers
 }
 
+class Late extends Error {}
+
 // A wait that has no timeout of its own, given one that names it: a test that times out while
 // one of these hangs otherwise says nothing of where.
 async function bounded<T>(promise: Promise<T>, ms: number, what: string): Promise<T> {
   let timer: NodeJS.Timeout | undefined
   const late = new Promise<never>((_, reject) => {
-    timer = setTimeout(() => reject(new Error(`${what}: not done after ${ms} ms`)), ms)
+    timer = setTimeout(() => reject(new Late(`${what}: not done after ${ms} ms`)), ms)
   })
   try {
     return await Promise.race([promise, late])
@@ -427,6 +432,27 @@ export async function endSessions(app: ElectronApplication): Promise<void> {
       })
       .catch(() => undefined)
   }
+}
+
+// A start waits for the CLI's version: a stand-in that answers only once told holds it there.
+export function holdVersion(root: string, home: string) {
+  const claude = join(root, 'bin', 'claude')
+  const asked = join(home, 'version-asked')
+  const go = join(home, 'version-go')
+  renameSync(claude, `${claude}-held`)
+  writeFileSync(
+    `${claude}.tmp`,
+    `#!/bin/sh
+if [ "$1" = --version ]; then
+  : > "${asked}"
+  until [ -e "${go}" ]; do sleep 0.05; done
+fi
+exec "${claude}-held" "$@"
+`,
+    { mode: 0o755 },
+  )
+  renameSync(`${claude}.tmp`, claude)
+  return { asked: () => existsSync(asked), release: () => writeFileSync(go, '') }
 }
 
 // A click whose effect is closing its window: the window can be gone before Playwright's click
