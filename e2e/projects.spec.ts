@@ -811,12 +811,20 @@ test('PRJ-47 closing window 2 then window 1 saves one window, A with its tabs; t
     await act(other, { type: 'openSession', session: OTHER })
     await expect(other.locator('.tab')).toHaveCount(1)
     await act(other, { type: 'closeAllTabs' })
-    await launched.app.evaluate(({ app }) => {
-      app.removeAllListeners('window-all-closed')
-    })
     await other.close()
     await expect.poll(() => launched.app.windows().length).toBe(1)
-    await launched.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.close())
+    // The question counts the agents that run: a tab is there before its agent is.
+    await expect
+      .poll(() =>
+        page.evaluate(
+          async () =>
+            (await (globalThis as unknown as { menkar: MenkarApi }).menkar.window.state())?.running,
+        ),
+      )
+      .toHaveLength(2)
+    // This window by its page: main lists a closed window for some ms after its page is gone, and
+    // lists the newest first.
+    await (await launched.app.browserWindow(page)).evaluate((w) => w.close())
     await expect(page.locator('.dialog .heading')).toHaveText(/Stop 2 running/)
     await clickToClose(page, page.locator('.dialog button', { hasText: 'Stop and close' }))
     await expect

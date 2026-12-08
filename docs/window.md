@@ -335,6 +335,13 @@ seen one at a time.
   with no pane yet out of its tab (`stopStarting`). Before, the agent started with no tab, where
   neither Stop nor the closing question reached it, and a background worker stopped too early ran on
   and made the quit ask.
+- **Nor does a start go on once its window is closing** (2026-12-07). The last window's tabs stay in
+  the layout for the next launch, so a tab there does not say that its window is open: `takesPanes`
+  asks the window itself, for a start in flight and before starting a shown project's tabs. Before, a
+  start that ended while the quit (or Restart now) waited for another agent ran one with no window,
+  after the hang-up, and an agent that ignores SIGHUP outlived Menkar. A resumed session's tab is
+  saved and opens at the next launch; a new session that never ran does not exist for its agent, so
+  the next launch drops its tab, and its first prompt is lost.
 - Settings' Restart now quits every window at once without that question (`quitApp()`, 2026-11-10):
   the same save and hang-up, then the relaunch. Unsaved edits are asked about first, on Settings
   (`docs/preferences.md`).

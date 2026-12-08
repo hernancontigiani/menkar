@@ -2,10 +2,18 @@
 // it. The agent here ignores SIGHUP, as Claude Code's background backend does when it does not own
 // the terminal, so only the reaper's SIGTERM/SIGKILL ends it. Each way a pty is closed is checked:
 // close tab, Stop, close a window, quit with the last window, Restart now.
-import { readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, type Page, test } from '@playwright/test'
-import { CURSOR_SESSION, type LaunchedApp, launchApp, savedCursorTab } from './app'
+import {
+  CURSOR_SESSION,
+  clickToClose,
+  holdVersion,
+  type LaunchedApp,
+  launchApp,
+  savedCursorTab,
+} from './app'
+import { CLIENT, clientWork } from './fixtures'
 
 const AGENT = `
 process.stdin.setRawMode(true)
@@ -173,3 +181,113 @@ test('Restart now waits for the agent to be ended before the app exits', async (
     await launched.close().catch(() => undefined)
   }
 })
+
+const NEXT_TABS = [CLIENT.login, CLIENT.api]
+
+// `login` runs, ignoring SIGHUP, so the quit waits for it; `api` is held before it has a pane.
+async function launchWithStart() {
+  let ran = ''
+  let hungUp = ''
+  const launched = await launchApp({
+    prepare: (dirs) => {
+      const env = clientWork(dirs, { tabs: [['login']] })
+      const projects = join(dirs.root, 'config', 'menkar', 'projects.json')
+      const saved = JSON.parse(readFileSync(projects, 'utf8'))
+      // Only a team's session waits for the CLI's version.
+      saved.projects[0].orchestration = { on: true, orchestrator: CLIENT.login }
+      saved.projects[0].parents = { [CLIENT.api]: CLIENT.login }
+      writeFileSync(projects, JSON.stringify(saved))
+      ran = join(dirs.root, 'ran.txt')
+      const claude = join(dirs.root, 'bin', 'claude')
+      const ignore = join(dirs.root, 'bin', 'ignore-hup.cjs')
+      hungUp = join(dirs.root, 'hung-up.txt')
+      writeFileSync(
+        ignore,
+        // Nor does it end with its terminal: only the reaper's SIGTERM ends it.
+        `process.on('SIGHUP', () => require('node:fs').writeFileSync('${hungUp}', ''))
+process.exit = () => {}
+process.on('uncaughtException', () => {})
+setInterval(() => {}, 1000)
+`,
+      )
+      renameSync(claude, `${claude}-agent`)
+      writeFileSync(
+        claude,
+        `#!/bin/sh
+[ "$1" = --version ] && exec '${claude}-agent' "$@"
+echo "$$ $*" >> '${ran}'
+NODE_OPTIONS="--require ${ignore}" exec '${claude}-agent' "$@"
+`,
+        { mode: 0o755 },
+      )
+      return env
+    },
+  })
+  const page = launched.window
+  const starts = () =>
+    existsSync(ran)
+      ? readFileSync(ran, 'utf8')
+          .trim()
+          .split('\n')
+          .map((line) => ({ pid: Number(line.split(' ')[0]), api: line.includes(CLIENT.api) }))
+      : []
+  await expect.poll(() => starts().length).toBe(1)
+  await expect(page.locator('.xterm-rows')).toContainText('stand-in claude ready')
+  const version = holdVersion(launched.root, join(launched.root, 'home'))
+  void act(page, { type: 'openSession', session: CLIENT.api }).catch(() => undefined)
+  await expect.poll(version.asked).toBe(true)
+  return { launched, version, starts, waiting: () => existsSync(hungUp) }
+}
+
+const savedTabs = (launched: LaunchedApp): string[] =>
+  JSON.parse(
+    readFileSync(join(launched.root, 'config', 'menkar', 'projects.json'), 'utf8'),
+  ).windows.flatMap((w: { tabs: Record<string, { panes: string[] }[]> }) =>
+    Object.values(w.tabs).flatMap((tabs) => tabs.flatMap((tab) => tab.panes)),
+  )
+
+for (const [how, leave] of [
+  [
+    'the last window closes',
+    async ({ app, window }: LaunchedApp) => {
+      const main = await app.browserWindow(window)
+      await main.evaluate((w) => w.close())
+      await expect(window.locator('.dialog .heading')).toHaveText('Stop 1 running session(s)?')
+      await clickToClose(window, window.locator('.dialog button', { hasText: 'Stop and close' }))
+    },
+  ],
+  [
+    'Restart now quits',
+    async ({ app, window }: LaunchedApp) => {
+      await app.evaluate(({ app }) => {
+        app.relaunch = () => undefined
+      })
+      await window.evaluate(
+        () =>
+          void (
+            globalThis as unknown as { menkar: { preferences: { restart(): Promise<unknown> } } }
+          ).menkar.preferences.restart(),
+      )
+    },
+  ],
+] as const)
+  test(`a session still starting when ${how} never runs, and its tab is kept for the next start`, async () => {
+    const { launched, version, starts, waiting } = await launchWithStart()
+    try {
+      const done = exited(launched)
+      await leave(launched)
+      // The quit now waits for `login` to be ended.
+      await expect.poll(waiting).toBe(true)
+      version.release()
+      await done
+      // Nothing may outlive the app either.
+      expect(starts().filter((s) => state(s.pid) !== null)).toEqual([])
+      expect(starts().filter((s) => s.api)).toEqual([])
+      expect(savedTabs(launched)).toEqual(NEXT_TABS)
+    } finally {
+      version.release()
+      // One this test found alive has no app left to end it.
+      for (const { pid } of starts()) if (state(pid) !== null) process.kill(pid, 'SIGKILL')
+      await launched.close().catch(() => undefined)
+    }
+  })

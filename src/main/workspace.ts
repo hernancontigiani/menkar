@@ -940,6 +940,7 @@ const sessionsLoading = () => !firstScanEnded
 function startShownTabs(): void {
   if (sessionsLoading()) return
   for (const w of layout.windows) {
+    if (!takesPanes(w.id)) continue
     for (const tab of w.tabs) {
       if (tab.kind !== 'session' || tab.project !== w.shown) continue
       if (tabPanes.has(tab.id) || startingTabs.has(tab.id)) continue
@@ -1244,7 +1245,10 @@ async function startPaneHeld(tabId: string, spec: PaneSpec): Promise<void> {
   }
   // Checked after the last wait: from here to the pane's place in its tab nothing can close it.
   if (!startWanted(tabId, spec.sessionId)) {
-    log.info('a start was dropped: its tab was closed meanwhile', { pane: id, tab: tabId })
+    log.info('a start was dropped: its tab or its window was closed meanwhile', {
+      pane: id,
+      tab: tabId,
+    })
     if (spec.agent !== 'shell') mainKitOf(spec.agent).prepare?.release(id)
     forgetTeam(id)
     heldNotices.delete(id)
@@ -1320,9 +1324,14 @@ async function startPaneHeld(tabId: string, spec: PaneSpec): Promise<void> {
   heldNotices.delete(id)
 }
 
+// The last window's tabs stay in the layout for the next launch, so a tab there does not say that
+// its window is open. A pane made after the window's hang-up is one nothing hangs up.
+const takesPanes = (windowId: string) => windows.has(windowId) && !allowedToClose.has(windowId)
+
 function startWanted(tabId: string, sessionId: string | null): boolean {
   const tab = tabById(tabId)
-  if (!tab) return false
+  const w = windowOfTab(tabId)
+  if (!tab || !w || !takesPanes(w.id)) return false
   return tab.kind !== 'session' || sessionId === null || tab.panes.includes(sessionId)
 }
 
