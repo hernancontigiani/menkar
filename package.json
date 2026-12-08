@@ -1,6 +1,6 @@
 {
   "name": "menkar",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "A desktop app for working with several coding agents at once, each in a real terminal",
   "license": "GPL-3.0-or-later",
