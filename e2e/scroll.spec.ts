@@ -21,6 +21,13 @@ const atBottom = (pane: Locator) =>
     .count()
     .then((n) => n > 0)
 
+// The typed command is echoed with its own "300", before there is anything to scroll: what is
+// waited for is the last row it prints and the prompt after it.
+const printed = (pane: Locator, after = '') =>
+  expect(pane.locator('.xterm-rows')).toHaveText(new RegExp(`299\\s*300\\s*${after}\\S*\\$\\s*$`), {
+    useInnerText: true,
+  })
+
 async function scrollUp(pane: Locator, page: Page): Promise<void> {
   const b = await box(pane.locator('.xterm'))
   await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2)
@@ -85,6 +92,7 @@ test('TRM-59 (plan 23) the drawer and a shell pane have the button too; output a
     await pane.locator('.xterm').click()
     await page.keyboard.type('seq 1 300; (sleep 2; seq 5001 5040) &\n')
     await expect(pane.locator('.xterm-rows')).toContainText('300')
+    await printed(pane, '\\[1\\]\\s*\\d+\\s*')
     await scrollUp(pane, page)
     const jump = pane.locator('.jump-bottom')
     await expect(jump).toBeVisible()
@@ -103,6 +111,7 @@ test('TRM-59 (plan 23) the drawer and a shell pane have the button too; output a
     await expect(drawer.locator('.xterm-rows')).toContainText('$', { timeout: 10_000 })
     await page.keyboard.type('seq 1 300\n')
     await expect(drawer.locator('.xterm-rows')).toContainText('300')
+    await printed(drawer)
     await scrollUp(drawer, page)
     await expect(drawer.locator('.jump-bottom')).toBeVisible()
     await drawer.locator('.jump-bottom').click()

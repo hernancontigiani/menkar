@@ -103,6 +103,11 @@ for (const [style, scheme] of [
               return getComputedStyle(n.parentElement as Element).color
           return null
         }, text)
+      // The editor draws the text after parsing for 20 ms at most; what is left gets its colours from
+      // an idle callback. The body text has none, so a different colour means the line was parsed.
+      await expect
+        .poll(async () => (await colourOf('inline code')) !== (await colourOf('Body text')))
+        .toBe(true)
       // Dark+ (#569cd6, #ce9178) and Light+ (#800000 for both).
       expect(await colourOf('A heading')).toBe(
         scheme === 'dark' ? 'rgb(86, 156, 214)' : 'rgb(128, 0, 0)',

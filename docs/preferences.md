@@ -114,6 +114,11 @@ are shaped this way.
     the newest arrives. A section switch always asks: the figures change as the human works.
   - A refused ask shows our sentence (`usage.readFailed`) in the body instead of a star turning for
     ever.
+  - **A redraw replaces only what changed** (2026-12-08): the bar, the pane and a section's body are
+    kept, and each child equal to the one shown stays (`replaceEachChanged`, `src/renderer/dom.ts`).
+    An answer drawn between a click's press and its release used to replace the control under the
+    pointer, and the click was lost. A kept control has the listeners of an earlier draw, so a
+    listener reads the period when it runs unless the control's own text or attributes say it.
 
 ## Why
 
