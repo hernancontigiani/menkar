@@ -9,6 +9,10 @@ hero:
     - text: Install Menkar
       link: /menkar/start/install/
       icon: right-arrow
+    - text: GitHub
+      link: https://github.com/hernancontigiani/menkar
+      icon: github
+      variant: secondary
     - text: See the orchestration mode
       link: /menkar/orchestration/
       variant: minimal
