@@ -61,6 +61,7 @@ out of date.
 - **A tab is drawn before its pane exists**: poll for the pane's id before reading its output.
 - **Data seeded "N minutes ago" is yesterday's just after midnight**: a spec that reads today calls
   `atMidday()` (`e2e/midday.ts`).
+- **A typed command is echoed**: wait for what it prints, never for text that is also in the command.
 
 ## When done
 

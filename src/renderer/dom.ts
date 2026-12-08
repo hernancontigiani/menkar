@@ -65,3 +65,14 @@ export function replaceChanged(parent: Element, children: readonly Node[]): void
     return
   parent.replaceChildren(...children)
 }
+
+// The same, child by child: one that changed is replaced alone, so a control beside it keeps its
+// click and its focus.
+export function replaceEachChanged(parent: Element, children: readonly Node[]): void {
+  children.forEach((child, i) => {
+    const shown = parent.childNodes[i]
+    if (!shown) parent.append(child)
+    else if (!child.isEqualNode(shown)) shown.replaceWith(child)
+  })
+  while (parent.childNodes.length > children.length) parent.lastChild?.remove()
+}

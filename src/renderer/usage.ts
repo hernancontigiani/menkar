@@ -18,7 +18,7 @@ import {
   timeToggle,
   type UsageSection,
 } from '../core/usage/sections'
-import { el } from './dom'
+import { el, replaceEachChanged } from './dom'
 import { loadCatalog, t } from './i18n'
 import { applyLook } from './look'
 import { STAR_SVG } from './star'
@@ -191,15 +191,12 @@ function scopeFoot(project: { readonly name: string }): HTMLElement {
   )
 }
 
-function side(): HTMLElement {
-  const aside = el(
-    'aside',
-    { class: 'settings-side' },
+function side(): HTMLElement[] {
+  return [
     el('div', { class: 'settings-header', 'data-key': 'usage-title' }, t('usage.title')),
     sectionList(),
-  )
-  if (state.project) aside.append(scopeFoot(state.project))
-  return aside
+    ...(state.project ? [scopeFoot(state.project)] : []),
+  ]
 }
 
 // -- the header: the shown section's period -----------------------------------------------------
@@ -214,7 +211,8 @@ function periodToggles(): HTMLElement {
         ['week', t('usage.time.week')],
       ] as const,
       s.time.kind,
-      (kind) => chooseHere(timeToggle(s.time, kind, today())),
+      // two weeks draw the same toggles: the period is read at the click, not at the draw
+      (kind) => chooseHere(timeToggle(state.sections.time, kind, today())),
     )
   }
   if (s.shown === 'tasks') {
@@ -278,26 +276,40 @@ function sectionBody(): SectionBody | HTMLElement {
 
 let redrawOnResize = false
 
+// The window's frame, made once: an answer may be drawn between a click's press and its release,
+// so a redraw replaces only what changed.
+const aside = el('aside', { class: 'settings-side' })
+const pane = el('div', { class: 'usage-pane' })
+const shell = el('div', { class: 'settings usage-shell' }, aside, pane)
+
+// The body's element stays while its section does, so Spend's toggles and stepper stay too.
+function bodyElement(nodes: readonly HTMLElement[]): HTMLElement {
+  const section = state.sections.shown
+  const shown = pane.querySelector<HTMLElement>(':scope > main.usage-body')
+  const main =
+    shown?.dataset.section === section
+      ? shown
+      : el('main', { class: 'usage-body', 'data-section': section })
+  replaceEachChanged(main, nodes)
+  return main
+}
+
 function render(): void {
   const app = document.getElementById('app')
   if (!app) return
-  // the bar is drawn again with every answer: a tab that had the focus keeps it, for Up and Down
+  if (shell.parentElement !== app) app.replaceChildren(shell)
+  // choosing a section draws the bar again: a tab that had the focus keeps it, for Up and Down
   const tabFocused = document.activeElement?.getAttribute('role') === 'tab'
-  const pane = el('div', { class: 'usage-pane' })
   const body = sectionBody()
-  if (body instanceof HTMLElement) {
-    // the too-new page stands alone, as no period's figures can be read
-    if (body.dataset.key === 'too-new') pane.append(body)
-    else pane.append(el('header', {}, periodToggles()), body)
-  } else {
-    pane.append(
-      el('header', {}, periodToggles()),
-      el('main', { class: 'usage-body', 'data-section': state.sections.shown }, ...body.nodes),
-    )
-  }
-  app.replaceChildren(el('div', { class: 'settings usage-shell' }, side(), pane))
-  if (tabFocused)
-    document.querySelector<HTMLElement>(`[data-section="${state.sections.shown}"]`)?.focus()
+  const page = body instanceof HTMLElement ? body : bodyElement(body.nodes)
+  // the too-new page stands alone, as no period's figures can be read
+  replaceEachChanged(
+    pane,
+    page.dataset.key === 'too-new' ? [page] : [el('header', {}, periodToggles()), page],
+  )
+  replaceEachChanged(aside, side())
+  if (tabFocused && !aside.contains(document.activeElement))
+    aside.querySelector<HTMLElement>(`[data-section="${state.sections.shown}"]`)?.focus()
   const draw = body instanceof HTMLElement ? undefined : body.draw
   redrawOnResize = draw !== undefined
   draw?.()

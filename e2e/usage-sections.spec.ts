@@ -1,6 +1,6 @@
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { type ElectronApplication, expect, type Page, test } from '@playwright/test'
+import { type ElectronApplication, expect, type Locator, type Page, test } from '@playwright/test'
 import { launchApp } from './app'
 import { atMidday } from './midday'
 
@@ -91,7 +91,8 @@ interface Ask {
   }
 }
 
-// Every ask of the three sections is recorded in main; `hold` keeps a channel's answers back.
+// Every ask of the three sections is recorded in main; `hold` keeps a channel's answers back for a
+// time, `holdAll` every channel's until `letGo`.
 async function record(app: ElectronApplication): Promise<void> {
   await app.evaluate(({ ipcMain }) => {
     type Handler = (event: unknown, request: unknown) => unknown
@@ -100,9 +101,11 @@ async function record(app: ElectronApplication): Promise<void> {
     const g = globalThis as unknown as {
       asks: { channel: string; request: unknown }[]
       hold: Record<string, number>
+      gate: Promise<void> | null
     }
     g.asks = []
     g.hold = {}
+    g.gate = null
     for (const channel of ['usage:view', 'usage:activity', 'usage:flow']) {
       const original = handlers.get(channel)
       if (!original) throw new Error(`no ${channel} handler`)
@@ -110,6 +113,7 @@ async function record(app: ElectronApplication): Promise<void> {
         g.asks.push({ channel, request })
         const ms = g.hold[channel] ?? 0
         if (ms > 0) await new Promise((r) => setTimeout(r, ms))
+        await g.gate
         return original(event, request)
       })
     }
@@ -125,6 +129,21 @@ async function hold(app: ElectronApplication, channel: string, ms: number): Prom
   )
 }
 
+const holdAll = (app: ElectronApplication): Promise<void> =>
+  app.evaluate(() => {
+    const g = globalThis as unknown as { gate: Promise<void>; letGo: () => void }
+    g.gate = new Promise((open) => {
+      g.letGo = open
+    })
+  })
+
+const letGo = (app: ElectronApplication): Promise<void> =>
+  app.evaluate(() => {
+    const g = globalThis as unknown as { gate: Promise<void> | null; letGo: () => void }
+    g.letGo()
+    g.gate = null
+  })
+
 const asks = (app: ElectronApplication): Promise<Ask[]> =>
   app.evaluate(() => (globalThis as unknown as { asks: Ask[] }).asks)
 
@@ -136,9 +155,9 @@ function localToday(): { year: number; month: number; day: number } {
   return { year: d.getFullYear(), month: d.getMonth() + 1, day: d.getDate() }
 }
 
-function sixDaysAgo(): { year: number; month: number; day: number } {
+function daysAgo(days: number): { year: number; month: number; day: number } {
   const d = new Date()
-  const back = new Date(d.getFullYear(), d.getMonth(), d.getDate() - 6)
+  const back = new Date(d.getFullYear(), d.getMonth(), d.getDate() - days)
   return { year: back.getFullYear(), month: back.getMonth() + 1, day: back.getDate() }
 }
 
@@ -327,7 +346,7 @@ test('decision 1.184: a chosen period is carried where the other section has it;
     await period('week').click()
     await expect
       .poll(async () => (await lastAsk(launched.app, 'usage:activity'))?.request.which)
-      .toEqual({ kind: 'week', first: sixDaysAgo() })
+      .toEqual({ kind: 'week', first: daysAgo(6) })
     await section(usage, 'spend').click()
     await expect(pressed(usage, 'period')).toHaveText('7 days')
     await section(usage, 'tasks').click()
@@ -391,6 +410,107 @@ test('decision 1.131: a late answer to an older section is dropped; the star sho
     await expect(usage.locator('.usage-table')).toHaveCount(0)
     await expect(star).toHaveCount(0, { timeout: 5000 })
     await expect(usage.locator('.usage-row.project')).toHaveCount(1)
+  } finally {
+    await launched.close()
+  }
+})
+
+test('an answer drawn between a press and its release keeps the click, on every control that stays', async () => {
+  const launched = await launchApp({
+    prepare: ({ root, home }) => {
+      twoProjects(root, home)
+      return undefined
+    },
+  })
+  try {
+    const usage = await openUsage(launched.app, launched.window)
+    await record(launched.app)
+    const star = usage.locator('[data-key="loading"]')
+    const toggle = (group: string, value: string) =>
+      usage.locator(`[data-toggles="${group}"] [data-value="${value}"]`)
+    const all = usage.locator('[data-key="all-projects"]')
+
+    // `first` asks and its answer is held; it is drawn while `second` is pressed.
+    const pressedAcross = async (first: Locator, second: Locator): Promise<void> => {
+      await holdAll(launched.app)
+      await first.click()
+      await expect(star).toBeVisible()
+      await second.hover()
+      await usage.mouse.down()
+      await letGo(launched.app)
+      await expect(star).toHaveCount(0)
+      await usage.mouse.up()
+    }
+
+    await test.step('the section list', async () => {
+      await pressedAcross(toggle('period', '7d'), section(usage, 'time'))
+      await expect(section(usage, 'time')).toHaveAttribute('aria-selected', 'true')
+      await expect(star).toHaveCount(0)
+    })
+    await test.step('the period toggles', async () => {
+      await pressedAcross(section(usage, 'tasks'), toggle('period', '30d'))
+      await expect(pressed(usage, 'period')).toHaveText('30 days')
+      await expect(star).toHaveCount(0)
+    })
+    await test.step('the scope', async () => {
+      await pressedAcross(section(usage, 'spend'), all)
+      await expect(all).toHaveAttribute('aria-pressed', 'true')
+      await expect(star).toHaveCount(0)
+    })
+    await test.step("Spend's views, which stay over the star", async () => {
+      await pressedAcross(toggle('period', 'today'), toggle('view', 'chart'))
+      await expect(pressed(usage, 'view')).toHaveText('By day')
+      await expect(usage.locator('[data-chart]')).toBeVisible()
+    })
+    await test.step('the focus stays on a tab that an answer did not change', async () => {
+      await holdAll(launched.app)
+      await section(usage, 'time').click()
+      await expect(section(usage, 'time')).toBeFocused()
+      await letGo(launched.app)
+      await expect(star).toHaveCount(0)
+      await expect(section(usage, 'time')).toBeFocused()
+      await usage.keyboard.press('ArrowDown')
+      await expect(section(usage, 'tasks')).toBeFocused()
+    })
+  } finally {
+    await launched.close()
+  }
+})
+
+test('a period toggle kept across redraws acts on the week shown, not on the one it was drawn with', async () => {
+  const launched = await launchApp({
+    prepare: ({ root, home }) => {
+      twoProjects(root, home)
+      const at = new Date(Date.now() - 20 * 86_400_000).toISOString()
+      appendFileSync(
+        join(home, '.claude', 'projects', '-home-demo-app', 'shop-1.jsonl'),
+        `${[
+          { type: 'user', uuid: 'old-u', timestamp: at, turnOrigin: 'human', message: {} },
+          {
+            type: 'assistant',
+            timestamp: at,
+            requestId: 'req-old',
+            message: { id: 'msg_old', model: 'claude-opus-5-5', usage: { output_tokens: 100 } },
+          },
+        ]
+          .map((l) => JSON.stringify(l))
+          .join('\n')}\n`,
+      )
+      return undefined
+    },
+  })
+  try {
+    const usage = await openUsage(launched.app, launched.window)
+    await record(launched.app)
+    const which = async () => (await lastAsk(launched.app, 'usage:activity'))?.request.which
+    await section(usage, 'time').click()
+    await usage.locator('[data-toggles="period"] [data-value="week"]').click()
+    await usage.locator('[data-key="previous"]').click()
+    await expect.poll(which).toEqual({ kind: 'week', first: daysAgo(13) })
+    await usage.locator('[data-key="previous"]').click()
+    await expect.poll(which).toEqual({ kind: 'week', first: daysAgo(20) })
+    await usage.locator('[data-toggles="period"] [data-value="day"]').click()
+    await expect.poll(which).toEqual({ kind: 'day', day: daysAgo(14) })
   } finally {
     await launched.close()
   }
