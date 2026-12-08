@@ -1,6 +1,23 @@
 # Changelog
 
-## 1.0.0 — 2026-11-30
+## 1.0.1 — 2026-12-08
+
+Fixes only.
+
+- **A Claude Code session waiting for you shows as blocked.** A question with choices, or leaving
+  plan mode with an empty plan, showed as idle. A working turn also shows as working with Claude
+  Code's title mark turned off.
+- **The context ring follows Claude Code 2.1.336 and later,** which counts how close a session is to
+  compacting: its text and its estimate use that window, so they no longer disagree.
+- **A tab or window closed while its agent was starting** stops that start. The agent could go on
+  running with no tab, out of Stop's reach.
+- **Hide, Move transcript to trash and Delete permanently** are no longer offered in the sidebar for
+  a session whose saved tab has not opened yet.
+- **OpenCode** tries another port when the one it was given is taken before its server starts.
+- **Usage** no longer loses a click made while its figures arrive.
+- **Validated with Claude Code 2.1.337.**
+
+## 1.0.0 — 2026-12-03
 
 The first release of Menkar, a desktop app for working with several coding-agent sessions at once.
 Linux on amd64; macOS comes in 1.1.
