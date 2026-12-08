@@ -463,6 +463,17 @@ export async function clickToClose(page: Page, target: Locator): Promise<void> {
   })
 }
 
+// Restart now, asked without its answer: the app can be gone before the call returns, as above.
+export async function restartNow(page: Page): Promise<void> {
+  await page
+    .evaluate(
+      () => void (globalThis as unknown as { menkar: MenkarApi }).menkar.preferences.restart(),
+    )
+    .catch((error: unknown) => {
+      if (!page.isClosed()) throw error
+    })
+}
+
 export async function terminalText(window: Page): Promise<string> {
   const rows = await window.locator('.xterm-rows > div').allTextContents()
   return rows.join('\n')

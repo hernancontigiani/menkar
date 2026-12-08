@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { _electron, type ElectronApplication, expect, type Page, test } from '@playwright/test'
-import { launchApp, savedState, WINDOW_SWITCHES } from './app'
+import { launchApp, restartNow, savedState, WINDOW_SWITCHES } from './app'
 import { prepare, SESSION } from './fixtures'
 
 // Preferences on the real app (docs/spec/preferences.md, PRF-1 to PRF-24), never on the human's
@@ -221,12 +221,7 @@ test('PRF-24 Restart now with nothing running quits at once, asking for the rela
     const exited = new Promise<void>((resolve) =>
       launched.app.process().once('exit', () => resolve()),
     )
-    await prefs.evaluate(
-      () =>
-        void (
-          window as unknown as { menkar: { preferences: { restart(): Promise<boolean> } } }
-        ).menkar.preferences.restart(),
-    )
+    await restartNow(prefs)
     await exited
     const asked = existsSync(trace) ? readFileSync(trace, 'utf8').trim().split('\n') : []
     expect(asked).toEqual(['will-quit'])
@@ -261,12 +256,7 @@ test('PRF-24 Restart now with a session running quits without asking, hangs the 
     const exited = new Promise<void>((resolve) =>
       launched.app.process().once('exit', () => resolve()),
     )
-    await prefs.evaluate(
-      () =>
-        void (
-          window as unknown as { menkar: { preferences: { restart(): Promise<boolean> } } }
-        ).menkar.preferences.restart(),
-    )
+    await restartNow(prefs)
     await exited
     expect(readFileSync(trace, 'utf8')).toBe('relaunch\n')
     await expect.poll(() => existsSync(`/proc/${agent}`)).toBe(false)
