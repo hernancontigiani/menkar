@@ -11,6 +11,7 @@ import {
   holdVersion,
   type LaunchedApp,
   launchApp,
+  restartNow,
   savedCursorTab,
 } from './app'
 import { CLIENT, clientWork } from './fixtures'
@@ -169,12 +170,7 @@ test('Restart now waits for the agent to be ended before the app exits', async (
       app.relaunch = () => undefined
     })
     const done = exited(launched)
-    await page.evaluate(
-      () =>
-        void (
-          window as unknown as { menkar: { preferences: { restart(): Promise<boolean> } } }
-        ).menkar.preferences.restart(),
-    )
+    await restartNow(page)
     await done
     expect(state(agent)).toBeNull()
   } finally {
@@ -262,12 +258,7 @@ for (const [how, leave] of [
       await app.evaluate(({ app }) => {
         app.relaunch = () => undefined
       })
-      await window.evaluate(
-        () =>
-          void (
-            globalThis as unknown as { menkar: { preferences: { restart(): Promise<unknown> } } }
-          ).menkar.preferences.restart(),
-      )
+      await restartNow(window)
     },
   ],
 ] as const)
