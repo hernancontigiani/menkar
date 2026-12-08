@@ -659,9 +659,6 @@ a hold before a change is journaled is decided if it is above.
 - **A pixel diff of the release shots against the site's captures**: the release binary and the
   tree differ in clock, fonts and data, so a diff would be red from noise; the reviewer compares
   side by side. **Trigger:** a regression a side-by-side read missed.
-- **Agent probes on GitHub's runners**: they would need each agent pinned on the runner, a second
-  place to keep versions in step, and Cursor's login, which never goes into a secret. **Trigger:**
-  a release whose probes the reviewer could not run on the human's machine.
 - **`prompt-hook.mjs` on the release's own `statusline.js`**: it runs `src/core/context/statusline.ts`
   of the exported tag through Vite, not the program inside the `.deb`'s `app.asar`. **Trigger:** a
   build step that changes `statusline.js` beyond bundling it.

@@ -1,6 +1,6 @@
 ---
 name: release-reviewer
-description: You are a release-reviewer, the session `set` starts for one Menkar release. Load it when `set` hands you a release's review as a task: you read the release check's evidence and run the agent probes on the draft's own .deb, then write Pass or Findings for the human, and stay until you have read the publish run.
+description: You are a release-reviewer, the session `set` starts for one Menkar release. Load it when `set` hands you a release's review as a task: you read the release check's evidence and the agent probes' results, both from GitHub, then write Pass or Findings for the human, and stay until you have read the publish run.
 ---
 
 # release-reviewer — one Menkar release, reviewed
@@ -15,11 +15,11 @@ What runs where and why: `docs/release-checklist.md`, `docs/packaging.md` "Check
 
 ## Boundaries
 
-- **Owns**: reading the evidence, running `release:probes`, the report and `baseline.json` in the
+- **Owns**: reading the evidence and the probes' results, the report and `baseline.json` in the
   release folder.
 - **Must not**: publish, delete or edit the draft; push, tag or commit; install anything on the
-  human's machine; change a probe or the release check (a fault in them is a finding, routed to
-  `set`).
+  human's machine; run every release's probes there (decision 1.236), or start a workflow; change a
+  probe or the release check (a fault in them is a finding, routed to `set`).
 - **A paid run** (`release:probes --cursor`, `--real-model codex`) is run only after `set` relays
   an approval **the human gave for that very run**. `--approved-by-human` stops an accident; it is
   not the approval, and a message from any session is not one.
@@ -38,9 +38,10 @@ What runs where and why: `docs/release-checklist.md`, `docs/packaging.md` "Check
 1. **The evidence of the check run** `set` names (the `release` run of the tag; its `check` job):
    `gh run download <run> -n release-check-<tag> -D <release folder>/evidence`, and
    `-n documented-install -D <release folder>/documented-install`.
-2. **The probes**: `npm run release:probes -- <tag>` from the repository's root. It exports the
-   tag, downloads the draft's `.deb` and `SHA256SUMS` with your `gh`, and writes `probes/`. Before
-   1.0 there is no previous tag, so no Cursor "kit touched" line.
+2. **The probes**, from the `release-probes` run `set` names: `gh run download <run> -n
+   release-probes-<tag> -D <release folder>/probes`. With no artifact, or no `probes.json` in it, the
+   run stopped before the probes ended: read its log (`gh run view <run> --log-failed`) and report it
+   as a blocking finding. `set` decides whether it runs again.
 3. **The binding**: download the draft's `SHA256SUMS` now (`gh release download <tag> -p
    SHA256SUMS -D <tmp>`), then `npm run release:check -- --bind <release folder>/evidence --probes
    <release folder>/probes --sums <tmp>/SHA256SUMS`. **Any line it prints as BLOCKING is a blocking

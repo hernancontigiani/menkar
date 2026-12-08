@@ -585,6 +585,22 @@ are saved in the scratchpad at `probe/log/screen-*.txt`.
     - **Correction: zstd compression of old rollouts is off by default in 0.169.0**
       (`local_thread_store_compression`, under development, `features/src/lib.rs:1461-1466`;
       gated at `core/src/thread_store_builder.rs:64`). With it on, the 7-day rule applies.
+32. **Codex 0.169.0 on a clean Ubuntu 24.04 machine** (2026-12-08, task 302; nothing run on a runner).
+    - **Package** (m): release `rust-v0.169.0`, asset `codex-package-x86_64-unknown-linux-musl.tar.gz`,
+      sha256 `3b8ed091149cc63a59046b9f094bcfa21cdb4dda15ede441ce369bcee4a71ba0`, the same in
+      `codex-package_SHA256SUMS`, in GitHub's asset digest and in the downloaded file. Its `bin/codex`
+      is byte-identical to the installed one. A `.sigstore` beside it is signed by
+      `rust-release.yml@refs/tags/rust-v0.169.0` (certificate read, signature not verified).
+    - **Update check** (r): `check_for_update_on_startup = false` in `config.toml`. No environment
+      variable for it was found. The banner reads a cached answer, so a fresh home shows none on its
+      first start. Only the shared daemon updates itself.
+    - **The sandbox needs user namespaces.** Codex runs the first `bwrap` on the PATH, else its
+      bundled one (r, `linux-sandbox/src/launcher.rs:134-152`).
+      - Its own test, `bwrap --unshare-user --unshare-net --ro-bind / / /bin/true`, passed here with
+        both (m), with `kernel.apparmor_restrict_unprivileged_userns=1`. But the shell ran under the
+        AppArmor label `menkar (unconfined)`, inherited from Menkar, whose profile grants `userns`.
+      - From an unconfined shell with that setting at 1 it should fail (i), so every sandboxed
+        command would. **Every sandbox result measured from a session inside Menkar has this help.**
 
 ## 1. The five facts
 

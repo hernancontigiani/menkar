@@ -1,4 +1,14 @@
-import { readdirSync, readFileSync } from 'node:fs'
+import { spawnSync } from 'node:child_process'
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs'
+import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { load } from 'js-yaml'
 import { describe, expect, test } from 'vitest'
@@ -447,6 +457,147 @@ describe('the workflows', () => {
     expect(credential?.steps?.[0]?.run).toContain('exit 1')
     for (const [id, job] of Object.entries(jobs))
       expect({ id, waits: [job.needs].flat().includes('credential') }).toEqual({ id, waits: false })
+  })
+})
+
+describe('release-probes.yml', () => {
+  const steps = () => parsed('release-probes.yml').jobs?.probes?.steps ?? []
+  const step = (id: string) => steps().find((each) => each.id === id)
+
+  test('it is started by hand on a tag and its release run, reads only, and reaches no secret', () => {
+    const workflow = parsed('release-probes.yml')
+    const on = workflow.on as { workflow_dispatch: { inputs: Record<string, unknown> } }
+    expect(Object.keys(on)).toEqual(['workflow_dispatch'])
+    expect(Object.keys(on.workflow_dispatch.inputs)).toEqual(['tag', 'run'])
+    expect(workflow.permissions).toEqual({ contents: 'read', actions: 'read' })
+    expect(Object.keys(workflow.jobs ?? {})).toEqual(['probes'])
+    const job = workflow.jobs?.probes
+    expect({ permissions: job?.permissions, environment: job?.environment }).toEqual({
+      permissions: undefined,
+      environment: undefined,
+    })
+    expect(JSON.stringify(workflow)).not.toMatch(/\bsecrets\b/)
+    // The run's own token fetches another run's artifact, and no other step holds it.
+    const holders = steps().filter((each) =>
+      /github\.token|GITHUB_TOKEN/.test(JSON.stringify(each)),
+    )
+    expect(holders.map((each) => each.uses?.split('@')[0])).toEqual(['actions/download-artifact'])
+    const checkout = steps().find((each) => each.uses?.startsWith('actions/checkout@'))
+    expect(checkout?.with?.['persist-credentials']).toBe(false)
+  })
+
+  test('its probes are the free ones, run once on the packages of the release run and the code of the tag', () => {
+    const text = JSON.stringify(parsed('release-probes.yml'))
+    expect(text).not.toMatch(/--cursor|--real-model|--approved-by-human|cursor-agent/)
+    expect(text).not.toContain('continue-on-error')
+    const runs = steps().filter((each) => each.run?.includes('release:probes'))
+    expect(runs.map((each) => each.run)).toEqual([
+      'npm run release:probes -- "$TAG" --packages "$RUNNER_TEMP/packages" --ref "$TAG" --out probes',
+    ])
+    const packages = steps().find((each) => each.uses?.startsWith('actions/download-artifact@'))
+    expect(packages?.with).toMatchObject({
+      name: `packages-\${{ inputs.tag }}`,
+      'run-id': `\${{ inputs.run }}`,
+    })
+    const upload = steps().at(-1)
+    expect(upload?.uses).toMatch(/^actions\/upload-artifact@/)
+    expect(upload?.if).toBe('always()')
+    expect(upload?.with).toMatchObject({
+      name: `release-probes-\${{ inputs.tag }}`,
+      path: 'probes/',
+    })
+  })
+
+  test('an input reaches the shell only through env', () => {
+    const scripts = steps().flatMap(({ run }) => (run === undefined ? [] : [run]))
+    expect(scripts.length).toBeGreaterThan(3)
+    for (const script of scripts) expect(script).not.toContain('${{')
+  })
+
+  describe("the agents' versions", () => {
+    const AGENTS = ['claude', 'codex', 'opencode']
+
+    /** Runs the step that reads them in a folder holding `descriptors`, as a checkout of a tag. */
+    function read(descriptors: (agent: string) => string) {
+      const root = mkdtempSync(join(tmpdir(), 'menkar-probe-versions-'))
+      try {
+        for (const agent of AGENTS) {
+          const dir = join(root, 'src/core/agents', agent)
+          mkdirSync(dir, { recursive: true })
+          writeFileSync(join(dir, 'descriptor.ts'), descriptors(agent))
+        }
+        const env = join(root, 'env')
+        const ran = spawnSync(
+          'bash',
+          ['-eo', 'pipefail', '-c', step('versions')?.run ?? 'exit 9'],
+          {
+            cwd: root,
+            encoding: 'utf8',
+            env: { PATH: '/usr/bin:/bin', GITHUB_ENV: env },
+          },
+        )
+        const lines = existsSync(env) ? readFileSync(env, 'utf8').trim().split('\n') : []
+        return { status: ran.status, output: ran.stdout, lines }
+      } finally {
+        rmSync(root, { recursive: true, force: true })
+      }
+    }
+    const real = (agent: string) =>
+      readFileSync(join(__dirname, `../../src/core/agents/${agent}/descriptor.ts`), 'utf8')
+    const validated = (text: string) => /validated: '([^']+)'/.exec(text)?.[1]
+
+    test("are the validated ones of the tag's descriptors", () => {
+      expect(read(real)).toMatchObject({
+        status: 0,
+        lines: AGENTS.map((agent) => `${agent.toUpperCase()}_VERSION=${validated(real(agent))}`),
+      })
+      const other = (agent: string) =>
+        real(agent).replace(/validated: '[^']+'/, "validated: '9.8.7'")
+      expect(read(other).lines).toEqual(
+        AGENTS.map((agent) => `${agent.toUpperCase()}_VERSION=9.8.7`),
+      )
+    })
+
+    test('stop the job when a descriptor has none it can read', () => {
+      const without = (agent: string) =>
+        agent === 'codex'
+          ? real(agent).replace(/validated: '[^']+'/, 'validated: null')
+          : real(agent)
+      const { status, output } = read(without)
+      expect(status).toBe(1)
+      expect(output).toContain('::error::')
+      expect(output).toContain('codex')
+    })
+
+    test('are written nowhere in the workflow, and what --version prints is compared with them', () => {
+      expect(JSON.stringify(parsed('release-probes.yml'))).not.toMatch(/\d+\.\d+\.\d+/)
+      const root = mkdtempSync(join(tmpdir(), 'menkar-probe-installed-'))
+      try {
+        const printed = {
+          claude: '1.2.3 (Claude Code)',
+          codex: 'codex-cli 1.2.4',
+          opencode: 'opencode v1.2.5',
+        }
+        for (const [name, line] of Object.entries(printed))
+          writeFileSync(join(root, name), `#!/bin/sh\necho '${line}'\n`, { mode: 0o755 })
+        const check = (opencode: string) =>
+          spawnSync('bash', ['-eo', 'pipefail', '-c', step('installed')?.run ?? 'exit 9'], {
+            encoding: 'utf8',
+            env: {
+              PATH: `${root}:/usr/bin:/bin`,
+              CLAUDE_VERSION: '1.2.3',
+              CODEX_VERSION: '1.2.4',
+              OPENCODE_VERSION: opencode,
+            },
+          })
+        expect(check('1.2.5').status).toBe(0)
+        const wrong = check('1.2.50')
+        expect(wrong.status).toBe(1)
+        expect(wrong.stdout).toMatch(/::error::.*opencode/)
+      } finally {
+        rmSync(root, { recursive: true, force: true })
+      }
+    })
   })
 })
 

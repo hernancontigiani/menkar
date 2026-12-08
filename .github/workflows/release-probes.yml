@@ -1,0 +1,145 @@
+# A release's agent probes: the real Claude Code, Codex and OpenCode, on stand-in models and with no
+# login, against the .deb a release run built and with the tag's own probes. Started by hand on a tag;
+# the release-reviewer reads its artifact and ties it to the draft's SHA256SUMS. The packages come from
+# the release run, not from the draft, which only a token that can write sees. A failed probe is a
+# finding, so nothing here tries one again.
+name: release-probes
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: The tag released, vX.Y.Z
+        type: string
+        required: true
+      run:
+        description: The id of that tag's release run, which holds its packages
+        type: string
+        required: true
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  probes:
+    runs-on: ubuntu-24.04
+    # On a desktop the probes take about 7 minutes. Room for the runner's apt step, which took 7 minutes
+    # once, and for each of the five specs reaching its own 5-minute limit, so that a probe that hangs
+    # is reported as failed and not cut off with the job.
+    timeout-minutes: 45
+    env:
+      TAG: ${{ inputs.tag }}
+      # No agent updates itself. Codex has no variable for it; it only looks for a newer version.
+      DISABLE_UPDATES: '1'
+      OPENCODE_DISABLE_AUTOUPDATE: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ inputs.tag }}
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: npm
+
+      # The versions the tag says Menkar was validated with: no second place to keep them in step.
+      - name: The agents' validated versions, from the tag
+        id: versions
+        run: |
+          for agent in claude codex opencode; do
+            version="$(sed -n "s/^  versions: { validated: '\([0-9.]*\)'.*/\1/p" "src/core/agents/$agent/descriptor.ts")"
+            if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+              echo "::error::no validated version of $agent in the tag's descriptor"
+              exit 1
+            fi
+            echo "${agent^^}_VERSION=$version" >> "$GITHUB_ENV"
+          done
+
+      # Codex runs a shell command in bubblewrap. OpenCode searches with ripgrep, and would download it
+      # in the middle of a probe.
+      - name: Xvfb, the libraries Electron loads, bubblewrap and ripgrep
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb xauth libnss3 libgbm1 libasound2t64 libgtk-3-0t64 \
+            libxss1 libnotify4 libsecret-1-0 bubblewrap ripgrep
+
+      # Ubuntu refuses bubblewrap's user namespace to a program with no AppArmor profile. Only here:
+      # release-check.yml tests Menkar's own profile with the restriction on.
+      - name: User namespaces, for Codex's sandbox
+        run: |
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          bwrap --unshare-user --unshare-net --ro-bind / / /bin/true
+
+      # Anthropic signs the manifest that holds the binary's checksum. The probes run
+      # ~/.local/bin/claude, whatever the PATH says.
+      - name: Claude Code, checked against its signed manifest
+        env:
+          KEY: 31DDDE24DDFAB679F42D7BD2BAA929FF1A7ECACE
+        run: |
+          base="https://downloads.claude.ai/claude-code-releases/$CLAUDE_VERSION"
+          mkdir -p "$RUNNER_TEMP/claude" "$HOME/.local/bin"
+          cd "$RUNNER_TEMP/claude"
+          curl -fsSL --fail-early --retry 3 -O "$base/manifest.json" -O "$base/manifest.json.sig" \
+            -O https://downloads.claude.ai/keys/claude-code.asc -O "$base/linux-x64/claude"
+          GNUPGHOME="$(mktemp -d)"
+          export GNUPGHOME
+          gpg --batch --quiet --import claude-code.asc
+          gpg --batch --status-fd 1 --verify manifest.json.sig manifest.json | grep "VALIDSIG $KEY"
+          jq -er '.platforms["linux-x64"].checksum + "  claude"' manifest.json | sha256sum --check --strict
+          install -m 755 claude "$HOME/.local/bin/claude"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      # The archive's folders stay together: codex finds its helpers beside its own file.
+      - name: Codex, checked against its release's checksums
+        run: |
+          base="https://github.com/openai/codex/releases/download/rust-v$CODEX_VERSION"
+          mkdir -p "$RUNNER_TEMP/codex-download" "$RUNNER_TEMP/codex"
+          cd "$RUNNER_TEMP/codex-download"
+          curl -fsSL --fail-early --retry 3 -O "$base/codex-package_SHA256SUMS" \
+            -O "$base/codex-package-x86_64-unknown-linux-musl.tar.gz"
+          sha256sum --check --strict --ignore-missing codex-package_SHA256SUMS
+          tar -xzf codex-package-x86_64-unknown-linux-musl.tar.gz -C "$RUNNER_TEMP/codex"
+          echo "$RUNNER_TEMP/codex/bin" >> "$GITHUB_PATH"
+
+      - name: OpenCode, checked against its release's checksums
+        run: |
+          base="https://github.com/anomalyco/opencode/releases/download/v$OPENCODE_VERSION"
+          mkdir -p "$RUNNER_TEMP/opencode-download" "$RUNNER_TEMP/opencode"
+          cd "$RUNNER_TEMP/opencode-download"
+          curl -fsSL --fail-early --retry 3 -O "$base/SHA256SUMS" -O "$base/opencode-linux-x64.tar.gz"
+          sha256sum --check --strict --ignore-missing SHA256SUMS
+          tar -xzf opencode-linux-x64.tar.gz -C "$RUNNER_TEMP/opencode"
+          echo "$RUNNER_TEMP/opencode" >> "$GITHUB_PATH"
+
+      # It also starts each program once: the probes type at fixed seconds, and a first start from a
+      # cold disk is slower.
+      - name: Each agent is the validated version
+        id: installed
+        run: |
+          for agent in claude codex opencode; do
+            wanted="${agent^^}_VERSION"
+            printed="$("$agent" --version)"
+            echo "$agent: $printed"
+            if [ "$(grep -oE '[0-9]+(\.[0-9]+)+' <<< "$printed" | head -n 1)" != "${!wanted}" ]; then
+              echo "::error::$agent is not ${!wanted}, the version the tag was validated with: $printed"
+              exit 1
+            fi
+          done
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: packages-${{ inputs.tag }}
+          path: ${{ runner.temp }}/packages
+          run-id: ${{ inputs.run }}
+          github-token: ${{ github.token }}
+
+      - name: The probes
+        run: npm run release:probes -- "$TAG" --packages "$RUNNER_TEMP/packages" --ref "$TAG" --out probes
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-probes-${{ inputs.tag }}
+          path: probes/
+          retention-days: 30
+          if-no-files-found: warn

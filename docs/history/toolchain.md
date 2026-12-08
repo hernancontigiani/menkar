@@ -120,3 +120,13 @@ Every job runs on `ubuntu-24.04`, not `ubuntu-latest`: the label would move to a
 | `.github/workflows/publish.yml` | A published release: `upload` (the only job in the `packages` environment, `contents: read` and `id-token: write`) checks the files against `SHA256SUMS` and pushes them to Cloudsmith; `repository` (`contents: read`) runs `release:check --repository --tag <tag>` with `main`'s commands; `credential` (no permission) fails when the upload fell back to the API key, and no job waits for it; `site` (`actions: write` only), after `repository`, starts `docs.yml` on `main` |
   `draft`; `id-token` only in `publish.yml`'s `upload` (and Pages' deploy in `docs.yml`); the
   `packages` environment only on `upload`.
+
+## Release check, Rejected
+
+> Replaced 2026-12-08: every release's probes run on GitHub (decision 1.236, task 302). It was:
+- **The agents' half runs on the human's machine**, not here: `npm run release:probes <tag>`
+  (`scripts/agent-probes/release.mjs`), run by the release-reviewer (`docs/agent-versions.md`, "On
+  a Menkar release").
+- **Agent probes on GitHub's runners**: Cursor needs the human's login, which never goes into a
+  secret, and the others would need each agent pinned on the runner, a second place to keep
+  versions in step with `docs/agent-versions.md` (deferred, `docs/NOT_BUILT_YET.md`).
