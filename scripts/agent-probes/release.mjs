@@ -1,9 +1,10 @@
-// The release check's agents' half, run by the release-reviewer on the human's machine, where the
-// agents are installed and logged in: the agent probes on the draft's own .deb, each from an export
-// of the tag (never the shared tree's HEAD), each in its own throwaway homes. It never installs.
+// The release check's agents' half: the agent probes on the release's own .deb, each from an export of
+// the tag (never the shared tree's HEAD), each in its own throwaway homes. It never installs. Every
+// release's set needs no login and runs on GitHub; a run that spends the human's plan needs the login
+// on their own machine, and their approval.
 // Only the files each probe declares as its results reach the release folder.
 //
-//   release:probes <tag> [--packages <dir>] [--out <dir>]
+//   release:probes <tag> [--packages <dir> [--ref <ref>]] [--out <dir>]
 //   release:probes <tag> --cursor --approved-by-human
 //   release:probes <tag> --real-model codex --approved-by-human
 import { createHash } from 'node:crypto'

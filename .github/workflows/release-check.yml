@@ -60,7 +60,8 @@ jobs:
     if: inputs.ref != ''
     runs-on: ubuntu-24.04
     # Rehearsal 2's build took 10 min 19 s; about one and a half times that.
-    timeout-minutes: 16
+    # The same apt step as check, slow once (6 min 55 s): the same room.
+    timeout-minutes: 25
     permissions:
       contents: read
     env:
@@ -116,8 +117,10 @@ jobs:
     # Called by release.yml, build is skipped and the tag's packages are given.
     if: ${{ !cancelled() && (needs.build.result == 'success' || needs.build.result == 'skipped') }}
     runs-on: ubuntu-24.04
-    # Rehearsal 2's check took 10 min 2 s (every stage); about one and a half times that.
-    timeout-minutes: 15
+    # Rehearsal 2's check took 10 min 2 s; v1.0.1's took 8 min 31 s, 28 s of it the apt step. In v1.0.1's
+    # first try the apt step alone took 6 min 55 s, and a limit of 15 minutes cut the check off. Both
+    # slow at once are about 17 minutes; about one and a half times that.
+    timeout-minutes: 25
     permissions:
       contents: read
     env:

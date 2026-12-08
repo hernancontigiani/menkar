@@ -458,3 +458,8 @@ deployed by hand (`gh workflow run docs.yml --ref main`).
 on `main` and tag again.
 version already published, and stops before the draft and before the upload, so neither
 `release.yml`'s `draft` job nor the right to push to Cloudsmith is tried. A fix to the install
+
+## What runs where
+
+> Replaced 2026-12-08: every release's probes run on GitHub (decision 1.236, task 302). It was:
+| Before Publish | The release-reviewer: the evidence, the agent probes on the draft's own `.deb` (`npm run release:probes`, `docs/agent-versions.md` "On a Menkar release"), the binding of both to the draft's `SHA256SUMS` | the human's machine, in throwaway homes | `$MENKAR_FILES/release-<tag>-<sha8>/report.md` |

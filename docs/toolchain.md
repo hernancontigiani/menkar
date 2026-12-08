@@ -167,6 +167,7 @@ Nothing runs on a push to a branch. Each can also be started by hand, and `docs.
 | `.github/workflows/checks.yml` | Called by the others (`ref`, `base`): `ci` runs `npm run ci` with the two base variables above set from `base`, and on a pull request its body and its author's `author_association` for test integrity's override; `e2e` fetches Electron's binary, then runs `npm run ui-check` under Xvfb with 4 workers (measured, below), keeping `test-results/` for 7 days on failure; `dco` runs `scripts/check-dco.mjs` over `base..HEAD` |
 | `.github/workflows/release.yml` | A pushed `v*` tag: `verify` (the tag, its branch, its `CHANGELOG.md` section), `checks` (`checks.yml` on the tag), `package` (the `.deb` and `.rpm` built, `package:check`, `package:smoke`, uploaded as the run artifact `packages-<tag>`; `contents: read`), `check` (`release-check.yml` on that artifact), beside it `upload-rights` (in the `packages` environment, `contents: read` and `id-token: write`: `publish.yml`'s sign-in and pushes with `--dry-run`, no checkout), and only after both `draft`, the one job with `contents: write`, which makes the draft release from the same files |
 | `.github/workflows/release-check.yml` | Called by `release.yml` with `tag` and `artifact`, or run by hand with `ref` for a rehearsal: `build` (a rehearsal only: `release.yml`'s package steps on that ref, uploaded as `packages-<sha8>`), then `check`: `npm run release:check` on the runner VM, its evidence uploaded as `release-check-<tag>` or `release-check-rehearsal-<sha8>` for 30 days. Beside them, `documented-install`: `release:check --repository --published`, the ref's documented commands on the version already published, its evidence uploaded as `documented-install`. Every job `contents: read`, no token ("Release check", below) |
+| `.github/workflows/release-probes.yml` | By hand, with `tag` and `run` (the tag's `release` run): `probes` installs Claude Code, Codex and OpenCode at the versions the tag's descriptors say, each checked against its publisher's checksums, and runs `npm run release:probes` once on the run's `packages-<tag>` and the tag's code; its results are uploaded as `release-probes-<tag>` for 30 days, also when a probe fails. `contents: read` and `actions: read`, no secret, no environment |
 | `.github/workflows/publish.yml` | A published release: `upload` (the only job that uploads, in the `packages` environment, `contents: read` and `id-token: write`) checks the files against `SHA256SUMS` and pushes them to Cloudsmith; `repository` (`contents: read`) runs `release:check --repository --tag <tag>` with `main`'s commands; `credential` (no permission) fails when the upload fell back to the API key, and no job waits for it; `site` (`actions: write` only), after `repository`, starts `docs.yml` on `main` |
 | `.github/workflows/pr.yml` | A pull request against `origin/<its base>`, or, by hand, the branch it is run on against `origin/<base>` (default `main`); an older run of the same PR or ref cancelled. Its `site` job runs `npm --prefix site ci` and the site's check on Node 22.23.x when the branch changed `site/` against its base, and passes doing nothing otherwise; it is not a required check. Its `macos` job calls `checks-macos.yml`, not required either |
 | `.github/workflows/checks-macos.yml` | Called by `pr.yml` alone: `unit`, on `macos-26`, runs `npm ci`, then the type check, Vitest, the build and `scripts/macos-facts.mjs`, each one whichever of the others failed. `contents: read`, no secret |
@@ -232,9 +233,14 @@ What `npm run release:check` checks, stage by stage, and why on a runner VM: `do
   `draft`; `id-token` and the `packages` environment only in `publish.yml`'s `upload` and
   `release.yml`'s `upload-rights`, the second with `--dry-run` on every push and none of our code
   (`id-token` also in Pages' deploy, `docs.yml`).
-- **The agents' half runs on the human's machine**, not here: `npm run release:probes <tag>`
-  (`scripts/agent-probes/release.mjs`), run by the release-reviewer (`docs/agent-versions.md`, "On
-  a Menkar release").
+- **The agents' half is `release-probes.yml`** (decision 1.236, 2026-12-08), which `set` starts on the
+  tag once its `release` run has packages: `gh workflow run release-probes.yml -f tag=<tag> -f
+  run=<run>`. What it installs and from where: `docs/agent-versions.md`, "On a Menkar release". It takes
+  the run's artifact and not the draft, which only a token with push access sees; the reviewer's
+  `--bind` ties the result to the draft. `release.yml` does not call it.
+- **A job's limit leaves room for a slow apt step**: at v1.0.1 it took 6 min 55 s instead of half a
+  minute, and `check`, then limited to 15 minutes, was cut off. `check` has 25 minutes. The probes have
+  45, so that a probe that hangs reaches its own limit and is reported.
 
 ## Opening a PR from the shared tree (2026-11-28)
 
@@ -308,6 +314,4 @@ session gets refreshes the files in the same change (`npx vitest run -u tests/co
   with push access, so the job that installs and runs the app would hold `contents: write`. The
   packages reach it as a run artifact.
 - **A throwaway tag for the release check's first run**: a rehearsal builds from a ref instead.
-- **Agent probes on GitHub's runners**: Cursor needs the human's login, which never goes into a
-  secret, and the others would need each agent pinned on the runner, a second place to keep
-  versions in step with `docs/agent-versions.md` (deferred, `docs/NOT_BUILT_YET.md`).
+- **Cursor's probe on GitHub's runners**: it needs the human's login, which never goes into a secret.

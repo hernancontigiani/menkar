@@ -121,3 +121,14 @@ human's home, service or credentials.
 
 > Replaced 2026-12-07: Codex's compression of old rollouts is off by default in 0.169.0. It was:
 | Rollouts: `sessions/YYYY/MM/DD/rollout-<local start>-<uuid>.jsonl`, created at the first user message. Ids are UUIDv7 minted at the thread's creation. A fork carries `forked_from_id`. The process holds the rollout open, and holds both after `/new`. A thread untouched for a week is zstd-compressed | measured 0.169.0 (items 9, 10, 18–20); zstd read 0.169.0 | `docs/sessions.md` |
+
+## On a Menkar release
+
+> Replaced 2026-12-08: every release's probes run on GitHub (decision 1.236, task 302). It was:
+The release-reviewer runs **`npm run release:probes <tag>`** (`scripts/agent-probes/release.mjs`)
+on the human's machine, where the agents are installed and logged in (decision 1.221, D4 and D5).
+It exports the tag (`git archive`, then `npm ci`), so every probe tests the tag's code, never the
+shared tree's; it downloads the draft's `.deb` and `SHA256SUMS`, checks them and extracts the
+  relays the human's approval of that very run. The Codex run copies `~/.codex/auth.json` into a
+- **Only the files each probe declares** (`RESULT_FILES` in its `lib`) reach the release folder,
+  `$MENKAR_FILES/release-<tag>-<sha8>/probes/`, with each probe's output and `probes.json` (`{tag,

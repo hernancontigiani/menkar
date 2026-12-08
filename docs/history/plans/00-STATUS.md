@@ -2927,3 +2927,7 @@ Deviations and what the plan did not anticipate:
 ## 2026-12-07 — plan 49's row before its D1–D10 were decided (`set`)
 
 | 1 (1.1) | 49 — Menkar on macOS (1.218) | **Block 1 done** (2026-12-07, PR #47): the app builds on GitHub's Mac and 196 to 197 of 205 test files pass; `macos / unit` is red and not required until block 2. Blocks 2 and 3 need no answer; blocks 4 to 8 wait on its D1–D10 (topic 132) |
+
+## 2026-12-08 — 2.23 before Core, and v1.0.1's dry run (`set`)
+
+| 2.23 | What Cloudsmith leaves us after its trial, which ended on 2026-12-07 (its Billing page): whether OIDC and the service account `sa-menkar` still work, since its pricing page lists both as paid and the upload uses both, with the API key as the fallback; and which open-source allowance applies, the 50 GB stored and 200 GB delivered a month of its policy or the 500 MB and 1 GB that Billing showed that day. Looked at on 2026-12-08 without waiting for Cloudsmith's answer (the human, 2026-12-07; task 279) | the human, `set` | 1.0.1's upload to the APT and RPM repository |

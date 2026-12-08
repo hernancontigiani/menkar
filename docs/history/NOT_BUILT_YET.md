@@ -309,3 +309,10 @@ inbox to the model off the human's screen.
 2026-11-19 (plan 44, D3): the reading is every project's; away is already every project's, and a
 2026-11-19 (plan 44): checked on Linux only, where reading `journal.jsonl` while the app renames
 2026-11-28 (decision 1.221, plan 48): the release check and the release-reviewer stop at these.
+
+## Agent probes on GitHub's runners
+
+> Replaced 2026-12-08: its trigger fired and it was built, `release-probes.yml` (decision 1.236, task 302). It was:
+- **Agent probes on GitHub's runners**: they would need each agent pinned on the runner, a second
+  place to keep versions in step, and Cursor's login, which never goes into a secret. **Trigger:**
+  a release whose probes the reviewer could not run on the human's machine.

@@ -171,10 +171,33 @@ its `README.md` says; never the human's home, service or credentials.
 
 ## On a Menkar release
 
-The release-reviewer runs **`npm run release:probes <tag>`** (`scripts/agent-probes/release.mjs`)
-on the human's machine, where the agents are installed and logged in (decision 1.221, D4 and D5).
-It exports the tag (`git archive`, then `npm ci`), so every probe tests the tag's code, never the
-shared tree's; it downloads the draft's `.deb` and `SHA256SUMS`, checks them and extracts the
+**Every release's probes run on GitHub** (decision 1.236, 2026-12-08), not on the human's machine:
+`set` starts `gh workflow run release-probes.yml -f tag=<tag> -f run=<the tag's release run>`, and the
+release-reviewer reads its artifact `release-probes-<tag>`. The workflow installs the agents and runs
+**`npm run release:probes`** (`scripts/agent-probes/release.mjs`) once; a failed probe is a finding,
+not something to try again.
+
+- **The versions are the tag's `versions.validated`**, read from its descriptors by the workflow, so
+  there is no second place to keep in step. The job fails when an agent's `--version` prints another.
+- **Where each comes from, and what it is checked against**:
+
+| Agent | Source | Checked against |
+|---|---|---|
+| Claude Code | `downloads.claude.ai/claude-code-releases/<version>/linux-x64/claude` | the sha256 in the version's `manifest.json`, whose GPG signature must be by Anthropic's release key (its fingerprint is in the workflow) |
+| Codex | the GitHub release `rust-v<version>` of `openai/codex`, `codex-package-x86_64-unknown-linux-musl.tar.gz` | the release's own `codex-package_SHA256SUMS`; its `.sigstore` signature is not verified |
+| OpenCode | the GitHub release `v<version>` of `anomalyco/opencode`, `opencode-linux-x64.tar.gz` (2.x is not in npm's `opencode-ai`) | the release's own `SHA256SUMS`; its GitHub attestation is not verified, since that needs a token |
+
+  A checksum file from the same release catches a broken download, not a release that was replaced.
+- **What the runner needs besides**: `bubblewrap`, and user namespaces allowed for any program
+  (`kernel.apparmor_restrict_unprivileged_userns=0`), for the shell command that Codex's `orchestrator`
+  runs in its sandbox; `ripgrep` in `/usr/bin`, which OpenCode would otherwise download during a probe.
+  On the human's machine, sessions inside Menkar get user namespaces from its AppArmor profile.
+- **No login is there**: the models are stand-ins. Cursor's probe needs the human's login, which
+  never goes to GitHub, so it stays a paid run on their machine, as does a real model (below).
+
+`release:probes` exports the tag (`git archive`, then `npm ci`), so every probe tests the tag's code,
+never the shared tree's; it takes the release run's packages (`--packages`) or, without it, downloads
+the draft's `.deb` and `SHA256SUMS`; it checks them and extracts the
 `.deb` (`dpkg-deb -x`); it never installs. Each probe runs against `/opt/Menkar/menkar` of that
 extraction, in throwaway homes under `/tmp/menkar-release-probes-<random>/`, removed at the end,
 and each agent's `--version` is recorded beside its result: a silently upgraded agent changes
@@ -189,12 +212,14 @@ what is checked.
 
 - **A run that spends the human's own plan** (`--cursor`, `--real-model codex`) exits 2 before
   starting any agent unless given `--approved-by-human`, which the reviewer passes only after `set`
-  relays the human's approval of that very run. The Codex run copies `~/.codex/auth.json` into a
+  relays the human's approval of that very run. It runs on the human's machine, never in the
+  workflow, which a test keeps free of these flags and of any secret.
+  The Codex run copies `~/.codex/auth.json` into a
   `mkdtemp` folder (mode 700, removed in a `finally`), refuses while an earlier copy exists or when
   the access token expires within the hour, and says plainly when Codex refreshed it during the run
   (the human's own Codex is then logged out and needs `codex login`).
-- **Only the files each probe declares** (`RESULT_FILES` in its `lib`) reach the release folder,
-  `$MENKAR_FILES/release-<tag>-<sha8>/probes/`, with each probe's output and `probes.json` (`{tag,
+- **Only the files each probe declares** (`RESULT_FILES` in its `lib`) reach the results (the artifact,
+  then `$MENKAR_FILES/release-<tag>-<sha8>/probes/`), with each probe's output and `probes.json` (`{tag,
   deb: {file, sha256, version}, probes: [{agent, version, id, status}]}`), through the release
   check's evidence writer: never a login's file name, never a token-shaped text.
 - **Claude Code's real model** at a release is deferred (`docs/NOT_BUILT_YET.md`): the team's daily
