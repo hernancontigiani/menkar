@@ -251,6 +251,8 @@ export const es: Partial<Record<keyof typeof en, string>> = {
   'files.add': 'Agregar',
   'files.openInMenkar': 'Abrir en Menkar',
   'files.openWithSystem': 'Abrir con la aplicación del sistema',
+  'files.copyName': 'Copiar el nombre del archivo',
+  'files.copyPath': 'Copiar la ruta del archivo',
   'files.moveToTrash': 'Mover a la papelera',
   'files.notTrashed': 'No se pudo mover el archivo a la papelera.',
   'files.more': '{n} más…',

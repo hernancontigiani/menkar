@@ -44,3 +44,9 @@
 
 > Left on 2026-11-24: a Cursor resume is given no `--add-dir` (1.214, task 228).
   with no project gets the shared file. Cursor has no such setting. Never a write to
+
+## The Files section
+
+> Left on 2026-12-09: the menu gained "Copy file name" and "Copy file path" (task 303).
+  file can't be shown (`checkProjectFile`), "Open with the system's app", and "Move to Trash".
+  Ctrl+click on a terminal link or path still opens with the system's app.

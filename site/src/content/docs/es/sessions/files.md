@@ -43,7 +43,7 @@ para lo que una sesión prepara para que compartas.
   los archivos se mueven a la carpeta del proyecto. Un aviso ofrece :ui[files.undo] por unos
   segundos.
 - Hacé doble clic en un archivo para abrirlo; clic derecho para :ui[files.openInMenkar],
-  :ui[files.openWithSystem] o :ui[files.moveToTrash].
+  :ui[files.openWithSystem], :ui[files.copyName], :ui[files.copyPath] o :ui[files.moveToTrash].
 - Arrastrá un archivo de la lista a otra aplicación, como una ventana de mail o de chat.
 
 Cada sesión que Menkar inicia en el proyecto encuentra la ruta de la carpeta en `$MENKAR_FILES`, y

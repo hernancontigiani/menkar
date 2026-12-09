@@ -245,6 +245,8 @@ export const en = {
   'files.add': 'Add',
   'files.openInMenkar': 'Open in Menkar',
   'files.openWithSystem': 'Open with the system’s app',
+  'files.copyName': 'Copy file name',
+  'files.copyPath': 'Copy file path',
   'files.moveToTrash': 'Move to Trash',
   'files.notTrashed': 'The file could not be moved to the trash.',
   'files.more': '{n} more…',

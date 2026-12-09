@@ -803,6 +803,13 @@ async function fileMenu(name: string, at: { x: number; y: number }): Promise<voi
         label: t('files.openWithSystem'),
         run: () => void act({ type: 'openProjectFile', name, with: 'system' }),
       },
+      'separator',
+      { label: t('files.copyName'), run: () => void act({ type: 'copyText', text: name }) },
+      {
+        label: t('files.copyPath'),
+        run: () => void act({ type: 'copyProjectFilePath', name }),
+      },
+      'separator',
       { label: t('files.moveToTrash'), run: () => void trashFile(name) },
     ],
     at,

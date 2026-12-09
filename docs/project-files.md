@@ -45,8 +45,13 @@ the renderer draws the section and names files, never paths.
   app (`shell.openPath`), with no toast (decision 1.65, 2026-11-11). Main runs the check, async,
   then decides (`openProjectFile`); the renderer only names the file.
 - **Right click** shows "Open in Menkar", disabled with the check's reason as its tooltip when the
-  file can't be shown (`checkProjectFile`), "Open with the system's app", and "Move to Trash".
-  Ctrl+click on a terminal link or path still opens with the system's app.
+  file can't be shown (`checkProjectFile`), "Open with the system's app", then "Copy file name"
+  and "Copy file path", then "Move to Trash" (the copies: decided 2026-12-09, task 303). Ctrl+click
+  on a terminal link or path still opens with the system's app.
+- **Copy file name** puts the file's name on the clipboard; **Copy file path** its full path, for
+  pasting in a terminal or to an agent. Main resolves the path as for a drag
+  (`copyProjectFilePath`): a name outside the project's folder copies nothing. Neither shows a
+  confirmation, as no copy in Menkar does.
 - **Move to Trash** (decisions 1.88, 1.97, 2026-11-12) sends the file to the system's trash
   (`shell.trashItem`, never a delete) with no confirmation: the trash gives it back. A file open in
   file tabs, in any window, has those tabs closed after it is trashed. When its editor has unsaved

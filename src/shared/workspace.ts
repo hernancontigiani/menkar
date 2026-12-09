@@ -188,6 +188,7 @@ export type Action =
     }
   | { readonly type: 'checkProjectFile'; readonly name: string }
   | { readonly type: 'dragProjectFile'; readonly name: string }
+  | { readonly type: 'copyProjectFilePath'; readonly name: string }
   // To the system's trash, closing the file's tabs in every window; without `force`, unsaved edits
   // in them come back as `unsaved` to ask first.
   | { readonly type: 'trashProjectFile'; readonly name: string; readonly force?: boolean }

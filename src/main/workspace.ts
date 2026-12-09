@@ -4153,6 +4153,11 @@ export async function runAction(contents: WebContents, action: Action): Promise<
     case 'dragProjectFile':
       await dragProjectFile(contents, w.shown, action.name)
       return {}
+    case 'copyProjectFilePath': {
+      const path = projectFilePath(w.shown, action.name)
+      if (path) clipboard.writeText(path)
+      return {}
+    }
     case 'trashProjectFile': {
       const path = projectFilePath(w.shown, action.name)
       if (!path) return {}
