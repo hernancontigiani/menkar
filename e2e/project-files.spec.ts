@@ -368,6 +368,8 @@ test('decision 1.65: a double-click opens a Markdown file in a Menkar file tab a
     await expect(page.locator('.menu-item')).toHaveText([
       'Open in Menkar',
       'Open with the system’s app',
+      'Copy file name',
+      'Copy file path',
       'Move to Trash',
     ])
     await expect(inMenkar).toBeDisabled()
@@ -423,6 +425,53 @@ test('decision 1.88: "Move to Trash" in a file’s right-click menu sends that f
     // Main resolves the path: a crafted name outside the folder is refused.
     await act(page, { type: 'trashProjectFile', name: '../x' })
     expect(await recorded(app, 'trashed')).toEqual([join(dirs.folder, 'draft.txt')])
+  } finally {
+    await launched.close()
+  }
+})
+
+test('"Copy file name" puts the file’s name on the clipboard and "Copy file path" its full path, resolved by main; a crafted name outside the folder copies nothing', async () => {
+  let d: Dirs | undefined
+  const launched = await launchApp({
+    prepare: (dirs) => {
+      const set = setUp(dirs)
+      d = set.d
+      mkdirSync(set.d.folder, { recursive: true })
+      writeFileSync(join(set.d.folder, 'notes.md'), '# Notes\n')
+      const file = join(dirs.root, 'config', 'menkar', 'projects.json')
+      const json = JSON.parse(readFileSync(file, 'utf8'))
+      json.projects[0].files_folder = PROJECT
+      writeFileSync(file, JSON.stringify(json))
+      return set.env
+    },
+  })
+  if (!d) throw new Error('no dirs')
+  const dirs = d
+  try {
+    const { app, window: page } = launched
+    const clip = () => app.evaluate(({ clipboard }) => clipboard.readText())
+    const setClip = (text: string) =>
+      app.evaluate(({ clipboard }, t) => clipboard.writeText(t), text)
+    await expect.poll(() => fileRows(page)).toEqual(['notes.md'])
+    const row = page.locator('#files-section .file-row[data-file="notes.md"]')
+
+    await setClip('before')
+    await row.click({ button: 'right' })
+    await page.locator('.menu-item', { hasText: 'Copy file name' }).click()
+    await expect.poll(clip).toBe('notes.md')
+    await expect(page.locator('.toast')).toHaveCount(0)
+
+    await row.click({ button: 'right' })
+    await page.screenshot({ path: 'test-results/file-menu-copy.png' })
+    await page.locator('.menu-item', { hasText: 'Copy file path' }).click()
+    await expect.poll(clip).toBe(join(dirs.folder, 'notes.md'))
+    await expect(page.locator('.toast')).toHaveCount(0)
+
+    writeFileSync(join(dirs.root, 'x'), 'secret')
+    await setClip('untouched')
+    await act(page, { type: 'copyProjectFilePath', name: '../x' })
+    await act(page, { type: 'copyProjectFilePath', name: join(dirs.root, 'x') })
+    expect(await clip()).toBe('untouched')
   } finally {
     await launched.close()
   }

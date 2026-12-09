@@ -40,7 +40,7 @@ for you to share.
 - Click :ui[files.add] and choose files: the chooser opens in your Downloads folder, and the files
   move into the project's folder. A toast offers :ui[files.undo] for a few seconds.
 - Double-click a file to open it; right-click it for :ui[files.openInMenkar],
-  :ui[files.openWithSystem] or :ui[files.moveToTrash].
+  :ui[files.openWithSystem], :ui[files.copyName], :ui[files.copyPath] or :ui[files.moveToTrash].
 - Drag a file from the list into another app, such as a mail or chat window.
 
 Every session Menkar starts in the project finds the folder's path in `$MENKAR_FILES`, and a Claude
