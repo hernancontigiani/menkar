@@ -44,6 +44,9 @@ export interface TitleBar {
 export interface Platform {
   // The processes under `root`, nearest first, at most `levels` down.
   descendants(root: number, levels: number): Promise<readonly Process[]>
+  // The start of each of these that still runs, as `descendants` gives it. One that ended, or that
+  // cannot be read, is not in it.
+  starts(pids: readonly number[]): Promise<ReadonlyMap<number, string>>
   // The files these processes hold open, by their resolved paths.
   openFiles(pids: readonly number[]): Promise<readonly string[]>
   // Hangs up a terminal's shell and its foreground job, then ends what outlives that. `reaping()`

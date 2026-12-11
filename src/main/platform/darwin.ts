@@ -87,6 +87,11 @@ export function darwinOver(deps: DarwinDeps): Platform {
         }),
       )
     },
+    starts: async (pids) => {
+      if (pids.length === 0) return new Map()
+      const rows = (await table()).filter((row) => pids.includes(row.pid) && row.state !== 'Z')
+      return new Map(rows.map((row) => [row.pid, row.start]))
+    },
     openFiles: async (pids) =>
       pids.length === 0
         ? []

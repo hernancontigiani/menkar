@@ -164,3 +164,6 @@ PID; `/tmp/.cursor/<slug>/` and `/tmp/cursor-askpass-*.sock` the run made remove
 | The context reading: the catalog's `limit.context` from the `kv` row; none for a model outside the catalog, while OpenCode's footer uses the user's config | measured 2.3.0 (none shown for a config-only provider); a catalog model not checked with a stand-in | `docs/usage.md` |
 | D9: a turn of the session in another server is detected at a resume, and one Menkar line is drawn in the pane, plus a log notice | measured 2.3.0 (task 198) | `docs/agents.md` |
 | The version word: `opencode --version` prints `opencode v2.3.0` (in colour under `FORCE_COLOR`); read with `NO_COLOR` as `2.3.0` | measured 2.3.0 (task 198, re-check) | `docs/agent-versions.md` |
+
+> Replaced 2026-12-11: Menkar ends the MCP servers a SIGKILL leaves (task 290). It was:
+| Menkar's own server: `opencode serve --stdio --port <p>` with `OPENCODE_PASSWORD` and `OPENCODE_CONFIG_CONTENT`; it exits when its stdin closes (also after a SIGKILL of Menkar) and takes its MCP children with it; the password does not reach them | the end on a closed stdin and after a SIGKILL of Menkar measured 2.5.1 (`alone.spec.ts`); the password 2.3.0 (task 198). A SIGKILL of the server itself leaves the MCP servers that do not end with their stdin (measured 2.3.0 and 2.5.1; task 290) | `docs/agents.md` |

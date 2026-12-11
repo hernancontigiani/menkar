@@ -315,6 +315,25 @@ describe('what an agent runs and holds open', () => {
     ])
   })
 
+  test('the starts of pids are those their parent’s reading gives, from one ps; one that ended, a zombie included, has none', async () => {
+    table = [
+      { pid: 41, ppid: 40, start: 'Mon Dec  7 13:04:05 2026' },
+      { pid: 42, ppid: 40, stat: 'Z' },
+      { pid: 43, ppid: 40 },
+    ]
+    const [found] = await system.descendants(40, 1)
+    runs = []
+    const starts = await system.starts([41, 42, 99])
+    expect(runs).toEqual(['/bin/ps'])
+    expect([...starts]).toEqual([[41, found?.start]])
+    expect(found?.start).toBe('Mon Dec  7 13:04:05 2026')
+    runs = []
+    expect((await system.starts([])).size).toBe(0)
+    expect(runs).toEqual([])
+    failing = true
+    await expect(system.starts([41])).rejects.toThrow('ps did not run')
+  })
+
   test('Codex’s rollout is found through a link: lsof answers with the resolved path', async () => {
     const real = join(root, 'real-codex')
     mkdirSync(join(real, 'sessions'), { recursive: true })

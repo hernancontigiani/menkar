@@ -64,7 +64,9 @@ test('the processes under a shell are found with their arguments and start, and 
   expect(found.start).toBeTruthy()
   // The same process read again has the same start.
   expect((await platform().descendants(pty.pid, 3))[0]?.start).toBe(found.start)
+  expect([...(await platform().starts([found.pid]))]).toEqual([[found.pid, found.start]])
   platform().hangUp(pty.pid)
   await allReaped()
   expect(processAlive(found.pid)).toBe(false)
+  expect((await platform().starts([found.pid])).size).toBe(0)
 }, 25_000)
