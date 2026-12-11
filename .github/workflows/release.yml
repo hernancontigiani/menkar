@@ -163,7 +163,7 @@ jobs:
       - name: Cloudsmith, by OIDC
         id: oidc
         continue-on-error: true
-        uses: cloudsmith-io/cloudsmith-cli-action@43ad6309c0e532af72d816fb256fa2f3161f765a # v3.3.1
+        uses: cloudsmith-io/cloudsmith-cli-action@3efe6b9471642fbe111d3dd158894310b3457e56 # v3.4.1
         with:
           cli-version: '1.32.0'
           oidc-namespace: menkar
@@ -173,7 +173,7 @@ jobs:
       # A key given to the action takes precedence over the OIDC settings the step above exported.
       - name: Cloudsmith, by API key (OIDC was refused)
         if: steps.oidc.outcome == 'failure'
-        uses: cloudsmith-io/cloudsmith-cli-action@43ad6309c0e532af72d816fb256fa2f3161f765a # v3.3.1
+        uses: cloudsmith-io/cloudsmith-cli-action@3efe6b9471642fbe111d3dd158894310b3457e56 # v3.4.1
         with:
           cli-version: '1.32.0'
           api-key: ${{ secrets.CLOUDSMITH_API_KEY }}
