@@ -92,6 +92,15 @@ over IPC
   row replaces it. Only a session whose id its pane knows at start (`start_session`); one from New
   binds its id only when its transcript appears (`docs/NOT_BUILT_YET.md`).
 
+- **On macOS a watch can miss a change** (plan 49, 2026-12-11). In libuv's source, `watch()` returns
+  before the system's stream exists, and each new watch makes again the one stream all the watches of
+  the process share. So there `platform().watch` (`src/main/platform/reread.ts`) also has the folder
+  read again 500 ms after any watch starts or ends, and every 5 s; the sessions' folders every 60 s
+  and the context readings every 15 s, since a scan costs more and the next message brings an event
+  anyway. A caller that polls by itself (`remote-live.ts`, `control.ts`) says so and gets no second
+  timer. The callback's name is then null, which means "read the whole folder". On Linux it is
+  `fs.watch` alone, and nothing is read again.
+
 ## A session that changes id in its tab
 
 Decisions 1.56 and 1.57 (2026-11-11). Inside a running Claude Code, `/clear` starts a new session
@@ -105,6 +114,8 @@ the new id, and so does the saved tab.
   another id. A start Menkar made with `--resume` names the pane's own id, so nothing moves. A
   Codex tab learns it from the turn-end record its `notify` program writes; a fork made there is
   followed as a resume (`docs/agents.md`, "Codex: binding a tab to its thread").
+  With no file name in a watch's event, main reads the records written since it last looked, in their
+  order, and never takes a pane back to one older than the last it followed.
 - **After a clear** (`followNewId`, `src/core/projects/rekey.ts`) the new id takes the old one's
   place: its spot in the project's members, its group and its hidden flag.
   Nothing changes when the new id already is in a project.
@@ -236,6 +247,9 @@ is shown as written; none is `—`).
     the pane knows it) and its start time (`/proc/<pid>/stat`, field 22), so a reused pid is not
     taken for it. The folder is watched (250 ms debounce) and polled every 5 s, since a watch can
     miss events; the result rides on the agent-state push, `remoteLive` per pane.
+    On macOS the command and the start come from `ps`: `comm`, the program as it was started, and
+    `lstart` under `LC_ALL=C TZ=UTC`, the text Claude Code writes there as `procStart`, trimmed at its
+    ends only (read in 2.1.337 by `claude-cli`; not yet seen on a Mac).
   - **The fallback**: the format is undocumented, so a missing or unreadable file, an unexpected
     shape, or a pid that does not match reads as *unknown*, never as off. Then a running session
     in Menkar's list, or one started with the flag, keeps the phone with the tooltip "Remote

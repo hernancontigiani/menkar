@@ -1,13 +1,13 @@
 import { shellQuote } from '../../command'
 import { PANE_ENV } from '../../context/statusline'
 import { AGENT_ENV } from '../../control/files'
+import { DIRS_ENV } from '../../paths'
 import type { McpMount } from '../types'
 import { tomlString } from './config'
 
 // Codex gives a stdio server only a few variables of its own environment, so the pane's is not
 // inherited: the caller is named in `env`, and the server finds Menkar's state directories through
-// the XDG names Codex forwards from the pane's environment when they are set.
-const FORWARDED = ['XDG_CACHE_HOME', 'XDG_CONFIG_HOME', 'XDG_DATA_HOME']
+// the names Codex forwards from the pane's environment when they are set.
 
 export const DIRECT_KEY = 'features.code_mode.direct_only_tool_namespaces'
 
@@ -25,7 +25,7 @@ export const mcp: McpMount = {
       ...set('command', tomlString(ctx.execPath)),
       ...set('args', `[${tomlString(ctx.mcpServer)}]`),
       ...set('env', `{${table}}`),
-      ...set('env_vars', `[${FORWARDED.map(tomlString).join(',')}]`),
+      ...set('env_vars', `[${DIRS_ENV.map(tomlString).join(',')}]`),
       // Menkar's tools run with no approval card, as Claude's permission entry for them does.
       ...set('default_tools_approval_mode', tomlString('approve')),
       // Code-mode models otherwise reach the tools only through the exec tool, by a name the model

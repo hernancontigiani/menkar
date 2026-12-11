@@ -163,24 +163,22 @@ and the package service carrying both.
 **Trigger:** a user asks for it. First question: an ARM runner on GitHub's free plan, or a
 cross-build on the x64 one, and which machine checks the result by hand before a release.
 
-### Ending what outlives a hang-up on macOS and Windows
+### Ending what outlives a hang-up on Windows
 
-After a pty is hung up, its session's survivors are found through Linux's `/proc` (sid = the
-shell's pid) and get SIGCONT, SIGTERM and then SIGKILL (`src/main/reap.ts`). macOS has no `/proc`,
-and Windows has neither sessions nor these signals, so there only the hang-up itself is sent.
+After a pty is hung up, what outlives it gets SIGCONT, SIGTERM and then SIGKILL, found by the
+session id in `/proc` on Linux and by the shell's terminal on macOS (`docs/window.md`, "Closing hangs
+up"). Windows has neither sessions nor these signals.
 
-**Trigger:** native Windows (the entry above) or a macOS port. First question: how node-pty's
-ConPTY ends its child tree on Windows, and whether macOS's `ps -o sess` gives the same session to
-follow.
+**Trigger:** native Windows (the entry above). First question: how node-pty's ConPTY ends its child
+tree there.
 
-### The live Remote Control phone on macOS and Windows
+### The live Remote Control phone on Windows
 
-The claude process behind a pane is found through Linux's `/proc` (its shell's children and their
-command lines, and the start time that guards a reused pid). macOS and Windows have no `/proc`, so
-there the phone falls back to the app's own list.
+The claude process behind a pane is found by `Platform.descendants`, through `/proc` on Linux and
+`ps` on macOS. Windows has neither, so there the phone would fall back to the app's own list.
 
-**Trigger:** native Windows (above) or a macOS port. First question: whether Claude Code's
-registry keeps the same shape there, and how each system lists a process's children.
+**Trigger:** native Windows (above). First question: whether Claude Code's registry keeps the same
+shape there, and how the system lists a process's children.
 
 ### An MCP server for usage
 

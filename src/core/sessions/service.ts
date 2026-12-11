@@ -1,4 +1,4 @@
-import { type FSWatcher, watch } from 'node:fs'
+import { watch } from 'node:fs'
 import { descriptorOf } from '../agents/descriptors'
 import { AGENT_IDS } from '../agents/ids'
 import { kitOf } from '../agents/registry'
@@ -87,7 +87,24 @@ export class Coalescer {
   }
 }
 
+interface SessionsWatch {
+  close(): void
+  on(event: 'error', listener: (error: Error) => void): unknown
+}
+
+// How a folder is watched: the system's own watch, unless main gives one that makes up for what the
+// system's misses.
+export type WatchDir = (
+  dir: string,
+  options: { readonly persistent: boolean; readonly rereadMs: number },
+  changed: () => void,
+) => SessionsWatch
+
+// A scan reads every agent's folders, and the next message of any session brings one anyway.
+const REREAD_MS = 60_000
+
 export interface ServiceOptions {
+  readonly watch?: WatchDir
   // Where each agent's sessions are; by default, where its catalog keeps them.
   readonly roots?: () => Roots
   readonly installed?: () => Promise<Installed>
@@ -118,7 +135,8 @@ export class SessionsService {
   readonly #scanner = new SessionScanner()
   readonly #coalescer: Coalescer
   readonly #listeners = new Set<(list: readonly SessionInfo[]) => void>()
-  #watchers = new Map<string, FSWatcher>()
+  readonly #watch: WatchDir
+  #watchers = new Map<string, SessionsWatch>()
   #discovered: DiscoveredSession[] = []
   #state: State | undefined
   #stateLoaded: Promise<void> | undefined
@@ -129,6 +147,8 @@ export class SessionsService {
 
   constructor(options: ServiceOptions) {
     this.#options = options
+    this.#watch =
+      options.watch ?? ((dir, { persistent }, changed) => watch(dir, { persistent }, changed))
     this.#coalescer = new Coalescer(() => this.#scan(), options.debounceMs ?? RESCAN_DEBOUNCE_MS)
   }
 
@@ -234,7 +254,9 @@ export class SessionsService {
     for (const dir of wanted) {
       if (this.#watchers.has(dir)) continue
       try {
-        const watcher = watch(dir, { persistent: false }, () => this.#coalescer.request())
+        const watcher = this.#watch(dir, { persistent: false, rereadMs: REREAD_MS }, () =>
+          this.#coalescer.request(),
+        )
         watcher.on('error', (error) => {
           log.warn('stopped watching a sessions folder', { dir, error })
           watcher.close()

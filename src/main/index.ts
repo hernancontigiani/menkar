@@ -100,9 +100,8 @@ handle('sessions:set-hidden', async (_event, { ids, hidden }) => {
 handle('projects:get', () => projectsSnapshot())
 handle('skills:list', (_event, { session }) => roleSkills(session))
 
-// Before `ready`: Chromium opens its profile at startup. Windows and macOS keep Electron's default,
-// already a per-app folder of the platform.
-if (process.platform === 'linux') app.setPath('userData', electronUserData())
+// Before `ready`: Chromium opens its profile at startup.
+app.setPath('userData', electronUserData())
 
 async function start(): Promise<void> {
   await app.whenReady()

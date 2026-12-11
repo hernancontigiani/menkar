@@ -19,6 +19,9 @@ what neither says: why each piece, and what was rejected.
   never at the Markdown documents or the site's pages.
 - **Vitest** for `src/core/` and main-side logic. `tests/setup.ts` points `HOME` and the XDG
   directories at a temporary directory before any test runs.
+  On macOS the three folders are
+  `MENKAR_DIRS_ROOT`'s instead (read there only), and the temporary directory's path is the resolved
+  one, since `/var` is a link there.
 - **Node `>=22.15.0`** (`package.json`'s `engines`): Codex's compressed rollouts are read with
   zlib's zstd stream (`createZstdDecompress`), which Node has from 22.15.0 on. The app itself runs
   on Electron's Node (24 with Electron 45); the floor is for Vitest and the scripts, which run on
@@ -70,7 +73,8 @@ what neither says: why each piece, and what was rejected.
 - **Electron is never started bare for a check**: without `HOME` and the XDG variables pointed
   elsewhere it writes its profile to the developer's `~/.config/menkar/`.
 - **node-pty is rebuilt for Electron** by `postinstall` (`@electron/rebuild`): the binary npm
-  builds is for Node's ABI and does not load in Electron. Nothing under Vitest loads node-pty.
+  builds is for Node's ABI and does not load in Electron. Once rebuilt it loads in Node too, so
+  `tests/main/platform/hangup.test.ts` closes a real terminal under Vitest (2026-12-11).
 - **`npm install` may not fetch Electron's binary**; `node node_modules/electron/install.js` does.
   On a fresh install Electron 45 fetches it at its first `require`, so the hosted e2e job runs
   `install.js` before the suite: left to the suite, each Playwright worker fetched and unpacked it at
@@ -86,6 +90,7 @@ what neither says: why each piece, and what was rejected.
 | Script | What it holds |
 |---|---|
 | `scripts/check-code-rules.mjs` | No `Date.now()` / `new Date()` outside `src/core/clock.ts` (in `src/` and `tests/`); nothing under `src/core/` imports `electron` or a file outside `src/core/`; no `any` without a `biome-ignore` reason on its line or the one above |
+| `scripts/check-code-rules.mjs`, the system's rule (2026-12-11) | Under `src/`, `process.platform` and `node:os`'s `platform` and `type` are read only in `src/main/platform/`, `src/main/index.ts`, `src/core/paths.ts`, `src/core/launch.ts` and the preload; everything else asks `platform()` |
 | `scripts/check-code-rules.mjs`, the agent rules (1.135) | Outside an agent's folders (`src/core/agents/<id>/`, `src/main/agents/<id>/`), `ids.ts`, `descriptors.ts`, the two registries, `tests/` and `e2e/`: no string literal that is an agent's id or command (`agent-literal`); no property, key or element access named as an id (`agent-property`); no declared name with an id as a word part, `claudeArgs` (`agent-identifier`); no `DEFAULT_AGENT` or `CLASSIFIER_AGENT` compared or switched on, outside `ids.ts` and the registries (`agent-default`). An agent's folder is imported only by its registry, its own folders, and `descriptors.ts` for its `descriptor.ts`, never from another agent's or `agents/shared/` (`agent-import`, tests exempt). The descriptors import only descriptors and `ids.ts` (types aside), and the renderer and the MCP server program import no registry or kit (`descriptors-node-free`). The ids and commands are read from `ids.ts` and the descriptors |
 | `scripts/check-code-rules.mjs`, its `ALLOWED` map | The agent rules' known sites, counted per file and rule, each with its reason (the block that moves it, or why it stays): a file with more hits than its entry fails, so a count only goes down. The older rules have no allowance |
 | `scripts/check-i18n.mjs` | Every `t()` key under `src/` is in the English catalog, and no translation has a key English lacks (`docs/foundations.md`) |
@@ -193,6 +198,9 @@ answers to the questions the macOS code depends on (`ps`, `lsof`, a folder's wat
 temporary folder, a window's focus). The script always ends well, asks nothing off the hosted
 runner, and gives what it runs no token, because the log is public. The job's first run took 2 min
 39 s; its limit is 15 minutes, as for the Linux jobs.
+Since 2026-12-11 the script also asks, with a real
+terminal (node-pty), which terminal and foreground group `ps` shows before and after a shell ends, how
+many changes a watch misses right after it starts, and whether the runner's screen can be larger.
 
 The release workflow checks its tag with `scripts/release-version.mjs` (the tag is `v` +
 `package.json`'s version, no pre-release) and writes its notes with `scripts/release-notes.mjs`

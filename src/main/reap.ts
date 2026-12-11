@@ -4,9 +4,9 @@ import { log } from '../core/log'
 // After a pty is hung up, nothing of it may be left: an agent that ignores SIGHUP (Claude Code's
 // background backend does, when it does not own the terminal) outlives its shell, and one stopped
 // before its shell died stays stopped for good, reparented, and still registered as a session.
-// So every process still in the pty's session (sid = the shell's pid) after TERM_AFTER_MS gets
-// SIGCONT and SIGTERM, and whatever is left KILL_AFTER_MS later gets SIGKILL. Nothing is typed.
-// Linux only: elsewhere there is no /proc to read, and nothing is escalated.
+// So every process still in the pty's session after TERM_AFTER_MS gets SIGCONT and SIGTERM, and
+// whatever is left KILL_AFTER_MS later gets SIGKILL. Nothing is typed. Which processes those are is
+// each system's to tell: on Linux, here, the ones whose session is the shell's pid in /proc.
 
 export const TERM_AFTER_MS = 3000
 export const KILL_AFTER_MS = 2000
@@ -75,55 +75,86 @@ const realDeps: ReapDeps = {
 
 const pending = new Set<Promise<void>>()
 
-function send(deps: ReapDeps, pid: number, signal: NodeJS.Signals): void {
+// To a process, or to a process group as a negative number. One that ended meanwhile is no error,
+// and one of another user's (a `sudo` left running) is logged and left.
+export function send(kill: ReapDeps['kill'], target: number, signal: NodeJS.Signals): void {
   try {
-    deps.kill(pid, signal)
+    kill(target, signal)
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code !== 'ESRCH') throw error
+    const code = (error as NodeJS.ErrnoException).code
+    if (code === 'EPERM') log.warn('a process could not be signalled', { pid: target, signal })
+    else if (code !== 'ESRCH') throw error
   }
 }
 
-// Resolves once the session is empty, or once SIGKILL has gone to what was left.
-export function reapSession(sid: number, deps: ReapDeps = realDeps): Promise<void> {
-  const left = () => deps.list().filter((p) => p.sid === sid && p.state !== 'Z')
-  const done = new Promise<void>((resolve) => {
+// SIGHUP to a process, or to a process group as a negative number.
+export function hup(target: number): void {
+  send(realDeps.kill, target, 'SIGHUP')
+}
+
+// Work a quit waits for, from the call itself.
+export function heldUntil(done: Promise<void>): Promise<void> {
+  pending.add(done)
+  void done.then(() => pending.delete(done))
+  return done
+}
+
+export interface Survivor {
+  readonly pid: number
+  readonly state: string
+}
+
+// Resolves once nothing is left, or once SIGKILL has gone to what was left. `left` is asked again
+// before each signal, so none goes to a process that ended meanwhile.
+export function endSurvivors(
+  session: number,
+  left: () => readonly Survivor[] | Promise<readonly Survivor[]>,
+  kill: ReapDeps['kill'] = realDeps.kill,
+): Promise<void> {
+  return new Promise<void>((resolve, reject) => {
     let waited = 0
     let termed = false
-    const tick = () => {
-      const survivors = left()
+    const act = (survivors: readonly Survivor[]) => {
       if (survivors.length === 0) return resolve()
       if (!termed && waited >= TERM_AFTER_MS) {
         termed = true
         for (const p of survivors) {
           log.warn('a process outlived its terminal’s hang-up: SIGCONT and SIGTERM', {
             pid: p.pid,
-            session: sid,
+            session,
             state: p.state,
             signal: 'SIGTERM',
           })
-          send(deps, p.pid, 'SIGCONT')
-          send(deps, p.pid, 'SIGTERM')
+          send(kill, p.pid, 'SIGCONT')
+          send(kill, p.pid, 'SIGTERM')
         }
       } else if (waited >= TERM_AFTER_MS + KILL_AFTER_MS) {
         for (const p of survivors) {
           log.warn('a process outlived SIGTERM after its terminal’s hang-up: SIGKILL', {
             pid: p.pid,
-            session: sid,
+            session,
             state: p.state,
             signal: 'SIGKILL',
           })
-          send(deps, p.pid, 'SIGKILL')
+          send(kill, p.pid, 'SIGKILL')
         }
         return resolve()
       }
       waited += POLL_MS
       setTimeout(tick, POLL_MS)
     }
+    const tick = () => {
+      const survivors = left()
+      if (survivors instanceof Promise) survivors.then(act).catch(reject)
+      else act(survivors)
+    }
     setTimeout(tick, POLL_MS)
   })
-  pending.add(done)
-  void done.then(() => pending.delete(done))
-  return done
+}
+
+export function reapSession(sid: number, deps: ReapDeps = realDeps): Promise<void> {
+  const left = () => deps.list().filter((p) => p.sid === sid && p.state !== 'Z')
+  return heldUntil(endSurvivors(sid, left, deps.kill))
 }
 
 export function reaping(): boolean {

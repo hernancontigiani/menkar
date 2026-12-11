@@ -1,4 +1,3 @@
-import { type FSWatcher, watch } from 'node:fs'
 import { readFile, writeFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { basename, dirname } from 'node:path'
@@ -7,6 +6,8 @@ import { checkFile, isClaudeData } from '../core/files/check'
 import type { Key } from '../core/i18n'
 import { log } from '../core/log'
 import { skillsPluginDir } from './control'
+import { platform } from './platform'
+import type { FolderWatch } from './platform/types'
 
 // One buffer per file for the whole app, every window and project: identity is the path resolved
 // through links. Windows are separate processes, so the buffer lives here and they follow it.
@@ -19,7 +20,7 @@ interface FileBuffer {
   bar: 'changed' | 'deleted' | null
   // The text last read from or written to disk, so the app's own save is not a change on disk.
   disk: string
-  watcher: FSWatcher | undefined
+  watcher: FolderWatch | undefined
 }
 
 export interface BufferState {
@@ -93,7 +94,7 @@ export async function openBuffer(path: string): Promise<{ path: string } | { ref
 // The folder is watched, not the file: a save by rename or a deletion would end a file watch.
 function watchFile(b: FileBuffer): void {
   try {
-    b.watcher = watch(dirname(b.path), { persistent: false }, (_event, name) => {
+    b.watcher = platform().watch(dirname(b.path), { persistent: false }, (name) => {
       if (name === null || name === basename(b.path)) void onDiskChange(b)
     })
     b.watcher.on('error', (error) =>

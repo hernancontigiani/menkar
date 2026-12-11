@@ -1,4 +1,4 @@
-import { type FSWatcher, mkdirSync, watch } from 'node:fs'
+import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { BrowserWindow } from 'electron'
 import type { ContextSource } from '../core/agents/types'
@@ -8,6 +8,8 @@ import { sessionsDir } from '../core/context/statusline'
 import { ReadingTracker } from '../core/context/tracker'
 import { log } from '../core/log'
 import { snapshotsChanged } from './control'
+import { platform } from './platform'
+import type { FolderWatch } from './platform/types'
 
 // The statusline is a script Claude Code runs after each assistant message, outside Menkar's
 // window. Electron's own binary runs it as plain Node, so no system Node is needed.
@@ -51,6 +53,9 @@ export function contextReading(sessionId: string): Reading | null {
   return tracker.get(sessionId)
 }
 
+// A reading is a file per session shown, and the next message brings the next one.
+const REREAD_MS = 15_000
+
 // Watches the statusline's session files; every window learns of a changed reading.
 export function startContextReadings(): () => void {
   const dir = sessionsDir()
@@ -61,10 +66,11 @@ export function startContextReadings(): () => void {
     }
     snapshotsChanged()
   })
-  let watcher: FSWatcher | null = null
+  let watcher: FolderWatch | null = null
   try {
-    watcher = watch(dir, (_event, name) => {
-      if (name) void tracker.fileChanged(name)
+    watcher = platform().watch(dir, { rereadMs: REREAD_MS }, (name) => {
+      if (name === null) tracker.requestAll()
+      else void tracker.fileChanged(name)
     })
     // A watch must not keep the app alive after its windows close.
     watcher.unref()

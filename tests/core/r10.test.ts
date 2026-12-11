@@ -87,7 +87,8 @@ describe('the command line', () => {
   })
 })
 
-test("the --settings file's bytes", async () => {
+// The bytes pinned are Linux's: macOS reads no XDG name, and its file is context/settings-macos.test.ts's.
+test.skipIf(process.platform === 'darwin')("the --settings file's bytes", async () => {
   // The prompt hook's guard names the inbox folder under the cache directory: pinned, as the
   // statusline's path is, so the bytes do not change with the test's temporary directory.
   vi.stubEnv('XDG_CACHE_HOME', '/home/demo/.cache')

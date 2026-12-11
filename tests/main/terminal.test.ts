@@ -1,7 +1,7 @@
 // A line of Menkar's own in a pane's terminal: shown and kept for a replay as the program's output
 // is, with the offsets a window replays from still right, and never written to the program. At a
-// start it waits for the program's first screen. The pty is the one thing faked: a test cannot run
-// node-pty's native module outside Electron.
+// start it waits for the program's first screen. The pty is the one thing faked, so each test decides
+// what the program prints and when.
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 
 const fake = vi.hoisted(() => ({

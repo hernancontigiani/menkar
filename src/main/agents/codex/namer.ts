@@ -1,5 +1,4 @@
 import { spawn } from 'node:child_process'
-import { type FSWatcher, watch } from 'node:fs'
 import { join } from 'node:path'
 import { NameIndex } from '../../../core/agents/codex/catalog'
 import { codexHome } from '../../../core/agents/codex/config'
@@ -7,10 +6,15 @@ import { descriptor } from '../../../core/agents/codex/descriptor'
 import { readRange } from '../../../core/agents/shared/jsonl'
 import { log } from '../../../core/log'
 import { withoutSessionEnv } from '../../../core/sessionenv'
+import { platform } from '../../platform'
+import type { FolderWatch } from '../../platform/types'
 import type { AfterNamer, NameOutcome } from '../types'
 
 // Codex's server answers in well under a second; past this the call is given up.
 export const NAME_WAIT_MS = 10_000
+
+// The waiting pane is looked at every second or two as well.
+const REREAD_MS = 60_000
 
 // Codex requires a client name and version; the version says nothing Codex acts on.
 const CLIENT = { name: 'menkar', version: '1' }
@@ -105,17 +109,21 @@ export const namer: AfterNamer = {
   },
 
   watch: (since, changed) => {
-    const watchers = new Map<string, FSWatcher>()
+    const watchers = new Map<string, FolderWatch>()
     let closed = false
     const arm = () => {
       if (closed) return
       for (const folder of rolloutFolders(since)) {
         if (watchers.has(folder)) continue
         try {
-          const watcher = watch(folder, { persistent: false }, () => {
-            arm()
-            changed()
-          })
+          const watcher = platform().watch(
+            folder,
+            { persistent: false, rereadMs: REREAD_MS },
+            () => {
+              arm()
+              changed()
+            },
+          )
           watcher.on('error', () => watchers.delete(folder))
           watchers.set(folder, watcher)
         } catch {

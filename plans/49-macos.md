@@ -114,11 +114,15 @@ preload and `src/main/platform/` allowed.
 command. Linux keeps its `/proc` reader. macOS runs `/bin/ps` once per reading, asynchronously, with
 `LC_ALL=C TZ=UTC`; the exact columns are fixed in block 1 from its real output.
 
-- **The reaper follows a set, not a session id, on macOS.** At the hang-up it records the shell's
-  descendants, each with its start time. After the grace, whoever of them, or of their descendants, is
-  still there with the same start time gets SIGCONT and SIGTERM, then SIGKILL, with Linux's own times.
-  The start time is what protects a reused pid. `reaping()` is true from the call itself, so a quit
-  still waits. *Rejected:* `ps -o sess`, whose value on macOS nobody here has seen.
+- **The reaper follows a set, not a session id, on macOS.** Before the hang-up it records every process
+  on the shell's terminal (`tty`), each with its start time. After the grace, whoever of them is still
+  there with the same start time gets SIGCONT and SIGTERM, then SIGKILL, with Linux's own times. The
+  start time is what protects a reused pid. `reaping()` is true from the call itself, so a quit still
+  waits. *Corrected on 2026-12-11 (`set`):* this said "the shell's descendants, or their descendants".
+  Linux reaps by session id, so a process that called `setsid` survives there, and it may serve other
+  tabs, as Codex's shared daemon does; and one whose parent died before the hang-up is no descendant,
+  but is still on the terminal. A child born later joins when it is in its parent's group.
+  *Rejected:* `ps -o sess`, which is 0 for every process on macOS (block 1).
   **Test:** "a process that ignores SIGHUP and SIGTERM is gone after the two graces", today skipped off
   Linux (`tests/main/reap.test.ts:82`), runs on both; and "a pid reused by another process is left
   alone": the same pid with another start time gets no signal.
@@ -162,7 +166,7 @@ in a pane and not the app, and each would use another folder. `usePlatformDirs` 
 caller. Chromium's profile is set on both systems, which closes L4.
 
 `MENKAR_DIRS_ROOT`, read on macOS only, puts the three under `<root>/config`, `/cache` and `/data`. The
-suite sets it, so the 234 lines of L22 stay. It is forwarded where the `XDG_*` names are
+suite sets it, so the 234 lines of L22 stay. On macOS it is forwarded in the place of the `XDG_*` names
 (`src/core/agents/codex/mcp.ts:10`, `src/core/agents/cursor/mcp.ts:12`): those two agents give the MCP
 server `HOME` but not the pane's environment [consultant], so `HOME` alone must lead to the folders.
 
@@ -363,7 +367,8 @@ price in the console before allocating.** If only a newer host offers macOS 27, 
 ## 6. Do not touch
 
 - **What Linux does.** No key, folder, menu or package of Linux changes. `tests/core/r10.test.ts` stays
-  as it is, and so do the `.deb`'s contents, which `package:check` reads.
+  as it is, but for one skip on macOS ("the --settings file's bytes", whose bytes are Linux's: `set`,
+  2026-12-11; macOS's are held by `tests/core/context/settings-macos.test.ts`), and so do the `.deb`'s contents, which `package:check` reads.
 - `checks.yml`'s three required jobs and their names, which the ruleset lists.
 - `publish.yml` and Cloudsmith: the `.dmg` never goes there.
 - What tasks 287 and 289 change in the release workflows: block 6 starts from their result.
@@ -400,13 +405,14 @@ with failing tests there, each one in the log; Linux's three checks are green.
 
 ### Block 2 — The processes, the folders, and the suite on macOS
 
-- [ ] The tests of 3.2 and 3.4 first, seen failing; then `src/main/platform/`, the process table, the
+- [x] The tests of 3.2 and 3.4 first, seen failing; then `src/main/platform/`, the process table, the
       reaper, the phone, `openFiles`, and `paths.ts` with Chromium's profile and `MENKAR_DIRS_ROOT`.
-- [ ] The rule of 3.1 in `check-code-rules.mjs`, seen failing on an injected `process.platform`.
-- [ ] L8: the overlay's colours are not sent on macOS.
-- [ ] L24: a watch event without a file name reads the whole folder again, in `pane-starts.ts` and
+- [x] The rule of 3.1 in `check-code-rules.mjs`, seen failing on an injected `process.platform`.
+- [ ] L8: the overlay's colours are not sent on macOS. (2026-12-11: built and tested in
+      `src/main/platform/`; `workspace.ts` calls it once task 312 has merged.)
+- [x] L24: a watch event without a file name reads the whole folder again, in `pane-starts.ts` and
       `context.ts`. Test: an event with a null name after a new record: the pane follows it.
-- [ ] **No watch depends on one event on macOS** (block 1's log, "Product gap"): each watch without a
+- [x] **No watch depends on one event on macOS** (block 1's log, "Product gap"): each watch without a
       poll of its own reads its folder again shortly after any watch starts, and at a slow interval,
       behind `Platform` so Linux does not change. `pane-starts.ts` first, then `context.ts`,
       `sessions/service.ts`, `project-files.ts` and `files.ts`. Test: a record written with no event
@@ -679,3 +685,44 @@ own, which the log does not prove.
 
 **For 3.7:** `/System/Library/Sounds` has Basso, Blow, Bottle, Frog, Funk, Glass, Hero, Morse, Ping, Pop, Purr,
 Sosumi, Submarine and Tink.
+
+### Block 2, first delivery (menkar-t310, 2026-12-11): the product and the unit tests
+
+Built on Linux against `main` 4974e29, its gate run on 47f6f8c. **Its result on a Mac is not known yet**: it comes from the pull
+request.
+
+**Deviations from the plan**
+
+- **The reaper follows the shell's terminal, not its descendants** (approved by `set`, 2026-12-11; 3.2
+  is corrected). `codex` confirmed the case from Codex 0.169.0's source: its daemon calls `setsid`, is
+  a child of the `codex` that started it while that one lives, and serves every client of its home.
+- **`Platform` has `descendants(root, levels)`, not `processes()`.** A reading of every process on each
+  poll would have changed what Linux does; its `/proc` reader goes on reading only the pane's own
+  processes.
+- **`tests/core/r10.test.ts` has one skip on macOS** (approved by `set`, 2026-12-11; section 6 is
+  corrected). The file's other tests run there.
+- **On macOS `MENKAR_DIRS_ROOT` takes the place of the `XDG_*` names** for Codex's and Cursor's MCP
+  server, and is not added beside them: nothing that server reads uses them there.
+- **The steps of `release-probes.yml` are not tried on macOS** (three tests of
+  `tests/scripts/workflows.test.ts`, new since block 1): they run in Ubuntu's bash 4, and macOS's is 3.2.
+
+**What the plan did not say, chosen here**
+
+- A foreground group gets SIGHUP only when a recorded process is in it, so a wrong `tpgid` reaches
+  nobody else. [measure 2] is asked by the facts script in the same delivery.
+- The folder is read again 500 ms after any watch starts or ends, and every 5 s; the sessions' folders
+  every 60 s, the context readings every 15 s, and Codex's rollout folders every 60 s, since the waiting
+  pane is also looked at every 1.5 s. Who polls by itself gets no second timer.
+- A record the reading finds is followed only when it is later than the last one that pane followed.
+- The facts script also asks whether the screen can be larger, for the second delivery.
+
+**Found**
+
+- node-pty, once rebuilt for Electron, loads in plain Node: a Vitest test closes a real terminal on each
+  system.
+- A signal to another user's process (a `sudo` left in a pane) fails with EPERM, and Linux's reaper threw
+  it from a timer, where nothing caught it. Both systems now log it and go on (`set`, 2026-12-11).
+- A reading of the session starts still running when its watch was closed acted afterwards. It now follows
+  nothing once stopped. Found by a test that failed now and then beside others.
+- The second cause of block 1's list that points at `src/` was seen again: Cursor's waker missed a change
+  in run 48788285467.

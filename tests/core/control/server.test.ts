@@ -9,7 +9,7 @@ import {
   watch,
   writeFileSync,
 } from 'node:fs'
-import { join } from 'node:path'
+import { basename, join } from 'node:path'
 import { afterEach, describe, expect, test } from 'vitest'
 import {
   callMenkar,
@@ -281,9 +281,7 @@ describe('the files between the server and main', () => {
     mkdirSync(requests, { recursive: true })
     mkdirSync(responses, { recursive: true })
     const seen: string[] = []
-    const watcher = watch(requests, (_, name) => {
-      if (!name) return
-      seen.push(name)
+    const answerAll = () => {
       for (const file of readdirSync(requests)) {
         const request = JSON.parse(readFileSync(join(requests, file), 'utf8'))
         unlinkSync(join(requests, file))
@@ -292,11 +290,20 @@ describe('the files between the server and main', () => {
           JSON.stringify({ id: request.id, ok: true, text: `hi ${request.caller.pane}` }),
         )
       }
+    }
+    const watcher = watch(requests, (_, name) => {
+      // macOS first reports the folder itself when it was just made.
+      if (!name || name === basename(requests)) return
+      seen.push(name)
+      answerAll()
     })
+    // As main does: on macOS a change made right after the watch starts may come with no event.
+    const poll = setInterval(answerAll, 200)
     try {
       const answer = await callMenkar({ caller: { pane: 'p1' }, tool: 'renew', args: {} })
       expect(answer).toEqual({ ok: true, text: 'hi p1' })
     } finally {
+      clearInterval(poll)
       watcher.close()
     }
     expect(seen.every((name) => name.endsWith('.json'))).toBe(true)

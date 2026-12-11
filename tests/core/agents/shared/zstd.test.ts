@@ -1,5 +1,6 @@
 // §2.6 of the multi-agent architecture (S6): a compressed transcript is read as a stream of lines,
 // never whole, and a reader that stops early closes the file.
+import { execFileSync } from 'node:child_process'
 import { mkdtempSync, readdirSync, readlinkSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { zstdCompressSync } from 'node:zlib'
@@ -15,8 +16,14 @@ async function all(path: string): Promise<string[]> {
 }
 
 // The files this process holds open, by path.
-const openFiles = () =>
-  readdirSync('/proc/self/fd').flatMap((fd) => {
+const openFiles = () => {
+  if (process.platform === 'darwin')
+    return execFileSync('/usr/sbin/lsof', ['-nP', '-w', '-Fn', '-p', String(process.pid)], {
+      encoding: 'utf8',
+    })
+      .split('\n')
+      .map((line) => line.slice(1))
+  return readdirSync('/proc/self/fd').flatMap((fd) => {
     try {
       return [readlinkSync(`/proc/self/fd/${fd}`)]
     } catch (error) {
@@ -25,6 +32,7 @@ const openFiles = () =>
       throw error
     }
   })
+}
 
 const TEXT = '{"a":1}\n\n{"b":"ñandú €"}\n{"c":3}'
 

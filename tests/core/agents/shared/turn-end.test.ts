@@ -35,6 +35,7 @@ test("Claude's Stop hook writes a record main reads the same way", () => {
         PATH: process.env.PATH ?? '',
         HOME: join(root, 'home'),
         XDG_CACHE_HOME: join(root, 'cache'),
+        MENKAR_DIRS_ROOT: root,
         MENKAR_PANE: 'pane-4',
       },
       encoding: 'utf8',

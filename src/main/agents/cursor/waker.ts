@@ -1,13 +1,5 @@
 import { randomBytes } from 'node:crypto'
-import {
-  existsSync,
-  type FSWatcher,
-  mkdirSync,
-  renameSync,
-  rmSync,
-  watch,
-  writeFileSync,
-} from 'node:fs'
+import { existsSync, mkdirSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import {
   HELD_SUFFIX,
@@ -21,6 +13,8 @@ import { now } from '../../../core/clock'
 import { wakeText } from '../../../core/control/post'
 import { log } from '../../../core/log'
 import type { WorkCounts } from '../../../core/orchestration/counts'
+import { platform } from '../../platform'
+import type { FolderWatch } from '../../platform/types'
 import type { MainTeamDelivery, TeamHeld, WakePane, Waker } from '../types'
 
 // Cursor has no channel into a running chat (D1). A wake is held for the pane and handed over by
@@ -68,7 +62,7 @@ interface PaneWakes {
 export class CursorWakes {
   readonly #panes = new Map<string, PaneWakes>()
   readonly #root: () => string
-  #watcher: FSWatcher | null = null
+  #watcher: FolderWatch | null = null
   #seq = 0
 
   constructor(root: () => string = heldRoot) {
@@ -215,7 +209,7 @@ export class CursorWakes {
   #watchRoot(root: string): void {
     if (this.#watcher) return
     try {
-      this.#watcher = watch(root, () => {
+      this.#watcher = platform().watch(root, {}, () => {
         for (const [pane, wakes] of this.#panes) this.#sweep(pane, wakes)
       })
       this.#watcher.on('error', (error) => {

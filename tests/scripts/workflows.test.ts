@@ -514,7 +514,8 @@ describe('release-probes.yml', () => {
     for (const script of scripts) expect(script).not.toContain('${{')
   })
 
-  describe("the agents' versions", () => {
+  // The steps run on the workflow's Ubuntu runner, in bash 4's syntax; macOS's own bash is 3.2.
+  describe.skipIf(process.platform === 'darwin')("the agents' versions", () => {
     const AGENTS = ['claude', 'codex', 'opencode']
 
     /** Runs the step that reads them in a folder holding `descriptors`, as a checkout of a tag. */
