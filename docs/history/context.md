@@ -69,3 +69,19 @@
   1–100, yellow below red) when `state.json` is read and when Settings saves one; anything else
   is both defaults. The window redraws its rings from the settings it is pushed, so a change in
   Settings shows at once.
+
+## The shape
+
+> Left on 2026-12-11: OpenCode's context limit comes from Menkar's own server; its database's catalog changed key and format from 2.4.0.
+- **OpenCode's reading** (`src/core/agents/opencode/context.ts`, measured by `opencode` on v2.3.0,
+  2026-11-21): as its own footer counts it, every token (input, output, reasoning, cache read and
+  write) of the session's last step that has them, after its last `compaction` row whose status
+  is `completed`, over the model's `limit.context`, rounded to a whole percent. The limit is read
+  from the model catalog OpenCode keeps in its own database (`kv`, key `models-dev:v2:catalog`,
+  whose `body` is a JSON text of its own, keyed by provider and model, both quoted in the path),
+  on the catalog's worker thread like every read of that database (~26–47 ms on a 10 MB catalog).
+  **No reading** when the catalog row is not there (a fresh install keeps its bundled catalog in
+  memory until its first fetch), when it does not know the model, or for a model of a provider the
+  user defined in their own configuration; a limit the user overrides in their configuration is
+  not in the database and is not read. `GET /api/session/<id>/context` was not used: it answers
+  the window's messages, not a figure. It is refreshed at each turn's end.

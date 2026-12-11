@@ -31,6 +31,9 @@ import { join } from 'node:path'
 //   with `parentID` in its body makes a child (the stand-in's own way to have one).
 //   FAKE_OPENCODE_NO_ENTRIES and FAKE_OPENCODE_NO_MCP_ROUTE leave out the instruction-entry routes
 //   and the per-folder MCP route, as an older OpenCode would, from /openapi.json and from service.
+//   GET /api/model?location[directory]=<dir> lists the stub's one model with its context limit,
+//   FAKE_OPENCODE_CONTEXT (100000 by default); a server's first FAKE_OPENCODE_EMPTY_MODELS answers
+//   (0 by default) have an empty list, as 2.5.1's first ones do.
 //   GET /api/session/<id>/message is the stand-in's own way to give its TUI the rows: its shape
 //   was not measured.
 // - A prompt goes to the session's inbox (session.inbox.enqueued) and runs as soon as no
@@ -127,6 +130,7 @@ function serve() {
   const mounts = new Map() // directory → Map(name → config)
   const clients = new Map() // directory + '\0' + name → Promise of client
   let steps = 0
+  let emptyModels = Number(process.env.FAKE_OPENCODE_EMPTY_MODELS || 0)
 
   const nextSeq = (id) => {
     if (!seqs.has(id)) {
@@ -325,6 +329,7 @@ function serve() {
     ['POST', /^\/api\/session\/([^/]+)\/permission\/([^/]+)\/reply$/, '/api/session/{sessionID}/permission/{requestID}/reply'],
     ['GET', '/api/permission/request', '/api/permission/request'],
     ['GET', '/api/mcp', '/api/mcp'],
+    ['GET', '/api/model', '/api/model'],
     ['GET', '/api/event', '/api/event'],
     ['POST', '/api/rpc/opencode.goal/get', '/api/rpc/opencode.goal/get'],
     ['GET', /^\/api\/experimental\/session\/([^/]+)\/instructions\/entries$/, '/api/experimental/session/{sessionID}/instructions/entries', 'entries'],
@@ -393,6 +398,13 @@ function serve() {
         if (!body.input || typeof body.input.sessionID !== 'string')
           return send(res, 400, { _tag: 'RpcError', type: 'rpc.invalid_input', message: 'Missing key\n  at ["sessionID"]' })
         return send(res, 200, { output: null })
+      case 'GET /api/model': {
+        const directory = url.searchParams.get('location[directory]')
+        const empty = emptyModels > 0
+        if (empty) emptyModels -= 1
+        return send(res, 200, { location: { directory }, data: empty ? [] : [{ id: 'm1', modelID: 'm1', providerID: 'stub',
+          name: 'm1', limit: { context: Number(process.env.FAKE_OPENCODE_CONTEXT || 100000), output: 4000 } }] })
+      }
       case 'GET /api/session/active': {
         const data = {}
         for (const s of runs.keys()) data[s] = { type: 'running' }

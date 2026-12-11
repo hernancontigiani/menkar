@@ -123,6 +123,7 @@ export async function call(
   method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE',
   path: string,
   body?: unknown,
+  waitMs = CALL_WAIT_MS,
 ): Promise<Answer> {
   const response = await fetch(`${server.url}${path}`, {
     method,
@@ -131,7 +132,7 @@ export async function call(
       ...(body === undefined ? {} : { 'content-type': 'application/json' }),
     },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-    signal: AbortSignal.timeout(CALL_WAIT_MS),
+    signal: AbortSignal.timeout(waitMs),
   })
   const text = await response.text()
   let parsed: unknown = null

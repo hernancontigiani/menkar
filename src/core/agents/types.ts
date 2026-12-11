@@ -319,6 +319,8 @@ export interface UsageSource {
 // How full a session's context window is, read from the agent's own data.
 export interface ContextSource {
   read(sessionId: string, locator: string): Promise<Reading | null>
+  // Calls `changed` when a session's reading may be another with no turn ending.
+  onChange?(changed: (sessionId: string) => void): void
 }
 
 export interface AgentKit {
