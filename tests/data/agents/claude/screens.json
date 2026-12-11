@@ -274,5 +274,167 @@
     "title": "Claude Code",
     "screen": "❯ PROBE-GO please         \n\n  Ran 1 shell command \n\n● PROBE-DONE\n\n✻ Worked for 4s · done \n  11:04 AM\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n──────────────────────────\n❯ ",
     "state": "idle"
+  },
+  {
+    "name": "a one-question card (2.1.345)",
+    "title": "✳ Claude Code",
+    "screen": "\n ▐▛███▛█   Claude Code v2.1.345\n▝▜██████▀  Opus 5.5 · API Usage Billing\n ▝▝   ▝▝   /tmp/probe/work\n\n\n❯ PROBE-CALL please                                                                                                     \n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────\n  Ask · Pick\n\n  Which one?\n  ❯ 1. One",
+    "state": "blocked"
+  },
+  {
+    "name": "a one-question card with the cursor on its free-text choice (2.1.345)",
+    "title": "✳ Claude Code",
+    "screen": "\n ▐▛███▛█   Claude Code v2.1.345\n▝▜██████▀  Opus 5.5 · API Usage Billing\n ▝▝   ▝▝   /tmp/probe/work\n\n\n❯ PROBE-CALL please                                                                                                     \n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────\n  Ask · Pick\n\n  Which one?\n    1. One\n       The first\n    2. Two\n       The second\n  ❯ 3. Type something else",
+    "state": "blocked"
+  },
+  {
+    "name": "a one-question card with no header (2.1.345)",
+    "title": "✳ Claude Code",
+    "screen": "\n ▐▛███▛█   Claude Code v2.1.345\n▝▜██████▀  Opus 5.5 · API Usage Billing\n ▝▝   ▝▝   /tmp/probe/work\n\n\n❯ PROBE-CALL please                                                                                                     \n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────\n  Ask\n\n  Which one?\n  ❯ 1. One",
+    "state": "blocked"
+  },
+  {
+    "name": "a card with several questions, on its first (2.1.345)",
+    "title": "✳ Claude Code",
+    "screen": "\n ▐▛███▛█   Claude Code v2.1.345\n▝▜██████▀  Opus 5.5 · API Usage Billing\n ▝▝   ▝▝   /tmp/probe/work\n\n\n❯ PROBE-CALL please                                                                                                     \n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────\n  Ask  Pick   Colour   Submit\n\n  Which one?\n  ❯ 1. One",
+    "state": "blocked"
+  },
+  {
+    "name": "a card with several questions, on its second, 34 columns (2.1.345)",
+    "title": "✳ Claude Code",
+    "screen": "\n           Claude Code v2.1.345\n ▐▛███▛█   Opus 5.5\n▝▜██████▀  API Usage Billing\n ▝▝   ▝▝   /…/work\n\n\n❯ PROBE-CALL please               \n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n──────────────────────────────────\n  Ask  Pick ✔   Colour   Submit\n\n  Which colours?\n  ❯ 1. [ ] One",
+    "state": "blocked"
+  },
+  {
+    "name": "a card with several questions, on the review of its answers (2.1.345)",
+    "title": "✳ Claude Code",
+    "screen": "\n ▐▛███▛█   Claude Code v2.1.345\n▝▜██████▀  Opus 5.5 · API Usage Billing\n ▝▝   ▝▝   /tmp/probe/work\n\n\n❯ PROBE-CALL please                                                                                                     \n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────\n  Ask  Pick ✔   Colour ✔   Submit \n\n  Pick:    One\n  Colour:  One\n          \n  ❯ 1. Submit answers",
+    "state": "blocked"
+  },
+  {
+    "name": "a question whose text and choices fill more than 14 lines (2.1.345)",
+    "title": "✳ Claude Code",
+    "screen": "\n ▐▛███▛█   Claude Code v2.1.345\n▝▜██████▀  Opus 5.5 · API Usage Billing\n ▝▝   ▝▝   /tmp/probe/work\n\n\n❯ PROBE-CALL please                                                                                                     \n\n\n\n\n\n\n\n\n\n\n\n\n────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────\n  Ask · Long\n\n  │ Which one of these? Which one of these? Which one of these? Which one of these? Which one of these? Which one of\n  │ these? Which one of these? Which one of these? Which one of these? Which one of these? Which one of these? Which\n  │ one of these?\n    1. Choice 1\n       A long description of it. A long description of it. A long description of it. A long description of it. A long \n       description of it. A long description of it. A long description of it. A long description of it.\n    2. Choice 2\n       A long description of it. A long description of it. A long description of it. A long description of it. A long \n       description of it. A long description of it. A long description of it. A long description of it.\n    3. Choice 3\n       A long description of it. A long description of it. A long description of it. A long description of it. A long \n       description of it. A long description of it. A long description of it. A long description of it.\n    4. Choice 4\n       A long description of it. A long description of it. A long description of it. A long description of it. A long \n       description of it. A long description of it. A long description of it. A long description of it.\n  ❯ 5. Type something else",
+    "state": "blocked"
+  },
+  {
+    "name": "the card of a session resumed under another login, on its first choice (2.1.345)",
+    "title": "✳ Claude Code",
+    "screen": " ▐▛███▛█   Claude Code v2.1.345\n▝▜██████▀  Opus 5.5 · Claude Max\n ▝▝   ▝▝   /tmp/probe/work\n\n\n❯ PROBE-SEED                                                                                                            \n\n● PROBE-DONE\n\n✻ Brewed for 0s · done 8:43 AM\n\n────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────\n  This session belongs to another account\n\n  Started as    ada@example.com (Ada Example Org)\n  Logged in as  bob@example.org (Bob Example Org)\n\n  ❯ Exit Claude Code",
+    "state": "blocked"
+  },
+  {
+    "name": "the same card on its last choice (2.1.345)",
+    "title": "✳ Claude Code",
+    "screen": " ▐▛███▛█   Claude Code v2.1.345\n▝▜██████▀  Opus 5.5 · Claude Max\n ▝▝   ▝▝   /tmp/probe/work\n\n\n❯ PROBE-SEED                                                                                                            \n\n● PROBE-DONE\n\n✻ Brewed for 0s · done 8:44 AM\n\n────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────\n  This session belongs to another account\n\n  Started as    ada@example.com (Ada Example Org)\n  Logged in as  bob@example.org (Bob Example Org)\n\n    Exit Claude Code\n    Change login\n    Copy to bob@example.org (Bob Example Org) and continue\n  ❯ Continue, and don't ask again for ada@example.com (Ada Example Org) → bob@example.org (Bob Example Org)",
+    "state": "blocked"
+  },
+  {
+    "name": "the same card at 34 columns (2.1.345)",
+    "title": "✳ Claude Code",
+    "screen": "           Claude Code v2.1.345\n ▐▛███▛█   Opus 5.5\n▝▜██████▀  Claude Max\n ▝▝   ▝▝   /…/work\n\n\n❯ SEED                            \n\n● D\n\n✻ Worked for 0s · done 8:55 AM\n\n──────────────────────────────────\n  This session belongs to\n  another account\n\n  Started as    ada@example.com\n  (Ada Example Org)\n  Logged in as  bob@example.org\n  (Bob Example Org)\n\n  ❯ Exit Claude Code",
+    "state": "blocked"
+  },
+  {
+    "name": "its question before a copy (2.1.345)",
+    "title": "✳ Claude Code",
+    "screen": " ▐▛███▛█   Claude Code v2.1.345\n▝▜██████▀  Opus 5.5 · Claude Max\n ▝▝   ▝▝   /tmp/probe/work\n\n\n❯ PROBE-SEED                                                                                                            \n\n● PROBE-DONE\n\n✻ Churned for 0s · done 8:44 AM\n\n────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────\n  Copy this session to bob@example.org (Bob Example Org)?\n\n  Continuing this conversation in a new account shares its history, including the files that Claude read, with that\n  account.\n\n    Continue\n  ❯ Go Back",
+    "state": "blocked"
+  },
+  {
+    "name": "its question before going on and not asking again (2.1.345)",
+    "title": "✳ Claude Code",
+    "screen": " ▐▛███▛█   Claude Code v2.1.345\n▝▜██████▀  Opus 5.5 · Claude Max\n ▝▝   ▝▝   /tmp/probe/work\n\n\n❯ PROBE-SEED                                                                                                            \n\n● PROBE-DONE\n\n✻ Brewed for 0s · done 8:44 AM\n\n────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────\n  Continue this session as bob@example.org (Bob Example Org)?\n\n  Continuing this conversation in a new account shares its history, including the files that Claude read, with that\n  account. You won't be asked again about sessions started as ada@example.com (Ada Example Org) while you're logged in\n  as bob@example.org (Bob Example Org).\n   \n    Continue\n  ❯ Go Back ",
+    "state": "blocked"
+  },
+  {
+    "name": "a question card answered, the input box below (2.1.345)",
+    "title": "✳ Claude Code",
+    "screen": "\n ▐▛███▛█   Claude Code v2.1.345\n▝▜██████▀  Opus 5.5 · API Usage Billing\n ▝▝   ▝▝   /tmp/probe/work\n\n\n❯ PROBE-CALL please                                                                                                     \n\n● Answered Claude's questions:\n  ⎿  · Which one? → One\n\n● PROBE-DONE\n\n✻ Baked for 0s · done 8:49 AM\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────\n❯ ",
+    "state": "idle"
+  },
+  {
+    "name": "question cards quoted in a reply (2.1.345)",
+    "title": "✳ Claude Code",
+    "screen": "\n ▐▛███▛█   Claude Code v2.1.345\n▝▜██████▀  Opus 5.5 · API Usage Billing\n ▝▝   ▝▝   /tmp/probe/work\n\n\n❯ PROBE-CALL please                                                                                                     \n\n● Here is what the card looks like:\n\n  ────────────────────\n    Ask · Pick\n\n    Which one?\n    ❯ 1. One\n         The first\n      2. Two\n\n  And with tabs:\n\n  ────────────────────\n    Ask  Pick ✔   Colour   Submit\n\n    Which colours?\n    ❯ 1. [ ] One\n\n  1. First\n  2. Second\n\n  ❯ 1. One\n\n✻ Worked for 0s · done 8:50 AM\n\n\n\n                                                                                                    ◐ medium · /effort\n────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────\n❯ ",
+    "state": "idle"
+  },
+  {
+    "name": "the other login's card quoted in a reply (2.1.345)",
+    "title": "✳ Claude Code",
+    "screen": "\n ▐▛███▛█   Claude Code v2.1.345\n▝▜██████▀  Opus 5.5 · API Usage Billing\n ▝▝   ▝▝   /tmp/probe/work\n\n\n❯ PROBE-CALL please                                                                                                     \n\n● The dialog says:\n\n  ────────────────────\n    This session belongs to another account\n\n    Started as    ada@example.com\n    Logged in as  bob@example.org\n\n    ❯ Exit Claude Code\n\n  This session belongs to another account\n\n✻ Churned for 0s · done 8:50 AM\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n                                                                                                    ◐ medium · /effort\n────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────\n❯ ",
+    "state": "idle"
+  },
+  {
+    "name": "both heads under a Markdown rule in a reply (2.1.345)",
+    "title": "✳ Claude Code",
+    "screen": "\n ▐▛███▛█   Claude Code v2.1.345\n▝▜██████▀  Opus 5.5 · API Usage Billing\n ▝▝   ▝▝   /tmp/probe/work\n\n\n❯ PROBE                                                                                                                 \n\n● Look:\n\n  ---\n    Ask · Pick\n\n    ❯ 1. One\n\n  ---\n    This session belongs to another account\n\n    ❯ Exit Claude Code\n\n✻ Baked for 0s · done 8:55 AM\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n                                                                                                    ◐ medium · /effort\n────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────\n❯ ",
+    "state": "idle"
+  },
+  {
+    "name": "a numbered list and the question card's head typed in the box (2.1.345)",
+    "title": "✳ Claude Code",
+    "screen": "\n ▐▛███▛█   Claude Code v2.1.345\n▝▜██████▀  Opus 5.5 · API Usage Billing\n ▝▝   ▝▝   /tmp/probe/work\n\n\n❯ PROBE-CALL please                                                                                                     \n\n● OK\n\n✻ Cogitated for 0s · done 8:50 AM\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n                                                                                             ctrl+g to edit in VS Code\n────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────\n❯ 1. One\n  2. Two ❯ 3. Ask · Pick",
+    "state": "idle"
+  },
+  {
+    "name": "the other login's heading typed in the box (2.1.345)",
+    "title": "✳ Claude Code",
+    "screen": "\n ▐▛███▛█   Claude Code v2.1.345\n▝▜██████▀  Opus 5.5 · API Usage Billing\n ▝▝   ▝▝   /tmp/probe/work\n\n\n❯ PROBE-CALL please                                                                                                     \n\n● OK\n\n✻ Cogitated for 0s · done 8:51 AM\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n                                                                                                    ◐ medium · /effort\n────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────\n❯ This session belongs to another account",
+    "state": "idle"
+  },
+  {
+    "name": "the /model screen (2.1.345)",
+    "title": "✳ Claude Code",
+    "screen": "\n ▐▛███▛█   Claude Code v2.1.345\n▝▜██████▀  Opus 5.5 · API Usage Billing\n ▝▝   ▝▝   /tmp/probe/work\n\n\n❯ PROBE-CALL please                                                                                                     \n\n● OK\n\n✻ Baked for 0s · done 8:51 AM\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔\n  Select model\n  Your pick is the default for new sessions. For other models, use --model.\n\n  ❯ 1. Default (recommended) ✔  Use the default model (currently Opus 5.5) · $4/$20 per Mtok",
+    "state": "idle"
+  },
+  {
+    "name": "the /theme screen (2.1.345)",
+    "title": "✳ Claude Code",
+    "screen": "\n ▐▛███▛█   Claude Code v2.1.345\n▝▜██████▀  Opus 5.5 · API Usage Billing\n ▝▝   ▝▝   /tmp/probe/work\n\n\n❯ PROBE-CALL please                                                                                                     \n\n● OK\n\n✻ Baked for 0s · done 8:51 AM\n\n\n\n\n\n\n\n▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔\n  Theme\n  Choose the text style that looks best with your terminal\n\n      Auto (match terminal)\n  ❯ ✔ Dark mode",
+    "state": "idle"
+  },
+  {
+    "name": "the /permissions screen (2.1.345)",
+    "title": "✳ Claude Code",
+    "screen": "\n ▐▛███▛█   Claude Code v2.1.345\n▝▜██████▀  Opus 5.5 · API Usage Billing\n ▝▝   ▝▝   /tmp/probe/work\n\n\n❯ PROBE-CALL please                                                                                                     \n\n● OK\n\n✻ Brewed for 0s · done 8:51 AM\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔\n  Permissions  Recently blocked   Allow   Ask   Deny   Auto mode   Workspace",
+    "state": "idle"
+  },
+  {
+    "name": "the /config screen (2.1.345)",
+    "title": "✳ Claude Code",
+    "screen": "\n✻ Crunched for 0s · done 8:51 AM\n▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔\n  Settings  Status   Config   Usage   Stats\n\n  ⌕ Search settings…",
+    "state": "idle"
+  },
+  {
+    "name": "the /resume screen (2.1.345)",
+    "title": "✳ Claude Code",
+    "screen": "\n ▐▛███▛█   Claude Code v2.1.345\n▝▜██████▀  Opus 5.5 · API Usage Billing\n ▝▝   ▝▝   /tmp/probe/work\n\n\n❯ PROBE-CALL please                                                                                                     \n\n● OK\n\n✻ Worked for 0s · done 8:51 AM\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔\n  Resume session\n\n  ⌕ type to search\n    work\n\n  No sessions in this project yet\n\n  ctrl+a to show all projects · ctrl+b to only show current branch · esc to close",
+    "state": "idle"
+  },
+  {
+    "name": "the /hooks screen (2.1.345)",
+    "title": "✳ Claude Code",
+    "screen": "\n ▐▛███▛█   Claude Code v2.1.345\n▝▜██████▀  Opus 5.5 · API Usage Billing\n ▝▝   ▝▝   /tmp/probe/work\n\n\n❯ PROBE-CALL please                                                                                                     \n\n● OK\n\n✻ Cooked for 0s · done 8:52 AM\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔\n  Hooks\n  no hooks yet\n\n  This menu is read-only. To add or change a hook, edit settings.json or ask Claude. Learn more\n\n  ❯ All events",
+    "state": "idle"
+  },
+  {
+    "name": "the /memory screen (2.1.345)",
+    "title": "✳ Claude Code",
+    "screen": "\n ▐▛███▛█   Claude Code v2.1.345\n▝▜██████▀  Opus 5.5 · API Usage Billing\n ▝▝   ▝▝   /tmp/probe/work\n\n\n❯ PROBE-CALL please                                                                                                     \n\n● OK\n\n✻ Cooked for 0s · done 8:52 AM\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔\n  Memory\n\n  ❯ Auto-memory  on\n\n  ❯ User instructions      Saved in ~/.claude/CLAUDE.md",
+    "state": "idle"
+  },
+  {
+    "name": "the /tasks screen (2.1.345)",
+    "title": "✳ Claude Code",
+    "screen": "\n ▐▛███▛█   Claude Code v2.1.345\n▝▜██████▀  Opus 5.5 · API Usage Billing\n ▝▝   ▝▝   /tmp/probe/work\n\n\n❯ PROBE-CALL please                                                                                                     \n\n● OK\n\n✻ Baked for 0s · done 8:53 AM\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔\n  Background\n\n  No tasks currently running\n\n  ❯ Earlier in this session (0)",
+    "state": "idle"
+  },
+  {
+    "name": "the /rewind screen (2.1.345)",
+    "title": "✳ Claude Code",
+    "screen": "\n ▐▛███▛█   Claude Code v2.1.345\n▝▜██████▀  Opus 5.5 · API Usage Billing\n ▝▝   ▝▝   /tmp/probe/work\n\n\n❯ PROBE-CALL please                                                                                                     \n\n● OK\n\n✻ Cogitated for 0s · done 8:53 AM\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔\n  Rewind\n\n  Restore the code and/or conversation to the point before…\n\n    PROBE-CALL please\n    No code changes\n\n  ❯ (current)",
+    "state": "idle"
   }
 ]

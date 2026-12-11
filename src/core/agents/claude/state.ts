@@ -44,8 +44,25 @@ const READ_OUTSIDE_CARD = /^\s*allow this read outside the working directories\?
 // card quoted in one has no rule there. An input box below the head means the card is gone.
 const QUESTION_CARD = /^─.*\n(?: |← +)[☐☒] (?![\s\S]*^─.*\n❯(?!\s\d+\.))/mu
 
-// The same card in a pane too short for it, its head scrolled off: the screen ends on a numbered choice
-// in the first column. The input box's text starts there too, but under the box's rule.
+// Since 2.1.339 that card's choices are indented as a reply's lines are, so its head carries it: a rule
+// in the first column, then "  ask · pick", or "  ask  pick ✔   colour   submit". The card that stops a
+// session resumed under another login, and the question each of its two last choices opens, have the
+// same shape and no numbers; a narrow pane wraps their headings. A choice must follow, and no other
+// rule: below one is the input box.
+const CARD_HEADS = [
+  'ask(?= *$| ·| {2,}\\S)',
+  'this session belongs to another ',
+  'copy this session to ',
+  'continue this session as ',
+].map((head) => head.replaceAll(/(?<=[a-z]) /gu, '\\s+'))
+const HEADED_CARD = new RegExp(
+  `^─.*\\n {2}(?:${CARD_HEADS.join('|')})(?=[\\s\\S]*^ {2}❯ )(?![\\s\\S]*^─)`,
+  'mu',
+)
+
+// The 2.1.337 question card in a pane too short for it, its head scrolled off: the screen ends on a
+// numbered choice in the first column. The input box's text starts there too, but under the box's
+// rule.
 const CARD_CHOICE = /(?:^|\n)(?!─)[^\n]*\n❯\s\d+\.[^\n]*$|^❯\s\d+\.[^\n]*$/u
 
 // The plan card of an empty plan (2.1.337): its sentence, then choices down to the cursor. With a
@@ -81,6 +98,7 @@ function detect(title: string, screen: string): RawState {
     recent.includes('review your answers') ||
     READ_OUTSIDE_CARD.test(recent) ||
     QUESTION_CARD.test(bottom(screen, Number.POSITIVE_INFINITY)) ||
+    HEADED_CARD.test(bottom(screen, Number.POSITIVE_INFINITY)) ||
     CARD_CHOICE.test(recent) ||
     EMPTY_PLAN_CARD.test(recent) ||
     (recent.includes('esc to cancel') &&

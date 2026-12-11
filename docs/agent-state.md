@@ -56,15 +56,23 @@ built.
 - **Rules in core, timers in main.** The rules and the debounce are tested with a fake pane and
   fake timers. Main only connects them to Electron.
 - **Auto mode's "Allow this read outside the working directories?" card is blocked** (Claude Code
-  2.1.257 on, captured on 2.1.327): the question on its own line with the first choice under it,
-  since the screen ends at the cursor and its footer is not read.
-- **Claude Code's question card is blocked whatever it asks** (2.1.337, captured 2026-12-07): the
-  question and its choices are the model's text, and the footer is below the cursor, so the rule
-  reads the card's head, a rule in the first column with the questions' tabs (`☐`, `☒`) under it.
-  In a pane too short for the card the head scrolls off; there, a screen that ends on a numbered
-  choice in the first column with no input box's rule above it is the card. **Not covered:** a pane
-  so short that the selected choice is scrolled off too. The text to the cursor then holds nothing
-  of the card, and the session reads idle until the cursor moves.
+  2.1.257 to 2.1.337, captured on 2.1.327; removed in 2.1.339): the question on its own line with the
+  first choice under it, since the screen ends at the cursor and its footer is not read.
+- **Claude Code's question card is blocked whatever it asks**: the question and its choices are the
+  model's text, and the footer is below the cursor, so the rule reads the card's head under a rule in
+  the first column. Two shapes are read, since users run older versions: up to 2.1.337 the
+  questions' tabs (`☐`, `☒`); from 2.1.339 (captured on 2.1.339–2.1.345, 2026-12-11) "Ask · Pick", or "Ask"
+  with the questions' tabs and "Submit". "Ask" did not change with the `language` setting or with the
+  spinner's verbs turned off.
+- **The card of a session resumed under another login is blocked** (Claude Code 2.1.345, captured
+  2026-12-11 with invented accounts): "This session belongs to another account", and the question that
+  "Copy to …" and "Continue, and don't ask again …" open. Its choices have no numbers, so it is read
+  as the new question card is: its heading under the rule in the first column, a choice below, and no
+  other rule, since below one is the input box. "Change login" opens the `/login` menu, which stays
+  idle like the others: a person has to have chosen it.
+- **Not covered:** a pane so short that the card's head is scrolled off, or, up to 2.1.337, its
+  selected choice. From 2.1.339 the choices are indented as a reply's lines are, so a rule on them
+  alone would read a quoted list as a card; such a session reads idle until the pane grows.
 - **The plan card is blocked** (2.1.337): with a plan it asks "Would you like to proceed?"; with none,
   its sentence "Claude wants to exit plan mode" is read with the choices down to the cursor.
 - **A running turn is working from its spinner line too** (2.1.337, the human's decision of
@@ -78,7 +86,7 @@ built.
   its first with "● ", a message with "❯ ", and the box's text sits under the box's rule. A finished
   turn's summary ("✻ Cooked for 14s · done …") has the spinner's symbol and no "…", and wraps rather
   than being cut in a narrow pane. The pickers the user opens (`/model`, `/theme`…) indent their
-  choices, so they stay idle.
+  choices and are drawn under a "▔" line, not a "─" rule, so they stay idle.
 - **Auto mode's billing notice behind a gateway is blocked** (captured on Claude Code 2.1.330): with
   a base URL that is not Anthropic's, a full notice opens before the session can go on and ends
   "Enter to continue · Esc to cancel"; "enter to continue" with "esc to cancel" reads as blocked.

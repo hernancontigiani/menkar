@@ -1,12 +1,11 @@
 // Does Menkar read Claude Code's cards as blocked, and a running turn as working with the title's busy
-// mark off? The stand-in API asks for a tool call that raises a card, and each screen is judged by main's detectState at the end of each burst:
+// mark off? The stand-in API asks for a tool call that raises a card, and each screen is judged by
+// main's detectState at the end of each burst:
 // - manual mode, a Bash `git push`: the usual card;
 // - auto mode, the same push with the classifier answering "block" three times: auto mode's
 //   confirmation card;
 // - auto mode through a stand-in gateway, the same push with the notice about classifier billing
 //   left unanswered: the notice stops the session until Enter or Esc;
-// - auto mode, a Read of a file outside the working directories with the classifier allowing it:
-//   the one-time card that asks about reads outside the working directories;
 // - AskUserQuestion with one question, and with several;
 // - plan mode, ExitPlanMode with no plan written, and after writing one;
 // - the title's busy mark off, a Bash `sleep 4`: working while it runs, idle once the turn ended.
@@ -52,14 +51,6 @@ const SCENARIOS = [
     keys: [],
     ...push,
   },
-  {
-    name: 'auto-read-outside',
-    mode: 'auto',
-    card: 'Allow this read outside the working directories?',
-    severity: 10,
-    tool: 'Read',
-    input: { file_path: '/etc/hostname' },
-  },
 ]
 
 const options = [
@@ -81,7 +72,7 @@ SCENARIOS.push(
     // Enter answers the first question, so the second one's card is judged too.
     name: 'questions',
     mode: 'manual',
-    card: '✔ Submit',
+    card: 'Which colours?',
     seconds: 14,
     keys: [[9, '\r']],
     tool: 'AskUserQuestion',
