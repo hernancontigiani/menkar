@@ -110,6 +110,17 @@ test('worker: tools, load_skill, a team update mid-turn, a wake behind a card', 
     })
     await expect.poll(() => sees('PROBE-ROLE-BODY'), { timeout: 20_000 }).toBe(true)
 
+    // list_sessions gives its context: 1,010 tokens of the 50,000 of a model known only from the
+    // user's configuration.
+    const listed = async () => {
+      const answer = JSON.parse(await callAsClaude(app.home(), 'list_sessions', {})) as {
+        sessions: { id: string; context: number | null; tab: boolean }[]
+      }
+      const row = answer.sessions.find((s) => s.id === id)
+      return { tab: row?.tab, context: row?.context }
+    }
+    await expect.poll(listed, { timeout: 30_000 }).toEqual({ tab: true, context: 2 })
+
     // A wake sent while a permission card is up waits; the card is never answered for the human.
     await app.page
       .locator('.team-fold')
@@ -153,6 +164,10 @@ test('worker: tools, load_skill, a team update mid-turn, a wake behind a card', 
       `mode-off session in the mounted folder: ${offTools.filter((x) => x.startsWith('menkar_')).length} menkar_* tools, entry ${/<context key=/.test(textOf(off?.body.messages?.[0]?.content))}`,
     )
     expect(/<context key=/.test(textOf(off?.body.messages?.[0]?.content))).toBe(false)
+
+    // Stopped, the worker keeps its context in list_sessions.
+    await act(app.page, { type: 'stopSession', session: id })
+    await expect.poll(listed, { timeout: 20_000 }).toEqual({ tab: false, context: 2 })
   } finally {
     await app.launched.close()
     model.process.kill()

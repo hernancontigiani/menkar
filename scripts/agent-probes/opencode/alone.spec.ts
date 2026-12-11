@@ -63,6 +63,10 @@ test('alone: New, screen states, subagent, /new and picker, the server ends', as
     expect(await app.rowDot(id2)).toContain('working')
     await app.page.keyboard.press('Escape')
     await expect.poll(() => app.rowDot(id2), { timeout: 10_000 }).toContain('idle')
+    // From 2.4.2 on, a turn interrupted before its answer puts its prompt back in the composer; on
+    // an empty composer Ctrl+U does nothing.
+    await sleep(1000)
+    await app.page.keyboard.press('Control+u')
 
     // The permission card is blocked; answered, idle.
     await typeIn(app.page, 'RUNTOOL now')

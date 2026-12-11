@@ -84,6 +84,13 @@ user sees in the Usage window is `docs/spec/usage.md`.
     seen, with only the fields usage needs (`json_extract`); a row read again unchanged touches no
     turn. Only the turns opened at or after the earliest changed row, and the one in effect then,
     are written again.
+  - **Not counted: a background summary no compaction has used** (accepted by the human,
+    2026-12-11). Near the context limit OpenCode prepares a summary ahead of the compaction, by
+    default since 2.3.1, and bills it to the session in `session_v2` with no row in
+    `session_message` (measured on 2.5.1: 47,713 input tokens there, 38,371 in the messages). A
+    compaction that uses it writes the row, and the cost is counted from then on; a session that
+    ends before never shows it. Adding the difference was rejected: it names no turn and no hour,
+    and it would count twice once the summary is used.
   - **Exact cost**: OpenCode reports each step's cost in USD, so every root's running total is
     written as the statusline log's lines to `usage-opencode.jsonl` beside the cache (a zero at
     its first message, then the total after each step that cost something, at the step's start),

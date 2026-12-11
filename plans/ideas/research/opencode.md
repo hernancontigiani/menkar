@@ -767,6 +767,55 @@ Asked by `menkar-t288` (plan 49) and `packager` (task 302). OpenCode's source at
 96. **ripgrep:** `glob` and `grep` use `rg` from the PATH; without one, OpenCode downloads ripgrep
     15.1.0 from GitHub, checked against a pinned sha256 (read, `core/src/ripgrep/binary.ts`).
 
+## OpenCode 2.5.1 against 2.3.0 (2026-12-11, task 311)
+
+Run with the real binaries in throwaway homes against a stand-in model; 2.5.1 is the GitHub
+release's `opencode-linux-x64.tar.gz`, its sum checked. "Both" means 2.3.0 and 2.5.1. Source paths
+are relative to `packages/`.
+
+97. **The model catalog in `kv`** (measured, both). 2.3.0: key `models-dev:v2:catalog`, about 14 MB,
+    `value.body` a JSON text, the limit at `<provider>.models["<model>"].limit.context`. 2.5.1: key
+    `models-dev:v7:catalog`, about 0.8 MB, no `body`; `value.base` is base64 of gzipped JSON, an
+    array of `{info: {id}, models: [{id, limit: {context}}]}`. Between them the key was v3 in 2.4.0,
+    v4 in 2.4.5 and v5 in 2.4.6, gzipped from 2.4.6 on (read, `core/src/models-dev.ts`). 2.5.1
+    opened on a 2.3.0 database removes the v2 row and keeps the sessions; 2.3.0 opened on it again
+    writes v2 back. The row appears only once a folder is loaded. Samples:
+    `tests/data/agents/opencode/catalog/`.
+98. **`GET /api/model?location[directory]=<folder>`** (measured, both) gives the same shape in both:
+    `data[]` with `providerID`, `id` and `limit.context`, config-only providers included, a limit
+    set in the user's config winning over the catalog's. On 2.5.1 the first answer for a folder not
+    yet loaded is 200 with an empty `data`, and full seconds later; on 2.3.0 the first was full.
+    2.5.1 also has `GET /api/experimental/session/<id>/context/usage` (tokens and limit); 2.3.0
+    answers 404.
+99. **That request loads the folder** (measured, both): its MCP servers start, its plugins run, and
+    file watches are added; all were still there 150 s later. A folder is released after 60 minutes
+    with no session event in it (`experimental.location_idle_timeout`; read,
+    `core/src/location-activity.ts`). A folder that does not exist answers 404
+    `LocationNotFoundError`, and nothing is created.
+100. **An interrupted prompt returns to the composer** (seen on 2.5.1; in the source from 2.4.2 on,
+    not in 2.4.1). When the turn had no answer yet and the composer was empty, the TUI interrupts,
+    reverts the message (`revert/stage`, `revert/commit`) and puts its text back. The user row
+    leaves the database.
+101. **Background compaction** is on by default since 2.3.1 (release notes). It starts up to 60,000
+    tokens before the ceiling. A summary that no compaction has used yet is billed to the session in
+    `session_v2`, with no row in `session_message` (measured 2.5.1: 47,713 input tokens against
+    38,371 in the messages). Menkar counts the messages. When a compaction takes the summary, its
+    row carries the cost (read, `core/src/session/compaction.ts`).
+102. **Other compactions** (measured, both): after a manual one and an automatic one, Menkar's tokens
+    equal `session_v2`'s. The context reading is none until the next step.
+103. **A prompt queued behind a running turn when the server ends** (measured, both; stdin closed and
+    SIGKILL): it stays stored, but a restarted server runs neither the turn nor the prompt in 30 s.
+    The next prompt posted to the session runs the queued one first.
+104. **MCP servers after the server ends** (measured, both; corrects 92's "not measured"). Each is in
+    a process group of its own. On a closed stdin or a SIGTERM, all end: one that ignores both its
+    stdin's end and SIGTERM goes too, and the server then takes about 4.1 s to end. On a SIGKILL of
+    the server, or of its whole group, only those that end with their stdin go; the others stay,
+    adopted by another process. 2.4.5's fix for stdio servers hanging on close changes none of this.
+105. **Menkar's context reading through its server** (measured, both, on task 312's branch
+    `4c4042a`). With a model defined only in the config, the ring and `list_sessions` give 2%, as
+    OpenCode's own footer does. On 2.5.1 each server life's first list for the folder was empty and
+    the second full; after a restart of Menkar the ring was back in about 2 s.
+
 ## 1. The five facts
 
 ### 1.1 Starting and resuming
