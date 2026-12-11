@@ -749,6 +749,52 @@ Read at `9fa44b5`. Cursor is a first-class tool there, launched as `agent` or `c
     - naming: Cursor has no start-time name. Is a Cursor session named by Cursor's `title` (the
       rule "the name is the one the agent has")?
 
+## Later measurements (tasks 215–288, 2026-11-23 to 2026-12-07)
+
+On the same version, 2026.11.13-eacade1. `docs/agents.md` ("Cursor: …") and Cursor's row in
+`docs/agent-versions.md` hold what Menkar relies on; this keeps the rest.
+
+**Starting** (task 219, measured)
+- An unknown option ends with `error: unknown option '…'`, exit 1, before any chat exists. A
+  positional prompt starting with `-` fails the same way unless `--` comes before it.
+- `--trust` skips the trust box in the TUI and writes `.workspace-trusted` with
+  `"trustMethod":"cli-flag"`.
+- `--model` on a resume is kept as the chat's model for good (`lastUsedModel` in `store.db`).
+- Menkar's own plugin folder loads its skills under plain names (`worker`, no `menkar:`).
+- The model read a file outside the workspace with no card.
+
+**`--add-dir`** (tasks 227 and 228's question, measured with no model turn)
+- The grant is per process. Nothing stored with the chat names the folder; a resume without the
+  option answers `/add-dir <folder>` with "Added directory to workspace", where the first start
+  answered "Directory already in workspace".
+- On a resume's command line it raised a trust box for the added folder, which did not go away by
+  itself (186 s). `/add-dir` typed in the TUI raised none.
+- Not known: whether a resumed chat without the grant may write, or run commands, in that folder.
+
+**Hooks** (task 220, measured)
+- `input_tokens` is the turn's total over its requests and seems to include `cache_read_tokens`
+  (inferred from the numbers).
+- A `followup_message` turn fires no `beforeSubmitPrompt`; its `stop` has a new `generation_id` and
+  `loop_count` 1. A followup answered on an `aborted` or `error` stop is ignored.
+- `model` is `default` under `auto`, else the id passed.
+
+**The TUI** (task 221, measured)
+- The empty box is a dim placeholder (`→ Add a follow-up`, or `→ Plan, search, build anything` in a
+  new chat), shown while a turn runs too. After an interrupt, or a refused request, the prompt goes
+  back in the box as real text.
+- SIGHUP ended an idle agent and its children within 0.5 s, with the transcript unchanged and no
+  `sessionEnd`. Resuming 0.3 s later showed the UI in 1.4–2.7 s (task 227).
+- `chats/<md5 of the cwd>/<id>/` appears at `/new`; the transcript's folder only at the first message.
+
+**Transcript** (task 219, measured): rewritten in place (same inode) with one `turn_ended`, the last
+turn's, so counting those lines does not count turns.
+
+**macOS** (task 288, read in the Linux bundle, never run on a Mac): the same folders as on Linux; the
+login is in the Keychain unless `AGENT_CLI_CREDENTIAL_STORE=file`, which uses `~/.cursor/auth.json`.
+
+**Not measurable without care:** the probes run on the human's login. Their Free plan ran out on
+2026-11-24 and resets on 2026-12-14; a run's cost in requests was never measured.
+
 ## Still unknown
 
 Each is asked of `set` first, and runs in a throwaway home.
@@ -761,11 +807,12 @@ Each is asked of `set` first, and runs in a throwaway home.
 3. Whether `.mcp.json` in a plugin expands `${env:MENKAR_PANE}`. (`--approve-mcps`: it does not
    skip the card, item 17. Where the allowlist writes, and the server's name: answered, items
    15–16.)
-4. Whether `--trust` skips the TUI's trust prompt, and whether it writes `.workspace-trusted`.
-5. `--add-dir` in the TUI.
+4. ~~`--trust` in the TUI~~: answered, "Later measurements".
+5. ~~`--add-dir` in the TUI~~: answered there, but for writes without the grant.
 6. ~~Whether a rename writes `meta.json`'s `title`~~: `/rename` does, and nothing outside the TUI
    sets it (item 19).
 7. Whether nested `AGENTS.md` and rules apply when the agent works in that folder.
-8. Whether Menkar's own plugin folder (`.claude-plugin/plugin.json`) loads in Cursor as it is.
+8. ~~Whether Menkar's own plugin folder loads in Cursor as it is~~: its skills do, "Later
+   measurements".
 9. Windows and macOS: paths, the trust file, the worker socket.
 10. A model the human's plan serves with explicit settings: the probes ran on `auto` only.

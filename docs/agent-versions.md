@@ -141,12 +141,13 @@ task 226):
   under Cursor's config folder; restarts spaced) and task 228's (a resume with no `--add-dir`):
   covered by the stand-in only.
 
-How to repeat: a throwaway `HOME` holding a copy of the human's `~/.config/cursor/auth.json`
-(deleted after), the real `cursor-agent` in a private tmux server, a scratch git repository with a
-no-op `stop` in its `.cursor/hooks.json` to read tokens, a per-run `--plugin-dir` with a stdio MCP
-stub and a logging hook; every process checked by its `HOME` in `/proc/<pid>/environ` and stopped by
-PID; `/tmp/.cursor/<slug>/` and `/tmp/cursor-askpass-*.sock` the run made removed. To move into
-`scripts/agent-probes/cursor/`.
+How to repeat: `scripts/agent-probes/cursor/` (its README), against an extracted or installed build.
+**Each run spends the human's real Cursor requests, and needs their go.** What needs no model turn
+(a start, the trust box, the items, a resume after a hangup) can be checked by hand with the real
+`cursor-agent` in a private tmux server: a throwaway `HOME` holding a copy of the human's
+`~/.config/cursor/auth.json` (deleted after), every process checked by its `HOME` in
+`/proc/<pid>/environ` and stopped by PID, and the `/tmp/.cursor/<slug>/` and
+`/tmp/cursor-askpass-*.sock` the run made removed.
 
 ## OpenCode — validated at 2.3.0 (2026-11-23), owner: `opencode`
 
