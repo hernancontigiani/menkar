@@ -104,7 +104,14 @@ async function restart(unsaved: RestartUnsaved): Promise<RestartAnswer> {
 }
 
 async function save(key: PreferenceKey, valid: string | number | boolean): Promise<Settings> {
-  await sessions.updateState((state) => withSetting(state, key, valid))
+  await sessions.updateState((state) => {
+    const next = withSetting(state, key, valid)
+    // An unsaved red can depend on the yellow: the red on screen must not move with this edit.
+    const red = settingsOf(state).ring_full
+    return key === 'ring_warn' && settingsOf(next).ring_full !== red
+      ? withSetting(next, 'ring_full', red)
+      : next
+  })
   const settings = await currentSettings()
   announce(settings)
   return settings

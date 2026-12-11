@@ -79,10 +79,12 @@ const isObject = (value: unknown): value is Record<string, unknown> =>
 export function parseSettings(value: unknown): Settings {
   const raw = isObject(value) ? value : {}
   // An edge not saved is its default; Preferences saves one row at a time.
-  const ring = thresholdsOf(
-    raw.ring_warn ?? DEFAULT_THRESHOLDS.warn,
-    raw.ring_full ?? DEFAULT_THRESHOLDS.full,
-  )
+  const warn = raw.ring_warn ?? DEFAULT_THRESHOLDS.warn
+  // A yellow at or above today's red was saved alone when red was 90 by default: it keeps that red,
+  // or the pair would be invalid and the user's yellow lost.
+  const unsavedFull =
+    typeof warn === 'number' && warn >= DEFAULT_THRESHOLDS.full ? 90 : DEFAULT_THRESHOLDS.full
+  const ring = thresholdsOf(warn, raw.ring_full ?? unsavedFull)
   const str = (key: keyof Settings, fallback: string) =>
     typeof raw[key] === 'string' ? (raw[key] as string) : fallback
   const int = (key: keyof Settings, fallback: number) =>

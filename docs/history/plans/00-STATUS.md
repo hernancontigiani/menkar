@@ -2931,3 +2931,7 @@ Deviations and what the plan did not anticipate:
 ## 2026-12-08 — 2.23 before Core, and v1.0.1's dry run (`set`)
 
 | 2.23 | What Cloudsmith leaves us after its trial, which ended on 2026-12-07 (its Billing page): whether OIDC and the service account `sa-menkar` still work, since its pricing page lists both as paid and the upload uses both, with the API key as the fallback; and which open-source allowance applies, the 50 GB stored and 200 GB delivered a month of its policy or the 500 MB and 1 GB that Billing showed that day. Looked at on 2026-12-08 without waiting for Cloudsmith's answer (the human, 2026-12-07; task 279) | the human, `set` | 1.0.1's upload to the APT and RPM repository |
+
+## 2026-12-11 — 1.22 with red from 90 % (`set`)
+
+| 1.22 | The context ring's levels: yellow from 60 %, red from 90 % by default, both editable in Preferences (yellow below red); one definition for the ring, the level and notifications | 2026-11-09 | `docs/context.md` |

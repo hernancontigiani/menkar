@@ -127,10 +127,12 @@ Integrations page are still `docs/spec/context.md` until they are built.
   the window's messages, not a figure. It is refreshed at each turn's end.
 - **The levels** (`levels.ts`, decision 1.22): one definition, `level(percentage, thresholds)`,
   read by the ring (`src/core/ring.ts`) and re-exported by `reading.ts`. The thresholds are the
-  settings `ring_warn` and `ring_full` (defaults 60 and 90), kept only as a pair (whole numbers
-  1–100, yellow below red) when `state.json` is read and when Settings saves one; anything else
-  is both defaults. The window redraws its rings from the settings it is pushed, so a change in
-  Settings shows at once.
+  settings `ring_warn` and `ring_full` (defaults 60 and 80, 2026-12-11), kept only as a pair (whole
+  numbers 1–100, yellow below red) when `state.json` is read and when Settings saves one; anything
+  else is both defaults, but for a yellow of 80 to 89 saved with no red: it was saved when red was
+  90 by default, and reads with that red. Editing that yellow in Settings saves the red with it, so
+  the red shown does not move. The window redraws its rings from the settings it is pushed, so a
+  change in Settings shows at once.
 - **The integrations** (`integrations.ts`): turning the statusline on or off in
   `~/.claude/settings.json` keeps a byte copy of the file first and records what was installed and
   what it replaced in `<data>/integrations.json`. It refuses to remove a statusline the user changed
