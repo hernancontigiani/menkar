@@ -815,6 +815,17 @@ are relative to `packages/`.
     `4c4042a`). With a model defined only in the config, the ring and `list_sessions` give 2%, as
     OpenCode's own footer does. On 2.5.1 each server life's first list for the folder was empty and
     the second full; after a restart of Menkar the ring was back in about 2 s.
+106. **The order in which a server's processes end** (measured, both, polled every few ms; asked by
+    task 290). On a closed stdin, a SIGTERM, or Menkar's sequence (stdin, SIGTERM at 2 s): an MCP
+    server that ends with its stdin goes in about 30 ms, one that needs SIGTERM at about 2.0 s, one
+    that ignores both at about 4.0 s, and the server last, about 4.1 s. They are closed at the same
+    time, 2 s of grace and then SIGTERM, 2 s and then SIGKILL (`core/src/mcp/stdio.ts`). Each MCP
+    server's whole group goes; a helper it put in a session of its own stays (measured 2.5.1).
+107. **`opencode-pty`**, the process daemon, is a direct child of the server, in its own group,
+    started with the first shell command, with a runtime folder of its own per server (read,
+    `process-daemon/SPEC.md`). It ends when its server goes, also after a SIGKILL, and a running
+    shell command with it. A background process of a finished command (`sleep 301 &`) is no longer
+    under the server; it outlives the server on 2.5.1 and ended with the daemon on 2.3.0.
 
 ## 1. The five facts
 

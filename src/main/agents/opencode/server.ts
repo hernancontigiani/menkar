@@ -6,6 +6,9 @@ import { now } from '../../../core/clock'
 import { PANE_ENV } from '../../../core/context/statusline'
 import { log } from '../../../core/log'
 import { withoutSessionEnv } from '../../../core/sessionenv'
+import { platform } from '../../platform'
+import { heldUntil, send } from '../../reap'
+import { Leftovers, type System, sleep } from './leftovers'
 
 // The real server prints its address about 6 s after the spawn.
 export const START_WAIT_MS = 30_000
@@ -17,6 +20,10 @@ export const RETRY_EVERY_MS = 30_000
 // Closing its input ends it within 100 ms; one still alive after these is signalled.
 export const TERM_AFTER_MS = 2_000
 export const KILL_AFTER_MS = 5_000
+// For the system to report the death of one that got SIGKILL.
+const KILLED_WAIT_MS = 1_000
+// The longest a quit waits for what the server left, however slow each reading of it is.
+export const LEFT_WAIT_MS = 5_000
 const CHECK_WAIT_MS = 10_000
 
 export const SERVER_USER = 'opencode'
@@ -50,6 +57,14 @@ export interface ServerOptions {
   // OPENCODE_CONFIG_CONTENT, read at each start; none when absent.
   readonly config?: () => string
   readonly retryEveryMs?: number
+  // The processes as the system tells them, and the signals to them.
+  readonly system?: System
+}
+
+const realSystem: System = {
+  descendants: (root, levels) => platform().descendants(root, levels),
+  starts: (pids) => platform().starts(pids),
+  kill: (pid, signal) => process.kill(pid, signal),
 }
 
 // The server ended by itself before giving its address.
@@ -334,21 +349,45 @@ export class OpenCodeServer {
   }
 
   private endChild(child: Child): void {
+    if (this.ended.has(child)) return
     this.ended.add(child)
     child.stdin.end()
     const pid = child.pid
     if (pid === undefined) return
+    void heldUntil(
+      this.endByForce(child, pid).catch((error: unknown) =>
+        log.error("OpenCode's server could not be ended", { pid, error }),
+      ),
+    )
+  }
+
+  // Nothing while it ends by itself in time. Otherwise what runs under it is read before each
+  // signal, since it may die of either, and what is left of that is ended after it.
+  private async endByForce(child: Child, pid: number): Promise<void> {
+    const system = this.options.system ?? realSystem
     const alive = () => child.exitCode === null && child.signalCode === null
+    const exited = new Promise<void>((resolve) => {
+      if (alive()) child.once('exit', () => resolve())
+      else resolve()
+    })
     const signal = (name: NodeJS.Signals) => {
       if (!alive()) return
       log.warn("OpenCode's server outlived its input", { pid, signal: name })
-      try {
-        process.kill(-pid, name)
-      } catch (error) {
-        log.info("OpenCode's server group was already gone", { pid, error })
-      }
+      send(system.kill, -pid, name)
     }
-    setTimeout(() => signal('SIGTERM'), TERM_AFTER_MS).unref()
-    setTimeout(() => signal('SIGKILL'), KILL_AFTER_MS).unref()
+    await Promise.race([exited, sleep(TERM_AFTER_MS)])
+    if (!alive()) return
+    const leftovers = new Leftovers(system)
+    await leftovers.record(pid, alive)
+    signal('SIGTERM')
+    await Promise.race([exited, sleep(KILL_AFTER_MS - TERM_AFTER_MS)])
+    if (alive()) {
+      await leftovers.record(pid, alive)
+      signal('SIGKILL')
+      await Promise.race([exited, sleep(KILLED_WAIT_MS)])
+    }
+    // One that exits with a code ended its MCP servers itself. What it left running, as a process
+    // one of them put in a session of its own, it left on purpose.
+    if (child.exitCode === null) await Promise.race([leftovers.end(), sleep(LEFT_WAIT_MS)])
   }
 }

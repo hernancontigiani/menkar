@@ -449,6 +449,17 @@ OpenCode measured (2.3.0) has both.
 that cannot report. First question: where it is said (the card, the pane, a toast) and whether
 `start_session` refuses such an agent, as it refuses one with no MCP mount.
 
+### Ending what an OpenCode server that crashed leaves
+
+When Menkar ends its OpenCode server by force, it also ends the MCP servers that OpenCode started
+(`docs/agents.md`, "What a killed server leaves"). A server that dies by itself is not covered: nothing
+was recorded while it lived, its children have another parent by then, and the server started in its
+place starts them again. Only an MCP server that does not end with its input stays (read in the code,
+2026-12-11, not measured in Menkar).
+
+**Trigger:** a crash of the server seen to leave an MCP server running. First question: how often to
+record what runs under the server, and what each reading costs with several tabs open.
+
 ### A profile menu at the sidebar's foot
 
 The human, 2026-11-16 (1.170): the presence chip at the sidebar's foot is the person's own spot;

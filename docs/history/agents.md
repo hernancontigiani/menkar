@@ -193,3 +193,7 @@ kept in one place per agent, so a change to one agent cannot break another and s
 > Left on 2026-12-07: a first start whose port was taken is tried on another one (task 282).
   password, the next try no sooner than `RETRY_EVERY_MS` after the last; a first start that fails
   is retried only by the next pane's start.
+
+> Left on 2026-12-11: what a killed server leaves is ended too, and a quit waits (task 290).
+  leaves no server behind. Stopped by closing stdin, then its process group signalled by PID if it
+  is still alive. One that dies while panes use it is started again on the same port with the same

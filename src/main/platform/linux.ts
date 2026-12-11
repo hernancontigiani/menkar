@@ -1,7 +1,7 @@
 import { watch } from 'node:fs'
 import { readdir, readFile, readlink } from 'node:fs/promises'
 import { procStartOf } from '../../core/remote/live'
-import { foregroundGroup, hup, reapSession } from '../reap'
+import { foregroundGroup, hup, parseStat, reapSession } from '../reap'
 import type { Platform, Process } from './types'
 
 async function children(pid: number): Promise<number[]> {
@@ -41,6 +41,16 @@ async function descendants(root: number, levels: number): Promise<readonly Proce
   return found
 }
 
+async function starts(pids: readonly number[]): Promise<ReadonlyMap<number, string>> {
+  const found = new Map<number, string>()
+  for (const pid of pids) {
+    const stat = await readFile(`/proc/${pid}/stat`, 'utf8').catch(() => '')
+    const start = procStartOf(stat)
+    if (start !== null && parseStat(pid, stat)?.state !== 'Z') found.set(pid, start)
+  }
+  return found
+}
+
 async function openFilesOf(pid: number): Promise<string[]> {
   let fds: string[]
   try {
@@ -56,6 +66,7 @@ async function openFilesOf(pid: number): Promise<string[]> {
 
 export const linux: Platform = {
   descendants,
+  starts,
   openFiles: async (pids) => {
     const files: string[] = []
     for (const pid of pids) files.push(...(await openFilesOf(pid)))

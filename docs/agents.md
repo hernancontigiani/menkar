@@ -458,12 +458,28 @@ one of its own and attaches every OpenCode pane to it.
   with the first OpenCode pane and stopped with the last one and at quit; the port a free one on
   127.0.0.1, the password random per server life, in `OPENCODE_PASSWORD` (Basic auth, user
   `opencode`). Its stdin is held by main: a server whose stdin closes exits, so a Menkar that dies
-  leaves no server behind. Stopped by closing stdin, then its process group signalled by PID if it
-  is still alive. One that dies while panes use it is started again on the same port with the same
+  leaves no server behind. Stopped by closing stdin, then, if it is still alive, by a SIGTERM to its
+  process group after `TERM_AFTER_MS` and a SIGKILL at `KILL_AFTER_MS`; a quit waits for that
+  (`heldUntil`). One that dies while panes use it is started again on the same port with the same
   password, the next try no sooner than `RETRY_EVERY_MS` after the last. The port is chosen before
   the server takes it, so another process can take it first: a first start whose server ends by
   itself before its address is tried on another port, `START_TRIES` in all. One that still fails,
   finds no command or gives no address in `START_WAIT_MS` is retried only by the next pane's start.
+- **What a killed server leaves** (`leftovers.ts`, task 290, 2026-12-11): OpenCode starts each MCP
+  server in a process group of its own, and ends them all itself when its input closes or on SIGTERM.
+  With one that ignores both, that takes it most of the time before the SIGKILL, and after a SIGKILL
+  those servers stayed running for good. So what runs under the server is recorded before each signal,
+  while it lives: afterwards its children have another parent. If it then dies of a signal, each
+  recorded process gets SIGTERM, then SIGKILL, with a limit on how long a quit waits (`LEFT_WAIT_MS`).
+  - **A signal goes only to a recorded pid that still has its recorded start time**
+    (`Platform.starts`). When that cannot be read, nothing is signalled and a log line says so.
+  - What a recorded process started since is looked for before each signal, under it only. Nothing is
+    looked for by name, folder or environment: a background process of a finished shell command is
+    meant to stay, and it is no longer under the server.
+  - **A server that exits with a code is left at that**: it ended its MCP servers itself, and what it
+    spared (a process one of them put in a session of its own) it spared on purpose.
+  - **Not covered: a server that dies by itself.** Nothing was recorded, and its children can no
+    longer be told apart.
 - **Its environment** is `withoutSessionEnv` of Menkar's, without the pane variables
   (`MENKAR_PANE`, `MENKAR_FILES`, `MENKAR_PRIVATE`): an MCP server it starts inherits the server's
   whole environment but the password, so nothing of a pane or of the session that started Menkar
