@@ -357,7 +357,7 @@ test('decision 1.22: "Red from" changes an open window\'s ring at once; a pair w
     await app.evaluate(({ BrowserWindow }, sessionId) => {
       BrowserWindow.getAllWindows()[0]?.webContents.send('context:reading', {
         sessionId,
-        reading: { percentage: 85, window: 200000, source: 'statusline' },
+        reading: { percentage: 75, window: 200000, source: 'statusline' },
       })
     }, pane?.sessionId)
     const stroke = () => page.locator('.tab .ring circle').first().getAttribute('stroke')
@@ -365,11 +365,11 @@ test('decision 1.22: "Red from" changes an open window\'s ring at once; a pair w
 
     const prefs = await openPreferences(app, page, 'context')
     await expect(prefs.locator('[data-key="ring_warn"]')).toHaveValue('60')
-    await expect(prefs.locator('[data-key="ring_full"]')).toHaveValue('90')
+    await expect(prefs.locator('[data-key="ring_full"]')).toHaveValue('80')
     const full = prefs.locator('[data-key="ring_full"]')
-    await full.fill('80')
+    await full.fill('70')
     await full.dispatchEvent('change')
-    await expect.poll(() => saved(root).ring_full).toBe(80)
+    await expect.poll(() => saved(root).ring_full).toBe(70)
     await expect.poll(stroke).toBe('rgb(235,84,84)')
 
     const before = readFileSync(statePath(root), 'utf8')
@@ -378,13 +378,63 @@ test('decision 1.22: "Red from" changes an open window\'s ring at once; a pair w
     await expect(prefs.locator('[data-key="ring-error"]')).toHaveText(
       'Yellow must be below red, both whole numbers from 1 to 100. The previous values are kept.',
     )
-    await expect(full).toHaveValue('80')
+    await expect(full).toHaveValue('70')
     await page.waitForTimeout(300)
     expect(readFileSync(statePath(root), 'utf8')).toBe(before)
     expect(await stroke()).toBe('rgb(235,84,84)')
   } finally {
     await launched.close()
   }
+})
+
+test('a yellow of 85 saved alone when red was 90 shows as 85 and 90, and either row can be edited, the other staying as shown', async () => {
+  await withTerminal({ ring_warn: 85 }, async ({ app, window, root }) => {
+    const prefs = await openPreferences(app, window, 'context')
+    const warn = prefs.locator('[data-key="ring_warn"]')
+    const full = prefs.locator('[data-key="ring_full"]')
+    const effective = () =>
+      prefs.evaluate(() =>
+        (
+          globalThis as unknown as {
+            menkar: {
+              preferences: {
+                get(): Promise<{ settings: { ring_warn: number; ring_full: number } }>
+              }
+            }
+          }
+        ).menkar.preferences
+          .get()
+          .then(({ settings }) => [settings.ring_warn, settings.ring_full]),
+      )
+    await expect(warn).toHaveValue('85')
+    await expect(full).toHaveValue('90')
+    expect(saved(root).ring_full).toBeUndefined()
+
+    await warn.fill('70')
+    await warn.dispatchEvent('change')
+    await expect.poll(() => saved(root).ring_warn).toBe(70)
+    await expect(full).toHaveValue('90')
+    await expect.poll(effective).toEqual([70, 90])
+    expect(saved(root)).toMatchObject({ ring_warn: 70, ring_full: 90 })
+
+    await full.fill('95')
+    await full.dispatchEvent('change')
+    await expect.poll(effective).toEqual([70, 95])
+    await expect(warn).toHaveValue('70')
+  })
+})
+
+test('yellow edited with no red saved and red at its default saves no red', async () => {
+  await withTerminal({}, async ({ app, window, root }) => {
+    const prefs = await openPreferences(app, window, 'context')
+    const warn = prefs.locator('[data-key="ring_warn"]')
+    await expect(warn).toHaveValue('60')
+    await warn.fill('50')
+    await warn.dispatchEvent('change')
+    await expect.poll(() => saved(root).ring_warn).toBe(50)
+    expect(saved(root)).not.toHaveProperty('ring_full')
+    await expect(prefs.locator('[data-key="ring_full"]')).toHaveValue('80')
+  })
 })
 
 // The size alone, with the family left at the default: the case of anyone who never picked a

@@ -67,13 +67,12 @@ describe('the reading', () => {
     expect((await read(d))?.percentage).toBe(79.5)
   })
 
-  // Decision 1.22: red from 90 by default (it was 80), and both edges a setting.
+  // Decision 1.22, amended 2026-12-11: red from 80 by default, and both edges a setting.
   test.each([
     [59.9, 'ok'],
     [60, 'warn'],
-    [80, 'warn'],
-    [89.99, 'warn'],
-    [90, 'full'],
+    [79.99, 'warn'],
+    [80, 'full'],
   ] as const)('CTX-4 %d%% is %s', (percentage, expected) => {
     expect(level(percentage)).toBe(expected)
   })

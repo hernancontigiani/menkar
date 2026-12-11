@@ -396,3 +396,8 @@ name, the percentage, the cost since the last compaction and the total, as in
 `set · 22% · $12.40 · $246.50 total`. While the cost since the last compaction is not known (a
 session first seen with a cost, before it compacts again), the total alone shows, without the
 word (2026-11-10).
+
+## The context ring — the default edges
+
+> Left on 2026-12-11: red from 80 by default instead of 90 (the human, amends decision 1.22).
+  ("full"). Both edges are inclusive. Defaults: yellow from 60, red from 90. Both are set in

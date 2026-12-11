@@ -61,3 +61,11 @@
 > Left on 2026-11-18: the statusline also imports the inbox's text, for the prompt hook (decision 1.178, plan 42).
 - **The script imports only Node's modules, `paths.ts` and `clock.ts`** (with their `.ts`
   extensions), so the tests run it unbuilt, as a real process with real stdin, under plain Node. A
+
+## The levels
+
+> Left on 2026-12-11: red from 80 by default instead of 90 (the human, amends decision 1.22).
+  settings `ring_warn` and `ring_full` (defaults 60 and 90), kept only as a pair (whole numbers
+  1–100, yellow below red) when `state.json` is read and when Settings saves one; anything else
+  is both defaults. The window redraws its rings from the settings it is pushed, so a change in
+  Settings shows at once.

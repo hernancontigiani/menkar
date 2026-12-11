@@ -71,25 +71,44 @@ describe('settings', () => {
   })
 })
 
-test('decision 1.22: the ring edges are 60 and 90 by default, kept as a valid pair, else both defaults', () => {
-  expect(parseSettings({})).toMatchObject({ ring_warn: 60, ring_full: 90 })
+test('decision 1.22: the ring edges are 60 and 80 by default, kept as a valid pair, else both defaults', () => {
+  expect(parseSettings({})).toMatchObject({ ring_warn: 60, ring_full: 80 })
   expect(parseSettings({ ring_warn: 50, ring_full: 70 })).toMatchObject({
     ring_warn: 50,
     ring_full: 70,
   })
   // One edge saved, the other at its default: Preferences saves a row at a time.
-  expect(parseSettings({ ring_full: 80 })).toMatchObject({ ring_warn: 60, ring_full: 80 })
-  expect(parseSettings({ ring_warn: 30 })).toMatchObject({ ring_warn: 30, ring_full: 90 })
-  expect(parseSettings({ ring_full: 50 })).toMatchObject({ ring_warn: 60, ring_full: 90 })
+  expect(parseSettings({ ring_full: 75 })).toMatchObject({ ring_warn: 60, ring_full: 75 })
+  expect(parseSettings({ ring_warn: 30 })).toMatchObject({ ring_warn: 30, ring_full: 80 })
+  expect(parseSettings({ ring_full: 50 })).toMatchObject({ ring_warn: 60, ring_full: 80 })
   expect(parseSettings({ ring_warn: 95, ring_full: 90 })).toMatchObject({
     ring_warn: 60,
-    ring_full: 90,
+    ring_full: 80,
   })
   expect(parseSettings({ ring_warn: 50, ring_full: 'red' })).toMatchObject({
     ring_warn: 60,
-    ring_full: 90,
+    ring_full: 80,
   })
 })
+
+// Preferences saves one row, so a yellow from 80 to 89 was saved alone while red was 90.
+test.each([
+  [{ ring_warn: 79 }, 79, 80],
+  [{ ring_warn: 80 }, 80, 90],
+  [{ ring_warn: 85 }, 85, 90],
+  [{ ring_warn: 89 }, 89, 90],
+  [{ ring_warn: 90 }, 60, 80],
+  [{ ring_warn: 95 }, 60, 80],
+  [{ ring_warn: 85.5 }, 60, 80],
+  [{ ring_warn: '85' }, 60, 80],
+  [{ ring_warn: 85, ring_full: 88 }, 85, 88],
+  [{ ring_warn: 85, ring_full: 80 }, 60, 80],
+])(
+  'a yellow saved alone against the earlier red of 90 is kept: %j reads as %d and %d',
+  (saved, warn, full) => {
+    expect(parseSettings(saved)).toMatchObject({ ring_warn: warn, ring_full: full })
+  },
+)
 
 test('decision 1.36: Interface size is one of its steps, 100 by default and for anything else; Settings saves only a step', () => {
   expect(UI_SCALES).toEqual([90, 100, 110, 125, 150])

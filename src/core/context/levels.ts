@@ -9,7 +9,7 @@ export interface Thresholds {
   readonly full: number
 }
 
-export const DEFAULT_THRESHOLDS: Thresholds = { warn: 60, full: 90 }
+export const DEFAULT_THRESHOLDS: Thresholds = { warn: 60, full: 80 }
 
 const valid = (n: unknown): n is number =>
   Number.isInteger(n) && (n as number) >= 1 && (n as number) <= 100

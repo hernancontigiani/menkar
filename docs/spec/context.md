@@ -24,7 +24,7 @@ belongs to this area; the Integrations page is reached through Preferences (M5, 
   out is what matters): the reading with the highest percentage.
 - **Level and color** (decision 1.22, 2026-11-09), from the percentage: below "yellow from" →
   green ("ok"); from "yellow from" up to below "red from" → yellow ("warn"); from "red from" → red
-  ("full"). Both edges are inclusive. Defaults: yellow from 60, red from 90. Both are set in
+  ("full"). Both edges are inclusive. Defaults: yellow from 60, red from 80. Both are set in
   Preferences → Context ring: whole numbers from 1 to 100, yellow below red; an edit that breaks
   that is refused with our sentence and the last valid values stay.
 - **Fill.** The ring fills clockwise from 12 o'clock in proportion to the percentage, clamped to
