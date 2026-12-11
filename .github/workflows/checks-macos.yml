@@ -1,5 +1,5 @@
-# The app built and its unit tests run on a Mac. Called by pr.yml alone: a release's packages wait
-# for every job of checks.yml, and a red Mac must not stop a Linux release.
+# The app built, and its unit tests and its e2e suite run, on a Mac. Called by pr.yml alone: a
+# release's packages wait for every job of checks.yml, and a red Mac must not stop a Linux release.
 name: checks-macos
 
 on:
@@ -38,3 +38,41 @@ jobs:
       - if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         name: What this Mac answers
         run: node scripts/macos-facts.mjs
+
+  # The runner has one screen and one focused app, so each job runs one test at a time and the suite
+  # is split over three: GitHub runs at most five macOS jobs at once for all the pull requests.
+  e2e:
+    runs-on: macos-26
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Electron's binary
+        run: node node_modules/electron/install.js
+      - run: npm run build
+        env:
+          MENKAR_FLAVOR_BUILD: menkar
+      # It starts at 1024 x 768, less than the app's first window.
+      - name: The screen's size
+        run: swift scripts/macos-screen.swift 1920 1080
+      # Set here alone: it says that the windows open on nobody's screen.
+      # Each failure as it happens: a job stopped at its limit prints no summary.
+      - run: npx playwright test --shard=${{ matrix.shard }}/3 --reporter=line
+        env:
+          MENKAR_E2E_ISOLATED: '1'
+          MENKAR_E2E_WORKERS: '1'
+      # Also when the job is stopped at its limit.
+      - if: ${{ !success() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: macos-e2e-test-results-${{ matrix.shard }}
+          path: test-results/
+          retention-days: 7

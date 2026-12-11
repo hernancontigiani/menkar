@@ -261,6 +261,34 @@ describe('the workflows', () => {
     expect(JSON.stringify(unit)).not.toContain('continue-on-error')
   })
 
+  test('the macOS e2e job runs the whole suite in at most three parts, one test at a time, and hides no failure', () => {
+    const e2e = parsed('checks-macos.yml').jobs?.e2e as
+      | { strategy?: { 'fail-fast'?: boolean; matrix?: { shard?: number[] } }; steps?: Step[] }
+      | undefined
+    const shards = e2e?.strategy?.matrix?.shard ?? []
+    expect(shards).toEqual([1, 2, 3])
+    expect(e2e?.strategy?.['fail-fast']).toBe(false)
+    const suite = e2e?.steps?.find((step) => step.run?.includes('playwright test'))
+    expect(suite?.run).toMatch(
+      new RegExp(
+        `^npx playwright test --shard=\\$\\{\\{ matrix\\.shard \\}\\}/${shards.length}( |$)`,
+      ),
+    )
+    expect(suite?.env).toEqual({ MENKAR_E2E_ISOLATED: '1', MENKAR_E2E_WORKERS: '1' })
+    expect(JSON.stringify(e2e)).not.toContain('continue-on-error')
+  })
+
+  // The variable says a screen is nobody's: set anywhere else, it would open windows on a person's.
+  test('MENKAR_E2E_ISOLATED is set by the macOS e2e job and by nothing else', () => {
+    const setting = files.filter((name) =>
+      JSON.stringify(parsed(name)).includes('MENKAR_E2E_ISOLATED'),
+    )
+    expect(setting).toEqual(['checks-macos.yml'])
+    expect(readFileSync(join(__dirname, '../../package.json'), 'utf8')).not.toContain(
+      'MENKAR_E2E_ISOLATED',
+    )
+  })
+
   test('each workflow starts on what it is for, and on nothing else', () => {
     expect(Object.keys(triggerMap(parsed('pr.yml'))).sort()).toEqual([
       'pull_request',

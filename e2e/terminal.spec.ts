@@ -1,8 +1,10 @@
-import { existsSync, readdirSync, readFileSync, readlinkSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, type Page, test } from '@playwright/test'
+import { workingFolder } from '../tests/factories/processes'
 import { clickToClose, type LaunchedApp, launchApp, savedCursorTab, terminalText } from './app'
 import { CLIENT, clientWork, prepare } from './fixtures'
+import { MAC } from './system'
 
 function isAlive(pid: number): boolean {
   try {
@@ -54,6 +56,7 @@ test("the terminal runs the user's shell, and closing the window ends it", async
 })
 
 test("the app draws on xvfb-run's X display, never on the developer's Wayland screen", async () => {
+  test.skip(MAC, 'macOS has neither X11 nor Wayland')
   const launched = await launchApp()
   try {
     const flags = await launched.app.evaluate(({ app }) => ({
@@ -173,7 +176,7 @@ test('TRM-11 a session whose folder is gone starts in HOME, the warning first, t
     expect(text.indexOf(gone)).toBeGreaterThanOrEqual(0)
     expect(text.indexOf(gone)).toBeLessThan(text.indexOf('--resume'))
     const pid = readFileSync(join(home, 'claude-pid.txt'), 'utf8')
-    expect(readlinkSync(`/proc/${pid}/cwd`)).toBe(home)
+    expect(workingFolder(Number(pid))).toBe(home)
   } finally {
     await launched.close()
   }

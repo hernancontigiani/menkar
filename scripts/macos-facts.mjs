@@ -76,7 +76,7 @@ function run(command, args) {
   return execFileSync(command, args, {
     encoding: 'utf8',
     env: childEnv(process.env),
-    timeout: 20_000,
+    timeout: 60_000,
     maxBuffer: 64 * 1024 * 1024,
     stdio: ['ignore', 'pipe', 'pipe'],
   }).trimEnd()
@@ -181,7 +181,10 @@ function questions(root, started) {
       'The temporary folder',
       () => [tmpdir(), '/tmp'].map((folder) => `${folder} is ${realpathSync(folder)}`).join('\n'),
     ],
-    ['The screen’s sizes, and whether a larger one can be set', () => screenSizes(root)],
+    [
+      'The screen’s sizes',
+      () => run('/usr/bin/swift', [fileURLToPath(new URL('macos-screen.swift', import.meta.url))]),
+    ],
     ['An Electron window: does it open and get the focus', () => electronWindow(root, started)],
   ]
 }
@@ -265,35 +268,6 @@ async function lostChanges(root) {
     lines.push(`${delay} ms after it starts: ${seen} of 10 seen`)
   }
   return lines.join('\n')
-}
-
-// CoreGraphics, through the compiler the runner has: the modes, then the largest up to 1920 wide,
-// for this login session only.
-const SCREEN = `
-import CoreGraphics
-let id = CGMainDisplayID()
-let size = { () -> String in "\\(CGDisplayPixelsWide(id)) x \\(CGDisplayPixelsHigh(id))" }
-let modes = (CGDisplayCopyAllDisplayModes(id, nil) as? [CGDisplayMode]) ?? []
-print("now \\(size()); modes:", modes.map { "\\($0.width)x\\($0.height)" }.joined(separator: " "))
-if let best = modes.filter({ $0.width <= 1920 }).max(by: { $0.width * $0.height < $1.width * $1.height }) {
-  var config: CGDisplayConfigRef?
-  CGBeginDisplayConfiguration(&config)
-  CGConfigureDisplayWithDisplayMode(config, id, best, nil)
-  let result = CGCompleteDisplayConfiguration(config, .forSession)
-  print("asked for \\(best.width)x\\(best.height): error \\(result.rawValue), now \\(size())")
-}
-`
-
-/** @param {string} root */
-function screenSizes(root) {
-  const file = join(root, 'screen.swift')
-  writeFileSync(file, SCREEN)
-  return execFileSync('/usr/bin/swift', [file], {
-    encoding: 'utf8',
-    env: childEnv(process.env),
-    timeout: 120_000,
-    stdio: ['ignore', 'pipe', 'pipe'],
-  }).trimEnd()
 }
 
 /**

@@ -7,11 +7,11 @@ import {
   readdirSync,
   readFileSync,
   readlinkSync,
+  realpathSync,
   renameSync,
   rmSync,
   writeFileSync,
 } from 'node:fs'
-import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import {
@@ -26,6 +26,7 @@ import type { MenkarApi } from '../src/shared/ipc'
 import { ensureDisplay } from './display'
 import { catppuccin } from './fixtures'
 import { e2ePath, foreignEntries } from './path'
+import { dirsEnv, ELECTRON, MAC, refuseOnAPersonsScreen } from './system'
 
 export interface LaunchedApp {
   readonly root: string
@@ -58,18 +59,18 @@ export interface LaunchOptions {
 // hardware GL, which fails, then falls back to software compositing. On a loaded runner all three
 // tries failed, no GPU process was left, and the first renderer waited for it for good, its window
 // never drawn. With the GPU off it goes to software compositing at once, the same as it ends up.
-export const WINDOW_SWITCHES: readonly string[] = ['--ozone-platform=x11', '--disable-gpu']
+// macOS has neither X11 nor that GPU; there the run's HOME has no keychain, which Chromium would ask
+// the person at the screen about.
+export const WINDOW_SWITCHES: readonly string[] = MAC
+  ? ['--use-mock-keychain']
+  : ['--ozone-platform=x11', '--disable-gpu']
 
 export async function launchApp(options: LaunchOptions = {}): Promise<LaunchedApp> {
-  // Set only by `npm run ui-check` and `npm run package:smoke`, inside xvfb-run: a run started
-  // any other way would open its window on the developer's screen.
-  if (process.env.MENKAR_E2E_XVFB !== '1') {
-    throw new Error(
-      'e2e runs only through `npm run ui-check` (xvfb-run); refusing to open a window here',
-    )
-  }
+  refuseOnAPersonsScreen()
   await bounded(ensureDisplay(), 15_000, "this worker's X server")
-  const root = mkdtempSync(join(tmpdir(), 'menkar-e2e-'))
+  // Resolved: macOS's temporary folder is behind a link, and a program started in a folder answers
+  // with the real one.
+  const root = realpathSync(mkdtempSync(join(tmpdir(), 'menkar-e2e-')))
   const home = join(root, 'home')
   mkdirSync(home)
   const extraEnv = (await options.prepare?.({ root, home })) ?? {}
@@ -79,9 +80,7 @@ export async function launchApp(options: LaunchOptions = {}): Promise<LaunchedAp
   }
   Object.assign(env, {
     HOME: home,
-    XDG_CONFIG_HOME: join(root, 'config'),
-    XDG_CACHE_HOME: join(root, 'cache'),
-    XDG_DATA_HOME: join(root, 'data'),
+    ...dirsEnv(root),
     SHELL: '/bin/bash',
     PATH: e2ePath(root),
     ...extraEnv,
@@ -111,7 +110,7 @@ export async function launchApp(options: LaunchOptions = {}): Promise<LaunchedAp
   // reports that spawn error as ETXTBSY or as "Process failed to launch!". The launch is tried
   // once more after no process holds the binary for writing; who held it goes in the test's
   // annotations.
-  const binary = resolve(executable ?? (createRequire(import.meta.url)('electron') as string))
+  const binary = resolve(executable ?? ELECTRON)
   const app = await launch().catch(async (error: unknown) => {
     if (!/ETXTBSY|Process failed to launch/.test(String(error))) throw error
     const seen = new Set<string>()
@@ -155,11 +154,25 @@ export async function launchApp(options: LaunchOptions = {}): Promise<LaunchedAp
       } catch (error) {
         if (!(error instanceof Late)) throw error
         failed(`${error.message}; ${await responsive(app, stderr)}`)
+        ended(app)
         return
       }
       rmSync(root, { recursive: true, force: true })
       if (thrown.length > 0) failed(`the main process threw, uncaught:\n${thrown.join('\n---\n')}`)
     },
+  }
+}
+
+// An app that did not end when asked would hold its worker for a minute and then take it down, and
+// the tests after it with it: it is killed, by its pid, once that is said. The test has failed already.
+function ended(app: ElectronApplication): void {
+  const child = app.process()
+  if (child.pid === undefined || child.exitCode !== null || child.signalCode !== null) return
+  failed(`the app did not end when its test closed it, so its main process ${child.pid} was killed`)
+  try {
+    process.kill(child.pid, 'SIGKILL')
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'ESRCH') throw error
   }
 }
 
@@ -198,6 +211,7 @@ async function uncaught(app: ElectronApplication): Promise<readonly string[]> {
 // The processes holding `file` open for writing, as "<pid> <command line>": a file descriptor
 // whose flags have O_WRONLY or O_RDWR set.
 function writersOf(file: string): string[] {
+  if (MAC) return []
   const writers: string[] = []
   for (const pid of readdirSync('/proc').filter((entry) => /^\d+$/.test(entry))) {
     try {
@@ -248,6 +262,13 @@ async function responsive(app: ElectronApplication, stderr: () => string): Promi
           `${page.url()} ${await answers(page.evaluate(() => 1))}, ${await question(page)}`,
       ),
   )
+  if (MAC)
+    return [
+      `main ${main}`,
+      ...windows,
+      `main's threads: ${await sampled(app.process().pid)}`,
+      `main's last stderr lines:\n${stderr()}`,
+    ].join('; ')
   return [
     `main ${main}`,
     await processState(app),
@@ -262,6 +283,19 @@ async function responsive(app: ElectronApplication, stderr: () => string): Promi
     )),
     `main's last stderr lines:\n${stderr()}`,
   ].join('; ')
+}
+
+// macOS's own sampler: where each thread of a process spends a second, without root.
+function sampled(pid: number | undefined): Promise<string> {
+  if (pid === undefined) return Promise.resolve('no pid')
+  return new Promise((done) => {
+    execFile(
+      '/usr/bin/sample',
+      [String(pid), '1', '-mayDie'],
+      { timeout: 20_000, maxBuffer: 1 << 24 },
+      (error, out) => done(error ? `(sample failed: ${error.message})` : out.slice(0, 6000)),
+    )
+  })
 }
 
 // The question a window waits on, which holds a quit for good when nobody answers it. The failure

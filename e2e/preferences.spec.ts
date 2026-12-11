@@ -1,6 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { _electron, type ElectronApplication, expect, type Page, test } from '@playwright/test'
+import { processAlive } from '../tests/factories/processes'
 import { launchApp, restartNow, savedState, WINDOW_SWITCHES } from './app'
 import { prepare, SESSION } from './fixtures'
 
@@ -259,7 +260,7 @@ test('PRF-24 Restart now with a session running quits without asking, hangs the 
     await restartNow(prefs)
     await exited
     expect(readFileSync(trace, 'utf8')).toBe('relaunch\n')
-    await expect.poll(() => existsSync(`/proc/${agent}`)).toBe(false)
+    await expect.poll(() => processAlive(agent)).toBe(false)
     const before = readFileSync(join(home, 'claude-args.txt'), 'utf8').trim().split('\n').length
     const executable = process.env.MENKAR_E2E_EXECUTABLE
     next = await _electron.launch(

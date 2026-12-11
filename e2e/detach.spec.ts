@@ -1,20 +1,35 @@
 // Decision 1.27: `menkar` run in a terminal gives it back at once, the app going on in a session of
 // its own. Run under a pseudo-terminal, as a person's shell would, never by Playwright's launcher
 // (whose pipes are not a terminal, so the app stays attached for every other test).
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, rmSync } from 'node:fs'
-import { createRequire } from 'node:module'
+import { spawnSync } from 'node:child_process'
+import {
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  readlinkSync,
+  realpathSync,
+  rmSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { expect, test } from '@playwright/test'
 import * as pty from 'node-pty'
+import { processAlive as alive } from '../tests/factories/processes'
 import { WINDOW_SWITCHES } from './app'
 import { ensureDisplay } from './display'
 import { e2ePath } from './path'
+import { dirsEnv, ELECTRON, MAC } from './system'
 
 const DETACHED = '--menkar-detached'
 
+// What ps prints; nothing for a process that ended.
+const ps = (...args: string[]) =>
+  spawnSync('/bin/ps', args, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }).stdout
+
 // Chromium rewrites its own command line into one space-joined string, so it is read as text.
 const cmdline = (pid: number) => {
+  if (MAC) return ps('-ww', '-o', 'args=', '-p', String(pid)).trimEnd()
   try {
     return readFileSync(`/proc/${pid}/cmdline`, 'utf8').replaceAll('\0', ' ')
   } catch {
@@ -30,6 +45,16 @@ const cmdline = (pid: number) => {
 function processesOf(root: string): number[] {
   const parents = new Map<number, number>()
   const found = new Set<number>()
+  if (MAC) {
+    // With -E each line also has the process's environment.
+    for (const line of ps('-axwwE', '-o', 'pid=,ppid=,command=').split('\n')) {
+      const row = /^\s*(\d+)\s+(\d+)\s+(.*)$/.exec(line)
+      if (!row) continue
+      parents.set(Number(row[1]), Number(row[2]))
+      if (row[3]?.includes(`${root}/`)) found.add(Number(row[1]))
+    }
+    return withChildren(found, parents)
+  }
   for (const entry of readdirSync('/proc')) {
     if (!/^\d+$/.test(entry)) continue
     const pid = Number(entry)
@@ -49,6 +74,10 @@ function processesOf(root: string): number[] {
       // gone, or not ours to read
     }
   }
+  return withChildren(found, parents)
+}
+
+function withChildren(found: Set<number>, parents: ReadonlyMap<number, number>): number[] {
   for (let grew = true; grew; ) {
     grew = false
     for (const [pid, parent] of parents)
@@ -70,16 +99,6 @@ function holdsUnder(pid: number, root: string): boolean {
   })
 }
 
-// Running or exiting, but not yet gone: a process that is exiting no longer shows its environment,
-// so the ones found are waited for by PID. A zombie writes nothing more.
-function alive(pid: number): boolean {
-  try {
-    return readFileSync(`/proc/${pid}/stat`, 'utf8').split(') ')[1]?.[0] !== 'Z'
-  } catch {
-    return false
-  }
-}
-
 // Why no detached copy was found, for a run on a machine nobody can watch: whether Chromium's
 // sandbox may take a user namespace there, what the first process printed, and how far the copy
 // got (the folders it made under the run's root).
@@ -98,25 +117,27 @@ function diagnosis(root: string, printed: string): string {
   ].join('\n')
 }
 
-// Field 6 of /proc/<pid>/stat, after the parenthesised command name.
-const sessionOf = (pid: number) =>
-  Number(readFileSync(`/proc/${pid}/stat`, 'utf8').split(') ')[1]?.split(' ')[3])
+// Field 6 of /proc/<pid>/stat, after the parenthesised command name. macOS's ps tells no session: a
+// process that leads one has its own group and no terminal.
+const sessionOf = (pid: number) => {
+  if (!MAC) return Number(readFileSync(`/proc/${pid}/stat`, 'utf8').split(') ')[1]?.split(' ')[3])
+  const [group, terminal = ''] = ps('-o', 'pgid=,tty=', '-p', String(pid)).trim().split(/\s+/)
+  return /^\?+$/.test(terminal) ? Number(group) : 0
+}
 
 test('decision 1.27: menkar in a terminal returns within 2 s while the app runs on, detached', async () => {
   test.setTimeout(30_000)
-  // Inside xvfb-run only: the app this starts opens a window.
-  expect(process.env.MENKAR_E2E_XVFB).toBe('1')
+  // Inside xvfb-run only: the app this starts opens a window. `ensureDisplay` asks it on macOS.
+  if (!MAC) expect(process.env.MENKAR_E2E_XVFB).toBe('1')
   await ensureDisplay()
-  const root = mkdtempSync(join(tmpdir(), 'menkar-detach-'))
+  const root = realpathSync(mkdtempSync(join(tmpdir(), 'menkar-detach-')))
   const home = join(root, 'home')
   mkdirSync(home)
   const env: Record<string, string> = {}
   for (const [key, value] of Object.entries(process.env)) if (value !== undefined) env[key] = value
   Object.assign(env, {
     HOME: home,
-    XDG_CONFIG_HOME: join(root, 'config'),
-    XDG_CACHE_HOME: join(root, 'cache'),
-    XDG_DATA_HOME: join(root, 'data'),
+    ...dirsEnv(root),
     SHELL: '/bin/bash',
     PATH: e2ePath(root),
     XDG_SESSION_TYPE: 'x11',
@@ -124,6 +145,7 @@ test('decision 1.27: menkar in a terminal returns within 2 s while the app runs 
   // What keeps every other run attached would keep this one attached too.
   for (const key of [
     'MENKAR_E2E_XVFB',
+    'MENKAR_E2E_ISOLATED',
     'MENKAR_E2E_EXECUTABLE',
     'ELECTRON_RENDERER_URL',
     'ELECTRON_RUN_AS_NODE',
@@ -132,7 +154,7 @@ test('decision 1.27: menkar in a terminal returns within 2 s while the app runs 
     delete env[key]
   const packaged = process.env.MENKAR_E2E_EXECUTABLE
   // Absolute, as the app starts its detached copy with its own resolved path.
-  const executable = resolve(packaged ?? (createRequire(import.meta.url)('electron') as string))
+  const executable = resolve(packaged ?? ELECTRON)
   // As every other e2e launch: a copy started from node_modules has no setuid helper and, on Ubuntu
   // 24.04, no user namespace for Chromium's sandbox, so it aborts at its start. The copy is started
   // with this process's own switches.

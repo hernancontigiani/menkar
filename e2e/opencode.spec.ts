@@ -9,6 +9,7 @@ import { spawn } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { _electron, type ElectronApplication, expect, type Page, test } from '@playwright/test'
+import { processAlive as alive } from '../tests/factories/processes'
 import { clickToClose, endSessions, launchApp, WINDOW_SWITCHES } from './app'
 import { prepare, SESSION } from './fixtures'
 import { opencodeStandIn } from './standins/opencode'
@@ -122,15 +123,6 @@ async function typeIn(page: Page, text: string) {
   await page.locator('.xterm:visible').click()
   await page.keyboard.type(text)
   await page.keyboard.press('Enter')
-}
-
-const alive = (pid: number) => {
-  try {
-    process.kill(pid, 0)
-    return true
-  } catch {
-    return false
-  }
 }
 
 const shot = async (page: Page, name: string) => {

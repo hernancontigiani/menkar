@@ -4,6 +4,7 @@ import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } 
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, type Page, test } from '@playwright/test'
+import { processAlive } from '../tests/factories/processes'
 import { type LaunchedApp, launchApp } from './app'
 import { CLIENT, clientWork } from './fixtures'
 
@@ -117,7 +118,7 @@ test('PRJ-67 (decision 1.32) only the shown project’s tabs start; another proj
     const pid = readFileSync(join(home, 'claude-pid.txt'), 'utf8').trim()
     await act(page, { type: 'switchProject', project: B })
     await page.waitForTimeout(800)
-    expect(existsSync(`/proc/${pid}`)).toBe(true)
+    expect(processAlive(Number(pid))).toBe(true)
     expect(args(home)).toHaveLength(2)
   } finally {
     await launched.close()

@@ -15,6 +15,7 @@ import { startAgentVersions } from './agent-versions'
 import { startAgentState } from './agentstate'
 import { closeAllChats, registerChatIpc } from './chat'
 import { classifyAfterUsagePass, registerClassifierIpc } from './classifier'
+import { closing } from './closing'
 import { startContextReadings } from './context'
 import { startControl, stopControl } from './control'
 import { watchPaneStarts } from './pane-starts'
@@ -235,13 +236,14 @@ else if (!app.requestSingleInstanceLock({ files: openFiles })) {
 // The quit waits for every hung-up pty's session to be empty (at most the reaper's two graces),
 // so an agent that outlives its hang-up is ended while the app can still end it.
 app.on('before-quit', (event) => {
+  closing.quitAsked()
   if (!reaping()) return
   event.preventDefault()
   void allReaped().then(() => app.quit())
 })
 
 app.on('window-all-closed', () => {
-  if (process.platform !== 'darwin') app.quit()
+  if (closing.quitsWithLastWindow(process.platform)) app.quit()
 })
 
 app.on('activate', () => openFirstWindowIfNone())

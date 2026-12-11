@@ -408,8 +408,7 @@ with failing tests there, each one in the log; Linux's three checks are green.
 - [x] The tests of 3.2 and 3.4 first, seen failing; then `src/main/platform/`, the process table, the
       reaper, the phone, `openFiles`, and `paths.ts` with Chromium's profile and `MENKAR_DIRS_ROOT`.
 - [x] The rule of 3.1 in `check-code-rules.mjs`, seen failing on an injected `process.platform`.
-- [ ] L8: the overlay's colours are not sent on macOS. (2026-12-11: built and tested in
-      `src/main/platform/`; `workspace.ts` calls it once task 312 has merged.)
+- [x] L8: the overlay's colours are not sent on macOS.
 - [x] L24: a watch event without a file name reads the whole folder again, in `pane-starts.ts` and
       `context.ts`. Test: an event with a null name after a new record: the pane follows it.
 - [x] **No watch depends on one event on macOS** (block 1's log, "Product gap"): each watch without a
@@ -417,13 +416,18 @@ with failing tests there, each one in the log; Linux's three checks are green.
       behind `Platform` so Linux does not change. `pane-starts.ts` first, then `context.ts`,
       `sessions/service.ts`, `project-files.ts` and `files.ts`. Test: a record written with no event
       delivered is followed.
-- [ ] The terminal's foreground group [measure 2], with a real pty (node-pty) and not through a pipe,
+- [x] The terminal's foreground group [measure 2], with a real pty (node-pty) and not through a pipe,
       before `foregroundGroup` relies on `tpgid`; `scripts/macos-facts.mjs` asks it that way.
-- [ ] The runner's screen, 1024 × 768: a larger resolution if it can be set, else what each spec that
+- [x] The runner's screen, 1024 × 768: a larger resolution if it can be set, else what each spec that
       sizes a window does there.
 - [ ] `e2e/app.ts` and `e2e/display.ts` as 3.9 says, with one helper, `processAlive(pid)`, in the place
       of the direct `/proc` reads, under `tests/` too, where `alive()` now passes for the wrong reason. A test that can only be Linux's says why in its skip.
 - [ ] The job `e2e`, split as its measured time asks.
+- [x] **L11, moved here from block 4** (`set`, 2026-12-11): in run 48843616508 no test could end on the
+      Mac, since quitting only closed the window. `before-quit` notes the quit, the last window's close
+      ends the app when it was noted, and a cancelled question cancels it (`src/main/closing.ts`).
+      Tests: 3.5's "quit, one window, confirmed: the app ends" and "quit, cancelled, then the window
+      closed: the app stays", with the system as a parameter.
 
 **Verification:** `unit` is green on macOS. `e2e` runs to its end, and each red test is in the log with
 the block that fixes it. `npm run ui-check` on Linux has the same number of tests as before.
@@ -443,7 +447,8 @@ timings have no new phase.
 
 Needs **D2, D3 and D8**.
 
-- [ ] The tests of 3.5 first (quit, cancel, reopen and save), then the fixes of L11 and L12.
+- [ ] The tests of 3.5 first (quit, cancel, reopen and save), then the fix of L12. (L11 and its two
+      tests went to block 2 on 2026-12-11.)
 - [x] A start in flight when the last window closes is dropped (read by `menkar-t266`, reproduced and
       fixed by `menkar-t295`, both on 2026-12-07): `takesPanes` asks whether the tab's window is open, not
       `closingLast`, so a window reopened from the Dock starts its tabs. Tests: `e2e/hangup.spec.ts`,
@@ -688,8 +693,28 @@ Sosumi, Submarine and Tink.
 
 ### Block 2, first delivery (menkar-t310, 2026-12-11): the product and the unit tests
 
-Built on Linux against `main` 4974e29, its gate run on 47f6f8c. **Its result on a Mac is not known yet**: it comes from the pull
-request.
+Built on Linux against `main` 4974e29. **Green on a Mac in its first run** (PR #68, run 48840140576): 2873
+passed, 8 skipped, 210 files; the job took 2 min 52 s.
+
+**The facts**
+
+- **[measure 2] The terminal, with node-pty.** At its prompt the zsh has `tty` `ttys001` and `tpgid` its own
+  group. With a job running, the shell, the job and its child show the same `tty` and the job's group as
+  `tpgid`; the child that called `setsid` shows `??` and 0. So the hang-up reads the right group.
+- **1.5 s after the shell's SIGHUP** the job is there with parent 1, `tty` `??` and `tpgid` 100000. Nothing
+  ties it to its terminal any more: recording before the signal is the only way, and "the same `tty`"
+  tells nothing later. **The gap stays:** a child born after the hang-up in a group of its own is missed.
+- **No lost change was seen:** 10 of 10 reached the watch at 0, 50, 200 and 500 ms after it started, one
+  watch at a time. The loss is known from libuv's source and from two tests that failed now and then
+  (`codex/namer`, `cursor/waker`).
+- The screen goes to 1920 × 1080 when asked, and stays so for the next programs of the job.
+- `ps` took 57 ms in the middle of 10 runs (27 to 88) for 490 processes, and `lsof` 11 to 12 ms.
+
+**The 8 tests skipped there:** `workflows.test.ts`, 3 (Ubuntu's bash 4); `paths.test.ts`, 2 (what an `XDG_*`
+name does, which macOS does not read); `r10.test.ts`, 1 (the bytes are Linux's); `reap.test.ts`, 1 (Linux's
+own session reader; `hangup.test.ts` closes a real terminal on both); `check-package.test.ts`, 1 (needs
+`dpkg`, as in block 1). The report of this delivery named the first four as its deviations and left out the
+other four: the two of `paths.test.ts`, new in it, and the last two, which were skipped before.
 
 **Deviations from the plan**
 
@@ -726,3 +751,29 @@ request.
   nothing once stopped. Found by a test that failed now and then beside others.
 - The second cause of block 1's list that points at `src/` was seen again: Cursor's waker missed a change
   in run 48788285467.
+
+### Block 2, second delivery: the first e2e run on a Mac (menkar-t310, 2026-12-11)
+
+**Run 48843616508 (PR #70):** the three `macos / e2e` jobs were stopped at their 90 minutes after 65, 66 and 65 of their 159,
+159 and 158 tests. **All but three were red, for one cause:** each took about 80 s, its own
+few seconds, then 15 s in the harness's close, then "Worker teardown timeout of 60000ms exceeded": the
+app never ended. That is L11: `app.quit()` closes the window, whose handler holds the first close, so
+Electron gives the quit up; Linux quits again when the last window closes, macOS did not. The three green
+ones bear it out: two end the app with nothing that holds a close (Restart now with nothing running, and a
+window closed by its own shell), and the third starts no app. Read from the run's timings and the code; no error text was printed, since the list reporter prints errors at its end and
+the job never got there.
+
+- L11's fix came into this block (above).
+- **The harness kills an app that does not end when its test closes it**, by its pid, and fails the test
+  saying so (`set`, 2026-12-11). One stuck quit costs its test, not 80 s and the worker. On Linux, with the
+  defect put back, three tests failed in 17 s each with that sentence, and no worker was lost; without it,
+  76 tests of the specs that quit passed.
+- The job now prints each failure as it comes (`--reporter=line`), keeps `test-results/` when it is stopped
+  too, and has 60 minutes.
+
+**`macos / unit` was red in the same run, not for this delivery:** "SES-4 a folder created later is watched
+after the scan that found it" (`tests/core/sessions/service.test.ts`) timed out. The test built the sessions
+service with Node's bare watch, which on macOS can miss a change made right after it starts; the app gives
+it `platform().watch`, which reads the folder again then. The test now gets the app's watch. With a watch
+that never tells, it fails the same way on Linux, and passes with the reading again.
+

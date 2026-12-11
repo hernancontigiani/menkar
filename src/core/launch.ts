@@ -60,6 +60,7 @@ export function shouldDetach(context: LaunchContext): boolean {
   if (
     env.ELECTRON_RUN_AS_NODE ||
     env.MENKAR_E2E_XVFB ||
+    env.MENKAR_E2E_ISOLATED ||
     env.MENKAR_E2E_EXECUTABLE ||
     env.ELECTRON_RENDERER_URL
   )

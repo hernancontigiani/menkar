@@ -20,8 +20,14 @@ if (args[0] === '--version') {
 const session = args[args.indexOf('--resume') + 1]
 const dir = path.join(home, '.claude', 'sessions')
 const file = path.join(dir, process.pid + '.json')
-const stat = fs.readFileSync('/proc/self/stat', 'utf8')
-const procStart = stat.slice(stat.lastIndexOf(')') + 2).trim().split(/\\s+/)[19]
+const ticks = () => {
+  const stat = fs.readFileSync('/proc/self/stat', 'utf8')
+  return stat.slice(stat.lastIndexOf(')') + 2).trim().split(/\\s+/)[19]
+}
+const date = () => require('node:child_process').execFileSync('/bin/ps', ['-o', 'lstart=', '-p', String(process.pid)], {
+  encoding: 'utf8', env: { LC_ALL: 'C', TZ: 'UTC' },
+}).trim()
+const procStart = process.platform === 'darwin' ? date() : ticks()
 fs.mkdirSync(dir, { recursive: true })
 const write = () => {
   let state = 'absent'

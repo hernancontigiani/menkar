@@ -2083,7 +2083,7 @@ export async function closeTabAsking(tab: string): Promise<void> {
 
 window.menkar.window.onConfirmUnsaved(({ paths, names }) => {
   void askUnsaved(paths, names).then((go) => {
-    if (go) void act({ type: 'closeWindowNow' })
+    void act({ type: go ? 'closeWindowNow' : 'cancelClose' })
   })
 })
 

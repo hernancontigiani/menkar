@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import { afterEach, describe, expect, test, vi } from 'vitest'
 import { Coalescer, type SessionInfo, SessionsService } from '../../../src/core/sessions/service'
 import { statePath } from '../../../src/core/state'
+import { platform } from '../../../src/main/platform'
 import { customTitle, ID, ID2, jsonl, user } from '../../factories/transcript'
 
 afterEach(() => {
@@ -46,6 +47,8 @@ function service(root: string): SessionsService {
     roots: () => ({ claudeProjects: join(root, 'claude'), cursorProjects: join(root, 'cursor') }),
     installed: ALL,
     debounceMs: 50,
+    // As the app has it: on macOS a bare watch can miss a change made right after it starts.
+    watch: platform().watch,
   })
 }
 

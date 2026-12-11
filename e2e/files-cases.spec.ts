@@ -13,6 +13,7 @@ import { expect, type Page, test } from '@playwright/test'
 import type { MenkarApi } from '../src/shared/ipc'
 import { type LaunchedApp, launchApp } from './app'
 import { clientWork } from './fixtures'
+import { ELECTRON } from './system'
 
 type PageGlobals = { menkar: MenkarApi }
 
@@ -53,7 +54,6 @@ async function chooseFile(launched: LaunchedApp, path: string | null) {
 const asked = (launched: LaunchedApp) =>
   launched.app.evaluate(() => (globalThis as unknown as { asked?: Record<string, unknown> }).asked)
 
-const ELECTRON = resolve('node_modules/electron/dist/electron')
 function menkarOpen(args: string[], cwd: string, env: Readonly<Record<string, string>>) {
   return spawn(ELECTRON, ['--no-sandbox', '--ozone-platform=x11', resolve('.'), 'open', ...args], {
     cwd,
