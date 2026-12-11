@@ -1,8 +1,9 @@
 // Decision 1.29: Ctrl+` opens a shell under the selected tab, in its agent's folder, and hides it
 // again; it is never a tab, a pane of the layout or a session.
-import { existsSync, mkdirSync, readFileSync } from 'node:fs'
+import { mkdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, type Page, test } from '@playwright/test'
+import { processAlive } from '../tests/factories/processes'
 import { CURSOR_SESSION, launchApp, savedCursorTab } from './app'
 
 interface Shown {
@@ -116,10 +117,10 @@ test("decision 1.29: closing the tab hangs up its drawer's shell", async () => {
     await page.keyboard.type('echo PID=$$\n')
     await expect.poll(() => drawerText(page)).toMatch(/PID=\d+/)
     const pid = Number(/PID=(\d+)/.exec(await drawerText(page))?.[1])
-    expect(existsSync(`/proc/${pid}`)).toBe(true)
+    expect(processAlive(pid)).toBe(true)
     const tab = (await state(page)).tabs[0]?.id
     await act(page, { type: 'closeTab', tab, force: true })
-    await expect.poll(() => existsSync(`/proc/${pid}`), { timeout: 10_000 }).toBe(false)
+    await expect.poll(() => processAlive(pid), { timeout: 10_000 }).toBe(false)
     expect((await state(page)).tabs).toHaveLength(0)
   } finally {
     await launched.close()

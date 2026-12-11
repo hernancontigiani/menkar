@@ -5,6 +5,7 @@
 import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, type Page, test } from '@playwright/test'
+import { processState as state } from '../tests/factories/processes'
 import {
   CURSOR_SESSION,
   clickToClose,
@@ -28,17 +29,6 @@ process.stdout.write('agent-ready\\n')
 if (process.argv[2] === 'stop') setTimeout(() => process.kill(process.pid, 'SIGSTOP'), 200)
 setInterval(() => { try { process.stdout.write('') } catch {} }, 500)
 `
-
-// Running or stopped, but not yet gone; a zombie is gone.
-function state(pid: number): string | null {
-  try {
-    const s = readFileSync(`/proc/${pid}/stat`, 'utf8')
-    const value = s.slice(s.lastIndexOf(') ') + 2)[0] ?? null
-    return value === 'Z' ? null : value
-  } catch {
-    return null
-  }
-}
 
 async function launch(
   how: 'run' | 'stop' = 'run',

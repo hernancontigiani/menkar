@@ -3,6 +3,7 @@ import { randomBytes } from 'node:crypto'
 import { existsSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { MAC, refuseOnAPersonsScreen } from './system'
 
 // One X server per Playwright worker, so tests in parallel never share a screen: several read the
 // whole screen back, or size and maximize their window. A worker is a process of its own, and every
@@ -12,8 +13,14 @@ const outer = process.env.DISPLAY ?? null
 let ready: Promise<string> | null = null
 
 export function ensureDisplay(): Promise<string> {
-  ready ??= start()
+  // macOS has one screen, so one worker runs there.
+  ready ??= MAC ? Promise.resolve().then(ownScreen) : start()
   return ready
+}
+
+function ownScreen(): string {
+  refuseOnAPersonsScreen()
+  return 'the only one'
 }
 
 // What `xvfb-run` set around the whole run, and what this worker uses instead.

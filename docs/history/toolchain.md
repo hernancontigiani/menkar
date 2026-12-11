@@ -133,3 +133,6 @@ Every job runs on `ubuntu-24.04`, not `ubuntu-latest`: the label would move to a
 
 > Replaced 2026-12-11: a Vitest test starts a real terminal (plan 49, block 2). It was:
   builds is for Node's ABI and does not load in Electron. Nothing under Vitest loads node-pty.
+
+> Replaced 2026-12-11: the e2e suite runs on macOS too (plan 49, block 2). It was:
+| `.github/workflows/checks-macos.yml` | Called by `pr.yml` alone: `unit`, on `macos-26`, runs `npm ci`, then the type check, Vitest, the build and `scripts/macos-facts.mjs`, each one whichever of the others failed. `contents: read`, no secret |

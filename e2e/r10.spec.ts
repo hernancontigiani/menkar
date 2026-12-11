@@ -2,6 +2,7 @@
 // the stand-ins record them — and what the app runs and listens on, taken on `main` before the
 // multi-agent work moves any of it behind per-agent kits. The expected bytes live under
 // tests/core/r10/e2e/, beside the unit snapshots, so the branch's CI guards them with the rest.
+import { spawnSync } from 'node:child_process'
 import {
   existsSync,
   mkdirSync,
@@ -14,9 +15,11 @@ import {
 import { basename, dirname, join, resolve } from 'node:path'
 import { expect, type Page, test } from '@playwright/test'
 import { kitOf } from '../src/core/agents/registry'
+import { processTable, type TableRow } from '../tests/factories/processes'
 import { type LaunchedApp, launchApp } from './app'
 import { cursorStandIn, prepare, SESSION } from './fixtures'
 import { opencodeStandIn } from './standins/opencode'
+import { ELECTRON, MAC } from './system'
 
 const REPO = resolve('.')
 const EXPECTED = join(REPO, 'tests', 'core', 'r10', 'e2e')
@@ -124,13 +127,15 @@ async function open(
 // dev build has Electron, `out/` and `plugin/`, so one set of expected files holds for both runs.
 function packagedToDev(): [string, string][] {
   const executable = process.env.MENKAR_E2E_EXECUTABLE
-  if (!executable) return []
+  const linux = join(REPO, 'node_modules', 'electron', 'dist', 'electron')
+  // The expected files name Linux's binary; macOS's is inside its bundle.
+  if (!executable) return MAC ? [[ELECTRON, linux]] : []
   const binary = resolve(executable)
   const resources = join(dirname(binary), 'resources')
   return [
     [join(resources, 'app.asar', 'out'), join(REPO, 'out')],
     [join(resources, 'plugin'), join(REPO, 'plugin')],
-    [binary, join(REPO, 'node_modules', 'electron', 'dist', 'electron')],
+    [binary, linux],
   ]
 }
 
@@ -285,31 +290,8 @@ for (const mode of ['off', 'on'] as const) {
   })
 }
 
-interface Proc {
-  readonly pid: number
-  readonly ppid: number
-  readonly argv: readonly string[]
-}
-
-function processes(): Proc[] {
-  const out: Proc[] = []
-  for (const name of readdirSync('/proc')) {
-    if (!/^\d+$/.test(name)) continue
-    try {
-      // The command name sits in parentheses and may hold spaces: the fields follow the last one.
-      const stat = readFileSync(`/proc/${name}/stat`, 'utf8')
-      const ppid = Number(stat.slice(stat.lastIndexOf(')') + 2).split(' ')[1])
-      const argv = readFileSync(`/proc/${name}/cmdline`, 'utf8').split('\0').filter(Boolean)
-      out.push({ pid: Number(name), ppid, argv })
-    } catch {
-      // a process that ended while listed
-    }
-  }
-  return out
-}
-
-function descendants(root: number): Proc[] {
-  const all = processes()
+function descendants(root: number): TableRow[] {
+  const all = processTable()
   const found = new Set([root])
   for (let grew = true; grew; ) {
     grew = false
@@ -325,7 +307,7 @@ function descendants(root: number): Proc[] {
 // A process as the set names it: Electron's by its type, a script by its interpreter and file.
 // Chromium rewrites its children's command lines (a renderer shows the app's name), so a process is
 // told by its executable; an Electron one by the type its command line still shows, if any.
-function named(p: Proc, electron: string): string {
+function named(p: TableRow, electron: string): string {
   let exe: string
   try {
     exe = readlinkSync(`/proc/${p.pid}/exe`)
@@ -356,7 +338,19 @@ function listeningInodes(): Map<string, string> {
 }
 
 // What the processes listen on, as "<pid> <executable> <address>", but for the harness's ports.
-function listening(procs: readonly Proc[], harness: readonly number[]): string[] {
+function listening(procs: readonly TableRow[], harness: readonly number[]): string[] {
+  if (MAC) {
+    const pids = procs.map((p) => p.pid).join()
+    const { stdout } = spawnSync(
+      '/usr/sbin/lsof',
+      ['-nP', '-a', '-iTCP', '-sTCP:LISTEN', '-p', pids, '-Fcn'],
+      { encoding: 'utf8' },
+    )
+    return stdout
+      .split('\n')
+      .filter((line) => line.startsWith('n'))
+      .filter((line) => !harness.includes(Number(line.split(':').pop())))
+  }
   const inodes = listeningInodes()
   const found: string[] = []
   for (const p of procs) {
@@ -405,11 +399,14 @@ async function processesAndListening(opencode: 'absent' | 'present but unused'):
     await expect(page.locator('.xterm-rows')).toContainText('stand-in claude ready')
     const pid = launched.app.process().pid
     if (pid === undefined) throw new Error('the app has no pid')
-    const electron = readlinkSync(`/proc/${pid}/exe`)
     const procs = descendants(pid)
     expect(procs.length).toBeGreaterThanOrEqual(3)
-    const set = [...new Set(procs.map((p) => named(p, electron)))].sort()
-    matchesR10('processes.txt', `${set.join('\n')}\n`)
+    // The set expected is Linux's: Chromium has other helpers on macOS. That none listens holds there.
+    if (!MAC) {
+      const electron = readlinkSync(`/proc/${pid}/exe`)
+      const set = [...new Set(procs.map((p) => named(p, electron)))].sort()
+      matchesR10('processes.txt', `${set.join('\n')}\n`)
+    }
     // Playwright's own: the main process's inspector (--inspect=0) and Chromium's DevTools port
     // (--remote-debugging-port=0), whose descriptor every child inherits.
     const inspector = await launched.app.evaluate(() => process.debugPort)

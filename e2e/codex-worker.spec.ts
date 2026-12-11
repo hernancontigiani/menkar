@@ -11,6 +11,7 @@ import { expect, type Page, test } from '@playwright/test'
 import { launchApp } from './app'
 import { prepare, SESSION } from './fixtures'
 import { codexStandIn } from './standins/codex'
+import { MAC } from './system'
 
 const PROJECT = 'aaaaaaaaaaaa'
 const PROVISIONAL = 'pending:4e1f9c2a-0b3d-4c5e-8f6a-7b8c9d0e1f2a'
@@ -182,7 +183,8 @@ test('a Codex worker started by a Claude session is member and child by a provis
     await expect(screen).toContainText(`"name": "cx", "id": "${thread}", "state": "`)
     await expect(screen).toContainText('"parent": "fix the login bug"')
     const env = JSON.parse(app.read('codex-mcp-env.json'))
-    expect(env.XDG_CACHE_HOME).toBe(join(app.root, 'cache'))
+    if (MAC) expect(env.MENKAR_DIRS_ROOT).toBe(app.root)
+    else expect(env.XDG_CACHE_HOME).toBe(join(app.root, 'cache'))
     expect(env.MENKAR_AGENT).toBe('codex')
     expect(env.MENKAR_PANE).toMatch(/\S/)
     expect(env.MENKAR_FILES).toBeUndefined()

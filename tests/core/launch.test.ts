@@ -59,6 +59,7 @@ describe('whether menkar leaves the terminal', () => {
   test.each([
     ['ELECTRON_RUN_AS_NODE', { ELECTRON_RUN_AS_NODE: '1' }],
     ['the UI checks under xvfb', { MENKAR_E2E_XVFB: '1' }],
+    ['the UI checks on a hosted Mac', { MENKAR_E2E_ISOLATED: '1' }],
     ['a packaged build under test', { MENKAR_E2E_EXECUTABLE: '/tmp/menkar' }],
     [
       'the dev server, which keeps the app it started',

@@ -96,6 +96,7 @@ as any start does, single-instance hand-off included. The decision is `shouldDet
 - **Never detaches:** under `ELECTRON_RUN_AS_NODE` (the statusline helper), the UI checks
   (`MENKAR_E2E_XVFB`, `MENKAR_E2E_EXECUTABLE`), the dev server (`ELECTRON_RENDERER_URL`), and on
   Windows.
+  On macOS the UI checks set `MENKAR_E2E_ISOLATED` instead, which counts the same.
 - **The log** is `$XDG_CACHE_HOME/menkar/menkar.log` however the app starts (warnings and errors
   unless `MENKAR_LOG` asks for more). Its copy on stderr goes to `/dev/null` once detached. From
   the launcher it goes wherever GNOME sends a launched app's output: on the human's Ubuntu 24.04,

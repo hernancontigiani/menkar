@@ -7,6 +7,7 @@ import { join } from 'node:path'
 import { expect, test } from '@playwright/test'
 import { launchApp } from './app'
 import { prepare } from './fixtures'
+import { dirsEnv } from './system'
 
 interface Settings {
   statusLine: { command: string }
@@ -36,9 +37,7 @@ test('a compaction noted by the --settings hook resets the cost the bar shows', 
     const env = {
       ...process.env,
       HOME: home,
-      XDG_CONFIG_HOME: join(root, 'config'),
-      XDG_CACHE_HOME: join(root, 'cache'),
-      XDG_DATA_HOME: join(root, 'data'),
+      ...dirsEnv(root),
     }
     const sh = (command: string, input: unknown) => {
       const result = spawnSync('/bin/sh', ['-c', command], {

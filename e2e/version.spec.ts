@@ -7,9 +7,10 @@ import { join, resolve } from 'node:path'
 import { expect, test } from '@playwright/test'
 import { ensureDisplay } from './display'
 import { e2ePath } from './path'
+import { dirsEnv, ELECTRON } from './system'
 
 const PACKAGED = process.env.MENKAR_E2E_EXECUTABLE
-const EXECUTABLE = resolve(PACKAGED ?? 'node_modules/electron/dist/electron')
+const EXECUTABLE = resolve(PACKAGED ?? ELECTRON)
 const APP_ARGS = PACKAGED ? [] : [resolve('.')]
 const APP_VERSION = (JSON.parse(readFileSync('package.json', 'utf8')) as { version: string })
   .version
@@ -26,9 +27,7 @@ for (const flag of ['--version', '-v']) {
     const root = mkdtempSync(join(tmpdir(), 'menkar-e2e-version-'))
     const dirs = {
       HOME: join(root, 'home'),
-      XDG_CONFIG_HOME: join(root, 'config'),
-      XDG_CACHE_HOME: join(root, 'cache'),
-      XDG_DATA_HOME: join(root, 'data'),
+      ...dirsEnv(root),
     }
     const env: Record<string, string> = {}
     for (const [k, v] of Object.entries(process.env)) if (v !== undefined) env[k] = v

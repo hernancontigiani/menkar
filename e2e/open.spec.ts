@@ -6,8 +6,8 @@ import { expect, test } from '@playwright/test'
 import { launchApp, savedCursorTab } from './app'
 import { ensureDisplay } from './display'
 import { e2ePath } from './path'
+import { dirsEnv, ELECTRON } from './system'
 
-const ELECTRON = resolve('node_modules/electron/dist/electron')
 const APP = resolve('.')
 
 function menkar(args: string[], cwd: string, env: Readonly<Record<string, string>>) {
@@ -26,9 +26,7 @@ test('FIL-31 `menkar open` with no file prints the usage and exits with 2', asyn
   for (const [k, v] of Object.entries(process.env)) if (v !== undefined) env[k] = v
   Object.assign(env, {
     HOME: join(root, 'home'),
-    XDG_CONFIG_HOME: join(root, 'config'),
-    XDG_CACHE_HOME: join(root, 'cache'),
-    XDG_DATA_HOME: join(root, 'data'),
+    ...dirsEnv(root),
     PATH: e2ePath(root),
   })
   delete env.WAYLAND_DISPLAY

@@ -5,6 +5,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { _electron, type ElectronApplication, expect, type Page, test } from '@playwright/test'
 import type { MenkarApi } from '../src/shared/ipc'
+import { processAlive as alive } from '../tests/factories/processes'
 import {
   clickToClose,
   endSessions,
@@ -87,15 +88,6 @@ async function open(options: { readonly helper?: boolean } = {}): Promise<{
 
 const said = (page: Page, text: string) =>
   expect.poll(() => terminalText(page), { timeout: 15_000 }).toContain(text)
-
-// A process that ended may linger as a zombie until it is reaped: that is not running.
-function alive(pid: number): boolean {
-  try {
-    return readFileSync(`/proc/${pid}/stat`, 'utf8').split(') ')[1]?.[0] !== 'Z'
-  } catch {
-    return false
-  }
-}
 
 const tabsOf = (page: Page): Promise<TabState[]> =>
   page.evaluate(async () => {

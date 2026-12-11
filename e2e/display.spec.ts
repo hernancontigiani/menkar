@@ -3,8 +3,10 @@
 import { expect, test } from '@playwright/test'
 import { launchApp } from './app'
 import { displays } from './display'
+import { MAC } from './system'
 
 test("the app draws on its worker's own X display, not xvfb-run's, and has no session bus", async () => {
+  test.skip(MAC, 'macOS has one screen and no X server')
   const launched = await launchApp()
   try {
     const { outer, own } = displays()

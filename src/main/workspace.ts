@@ -245,6 +245,7 @@ import {
   syncTopicNotices,
 } from './agentstate'
 import { closeChat, ghosttyInstalled, openInGhostty, startChat } from './chat'
+import { closing } from './closing'
 import { contextReading, trackContext, turnEndedContext } from './context'
 import {
   type ControlHandlers,
@@ -267,6 +268,7 @@ import {
 } from './files'
 import { Inboxes, type OrchestratorPane } from './inbox'
 import { agentPanes, notifySeen, type PaneHandle, registerAgentPane } from './panes'
+import { platform } from './platform'
 import {
   bringIn,
   chooseIncoming,
@@ -3410,7 +3412,7 @@ function applyTitleBar(windowId: string): void {
   const window = windows.get(windowId)
   const bar = titleBars.get(windowId)
   if (!window || window.isDestroyed() || !bar) return
-  window.setTitleBarOverlay({
+  platform().recolorTitleBar(window, {
     ...bar,
     height: Math.round(bar.height * (window.webContents.getZoomFactor() || 1)),
   })
@@ -3430,7 +3432,11 @@ function createBrowserWindow(windowId: string): BrowserWindow {
     // The header is the title bar; the system draws only its window buttons, over the header's
     // right end, in the colors the window sends once its look is applied.
     titleBarStyle: 'hidden',
-    titleBarOverlay: { color: '#1e1e2e', symbolColor: '#cdd6f4', height: TITLE_BAR_HEIGHT },
+    titleBarOverlay: platform().titleBarOverlay({
+      color: '#1e1e2e',
+      symbolColor: '#cdd6f4',
+      height: TITLE_BAR_HEIGHT,
+    }),
     webPreferences: {
       preload: join(import.meta.dirname, '../preload/index.cjs'),
       contextIsolation: true,
@@ -4623,6 +4629,7 @@ export async function runAction(contents: WebContents, action: Action): Promise<
       await finishClose(windowId)
       return {}
     case 'cancelClose':
+      closing.quitCancelled()
       return {}
     case 'copyText':
       clipboard.writeText(action.text)

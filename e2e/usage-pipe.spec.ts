@@ -7,9 +7,10 @@ import { join, resolve } from 'node:path'
 import type { Readable } from 'node:stream'
 import { expect, test } from '@playwright/test'
 import { e2ePath } from './path'
+import { dirsEnv, ELECTRON } from './system'
 
 const PACKAGED = process.env.MENKAR_E2E_EXECUTABLE
-const EXECUTABLE = resolve(PACKAGED ?? 'node_modules/electron/dist/electron')
+const EXECUTABLE = resolve(PACKAGED ?? ELECTRON)
 const APP_ARGS = PACKAGED ? [] : [resolve('.')]
 const TURNS = 3000
 
@@ -22,9 +23,7 @@ interface Run {
 function prepareHome(root: string): Record<string, string> {
   const dirs = {
     HOME: join(root, 'home'),
-    XDG_CONFIG_HOME: join(root, 'config'),
-    XDG_CACHE_HOME: join(root, 'cache'),
-    XDG_DATA_HOME: join(root, 'data'),
+    ...dirsEnv(root),
   }
   const transcripts = join(dirs.HOME, '.claude', 'projects', '-home-demo-app')
   mkdirSync(transcripts, { recursive: true })

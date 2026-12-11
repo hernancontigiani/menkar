@@ -112,6 +112,7 @@ It registers what it needs from a function app calls, such as `buildFrame` (2026
     terminal, so it outlives its shell.
   - **Quit and Restart now** hold `before-quit` until every hung-up session is empty, at most
     5 s, then quit.
+    An OpenCode server that has to be ended by force holds it longer (`docs/agents.md`).
   - **Closing a window that is not the last** hangs its panes up before the window leaves the
     layout. Before that fix (2026-11-10) it hung up nothing, since its tabs were looked up after
     the window was removed.
@@ -347,6 +348,10 @@ seen one at a time.
   dialog → `confirmClose`). A window that is not the last leaves the saved layout. The last one
   keeps it and **waits for that save before the app quits**: a write cut short left its temporary
   file instead of the new `projects.json`.
+- **On macOS the app outlives its last window** (D8 of plan 49): it quits only when it was asked to (Cmd+Q,
+  the Dock, logging out). Electron gives up a quit whose window held its close to ask a question, so
+  `before-quit` notes the quit (`src/main/closing.ts`), the last window's close ends the app when it was
+  noted, and a cancelled question, about running sessions or unsaved files, cancels it.
 - **A start is dropped when its tab goes first** (2026-12-07). A start waits before it has a pane
   (the folders, the CLI's version, up to 5 s), and in that time its tab can be closed or its session
   stopped. `startPaneHeld` looks again after its last wait (`startWanted`), and Stop takes a session
@@ -446,6 +451,7 @@ seen one at a time.
 - e2e under `xvfb-run` only: `e2e/app.ts` refuses to launch without `MENKAR_E2E_XVFB=1`, which only
   `npm run ui-check` and `npm run package:smoke` set inside `xvfb-run`. A session started
   Playwright directly twice, and each time a window opened on the human's screen.
+  On macOS the variable is `MENKAR_E2E_ISOLATED`, set by the workflow alone (`docs/toolchain.md`).
   - `e2e/look.spec.ts`: the computed colors of the main roles, plus screenshots of each look in
     `test-results/look/` to compare with `docs/spec/img/`.
   - `e2e/window.spec.ts`: the dropdown, resume, a new session joining, and closing with a running

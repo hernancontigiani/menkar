@@ -48,6 +48,19 @@ what neither says: why each piece, and what was rejected.
   `disabled:`. `e2e/display.spec.ts` asserts the display and the bus.
 - **`xvfb-run -a` and `MENKAR_E2E_XVFB=1` stay around the whole run** as the backstop. A worker
   that never reached `ensureDisplay` still lands on a virtual display, never the developer's.
+- **The suite on macOS** (2026-12-11) runs on GitHub's runner only, on the runner's own screen: macOS
+  has no Xvfb. `e2e/system.ts` holds what differs.
+  - **`MENKAR_E2E_ISOLATED=1`** is what lets it open a window there. The workflow alone sets it
+    (`tests/scripts/workflows.test.ts`), and it means nothing on Linux, where `MENKAR_E2E_XVFB` stays
+    the only way. Without it, `launchApp` and `ensureDisplay` refuse.
+  - **One worker per job**, since there is one screen and one focused app; three jobs share the suite
+    (`--shard`), because GitHub runs at most five macOS jobs at once for all the pull requests.
+  - **The screen is set to 1920 x 1080** (`scripts/macos-screen.swift`). It starts at 1024 x 768, less
+    than the app's first window, 1280 x 800, and macOS shrinks a window that does not fit. Its menu
+    bar and Dock take 109 pixels of height, so 1280 x 960 would leave no room around that window.
+  - **Processes** are asked through `tests/factories/processes.ts` (`processAlive`, `processState`,
+    `workingFolder`), never by reading `/proc` in a test: there a missing `/proc/<pid>` is true of
+    every process, and a test that something ended passes whatever happened.
 - **Workers:** `MENKAR_E2E_WORKERS`, 4 by default, with `fullyParallel: true`. `look.spec.ts` and
   `projects.spec.ts` hold about a quarter of the tests, and per-file workers would leave each in
   one worker.
@@ -175,7 +188,7 @@ Nothing runs on a push to a branch. Each can also be started by hand, and `docs.
 | `.github/workflows/release-probes.yml` | By hand, with `tag` and `run` (the tag's `release` run): `probes` installs Claude Code, Codex and OpenCode at the versions the tag's descriptors say, each checked against its publisher's checksums, and runs `npm run release:probes` once on the run's `packages-<tag>` and the tag's code; its results are uploaded as `release-probes-<tag>` for 30 days, also when a probe fails. `contents: read` and `actions: read`, no secret, no environment |
 | `.github/workflows/publish.yml` | A published release: `upload` (the only job that uploads, in the `packages` environment, `contents: read` and `id-token: write`) checks the files against `SHA256SUMS` and pushes them to Cloudsmith; `repository` (`contents: read`) runs `release:check --repository --tag <tag>` with `main`'s commands; `credential` (no permission) fails when the upload fell back to the API key, and no job waits for it; `site` (`actions: write` only), after `repository`, starts `docs.yml` on `main` |
 | `.github/workflows/pr.yml` | A pull request against `origin/<its base>`, or, by hand, the branch it is run on against `origin/<base>` (default `main`); an older run of the same PR or ref cancelled. Its `site` job runs `npm --prefix site ci` and the site's check on Node 22.23.x when the branch changed `site/` against its base, and passes doing nothing otherwise; it is not a required check. Its `macos` job calls `checks-macos.yml`, not required either |
-| `.github/workflows/checks-macos.yml` | Called by `pr.yml` alone: `unit`, on `macos-26`, runs `npm ci`, then the type check, Vitest, the build and `scripts/macos-facts.mjs`, each one whichever of the others failed. `contents: read`, no secret |
+| `.github/workflows/checks-macos.yml` | Called by `pr.yml` alone, on `macos-26`: `unit` runs `npm ci`, then the type check, Vitest, the build and `scripts/macos-facts.mjs`, each one whichever of the others failed; `e2e`, in three parts, sets the screen and runs the suite on the built app ("The suite on macOS", below), keeping `test-results/` for 7 days on failure. `contents: read`, no secret |
 
 **The e2e workers, measured on the runner** (2026-11-28, `ubuntu-24.04`, 4 vCPU and 15,701 MB of
 memory as `free -m` reads it; 464 tests, the e2e job's `npm run ui-check` step):
@@ -198,6 +211,7 @@ answers to the questions the macOS code depends on (`ps`, `lsof`, a folder's wat
 temporary folder, a window's focus). The script always ends well, asks nothing off the hosted
 runner, and gives what it runs no token, because the log is public. The job's first run took 2 min
 39 s; its limit is 15 minutes, as for the Linux jobs.
+`macos / unit` is green since 2026-12-11 (run 48840140576: 2873 passed, 8 skipped).
 Since 2026-12-11 the script also asks, with a real
 terminal (node-pty), which terminal and foreground group `ps` shows before and after a shell ends, how
 many changes a watch misses right after it starts, and whether the runner's screen can be larger.
