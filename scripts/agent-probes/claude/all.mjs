@@ -3,7 +3,15 @@
 import { spawnSync } from 'node:child_process'
 import { join } from 'node:path'
 
-const PROBES = ['permission', 'add-dir', 'team-block', 'wake', 'prompt-hook', 'peer-turn']
+const PROBES = [
+  'permission',
+  'add-dir',
+  'team-block',
+  'wake',
+  'prompt-hook',
+  'peer-turn',
+  'account-card',
+]
 const failed = []
 for (const probe of PROBES) {
   console.log(`== ${probe}`)

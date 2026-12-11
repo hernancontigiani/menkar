@@ -29,5 +29,5 @@ export const descriptor: AgentDescriptor = {
   teamLimits: null,
   callerMeta: null,
   versionWord: 0,
-  versions: { validated: '2.1.337', floor: '2.1.267' },
+  versions: { validated: '2.1.345', floor: '2.1.267' },
 }
