@@ -1,6 +1,6 @@
 import { homedir } from 'node:os'
 import { join } from 'node:path'
-import { describe, expect, test } from 'vitest'
+import { afterEach, describe, expect, test, vi } from 'vitest'
 import {
   agentPaths,
   appDirs,
@@ -31,7 +31,10 @@ describe('paths', () => {
     })
   })
 
-  test('the directories are resolved when called, not at import', () => {
+  // macOS reads no XDG name: its own rule is below.
+  const onLinux = test.skipIf(process.platform === 'darwin')
+
+  onLinux('the directories are resolved when called, not at import', () => {
     const before = process.env.XDG_CONFIG_HOME
     process.env.XDG_CONFIG_HOME = '/elsewhere'
     try {
@@ -41,7 +44,7 @@ describe('paths', () => {
     }
   })
 
-  test('a relative XDG value is ignored and the home fallback is used', () => {
+  onLinux('a relative XDG value is ignored and the home fallback is used', () => {
     const before = process.env.XDG_DATA_HOME
     process.env.XDG_DATA_HOME = 'relative/dir'
     try {
@@ -63,6 +66,34 @@ describe('paths', () => {
     expect(Object.keys(paths).length).toBeGreaterThanOrEqual(5)
     for (const path of Object.values(paths)) expect(path.startsWith(`${root}/`)).toBe(true)
     expect(paths.claudeProjects).toBe(join(root, 'home', '.claude', 'projects'))
+  })
+})
+
+describe('the directories on macOS', () => {
+  afterEach(() => vi.unstubAllEnvs())
+
+  test('are under ~/Library, whatever the XDG names say', () => {
+    vi.stubEnv('HOME', '/Users/ana')
+    vi.stubEnv('MENKAR_DIRS_ROOT', undefined)
+    vi.stubEnv('XDG_CACHE_HOME', '/elsewhere')
+    vi.stubEnv('XDG_CONFIG_HOME', '/elsewhere')
+    vi.stubEnv('XDG_DATA_HOME', '/elsewhere')
+    expect(appDirs('darwin')).toEqual({
+      config: '/Users/ana/Library/Application Support/menkar',
+      cache: '/Users/ana/Library/Caches/menkar',
+      data: '/Users/ana/Library/Application Support/menkar/data',
+    })
+  })
+
+  test('MENKAR_DIRS_ROOT holds the three of them there, and is not read on Linux', () => {
+    vi.stubEnv('MENKAR_DIRS_ROOT', '/r')
+    expect(appDirs('darwin')).toEqual({
+      config: '/r/config/menkar',
+      cache: '/r/cache/menkar',
+      data: '/r/data/menkar',
+    })
+    vi.stubEnv('XDG_CONFIG_HOME', '/x')
+    expect(appDirs('linux').config).toBe('/x/menkar')
   })
 })
 

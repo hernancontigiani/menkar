@@ -130,3 +130,6 @@ Every job runs on `ubuntu-24.04`, not `ubuntu-latest`: the label would move to a
 - **Agent probes on GitHub's runners**: Cursor needs the human's login, which never goes into a
   secret, and the others would need each agent pinned on the runner, a second place to keep
   versions in step with `docs/agent-versions.md` (deferred, `docs/NOT_BUILT_YET.md`).
+
+> Replaced 2026-12-11: a Vitest test starts a real terminal (plan 49, block 2). It was:
+  builds is for Node's ABI and does not load in Electron. Nothing under Vitest loads node-pty.

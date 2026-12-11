@@ -18,6 +18,14 @@ How the main window is built and why that way. The behaviour it follows is in `d
   sessions, the sidebar width and the remembered folder all go through it, so two writers never
   save from different copies.
 
+- **What differs per operating system lives in `src/main/platform/`** (plan 49, 2026-12-11): one
+  interface, `Platform`, with `linux.ts` and `darwin.ts`, chosen once. It covers the processes under
+  a pane's shell, the files they hold open, the hang-up, a folder's watch and the window buttons'
+  look. Shared code asks `platform()` and never reads `process.platform`; `check-code-rules.mjs`
+  holds it. The app's folders are apart, in `src/core/paths.ts`, because the programs the agents run
+  need them too: on macOS `~/Library/Application Support/menkar` (its `data/` inside) and
+  `~/Library/Caches/menkar`, from the home alone, with no XDG name read.
+
 A renderer module that imports `./app` back (`sessionmenus.ts`, `orchestration.ts`) must not call
 app's functions while it loads: app's own module state (its render listeners) does not exist yet.
 It registers what it needs from a function app calls, such as `buildFrame` (2026-11-12).
@@ -88,6 +96,16 @@ It registers what it needs from a function app calls, such as `buildFrame` (2026
   - **Nothing is left** (`src/main/reap.ts`): 3 s after the hang-up, every process still in the
     pty's session (sid = the shell's pid, read from `/proc`) gets SIGCONT and SIGTERM. 2 s later,
     whatever remains gets SIGKILL. Each escalation is logged with its pid, signal and state.
+  - **On macOS** (2026-12-11, `src/main/platform/darwin.ts`) there is no `/proc` and `ps -o sess` is 0
+    for every process, so the processes are recorded before the hang-up: every one on the shell's
+    terminal (`tty`), with its start time. That is the closest to Linux's session, and not "the
+    shell's descendants": a process that called `setsid` has no terminal, and it may be serving other
+    tabs, as Codex's shared daemon does. The graces and signals are Linux's. Each signal goes only to
+    a pid that still has its recorded start time, and the foreground group gets SIGHUP only when a
+    recorded process is in it. A child born later joins when it is in its parent's group; one born
+    later in a group of its own is missed. The terminal's name is not used after the hang-up, since
+    another tab may take it. A start time has no fraction of a second, so a pid reused within the same
+    second would not be told apart.
   - **Why:** on the human's machine (2026-11-10), 13 `claude` processes from earlier Menkar runs
     were left stopped (state T) and reparented to the user's systemd, about 4 GB, still registered
     as sessions. Claude Code ignores SIGHUP in its background backend when it does not own the

@@ -45,6 +45,7 @@ function dirs() {
       HOME: join(root, 'home'),
       XDG_CONFIG_HOME: join(root, 'config'),
       XDG_CACHE_HOME: join(root, 'cache'),
+      MENKAR_DIRS_ROOT: root,
     },
     cache: join(root, 'cache', 'menkar'),
     config: join(root, 'config', 'menkar'),

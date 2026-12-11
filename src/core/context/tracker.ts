@@ -34,6 +34,11 @@ export class ReadingTracker {
     return this.request(name.slice(0, -'.json'.length))
   }
 
+  // Which file changed is not known: every followed session is read.
+  requestAll(): void {
+    for (const sessionId of this.transcripts.keys()) void this.request(sessionId)
+  }
+
   // Fires when a session's reading changes in any field; an unchanged one fires nothing.
   onChange(listener: (sessionId: string, reading: Reading | null) => void): () => void {
     this.listeners.add(listener)

@@ -19,6 +19,7 @@ import {
   START_TRIES,
 } from '../../../../src/main/agents/opencode/server'
 import { serversGone } from '../../../factories/opencode'
+import { processAlive as alive } from '../../../factories/processes'
 
 const root = join(process.env.MENKAR_TEST_ROOT ?? '', 'opencode-server')
 const home = join(root, 'home')
@@ -68,15 +69,6 @@ const pids = (): number[] => {
 // Each launch's arguments: one whose port another process had taken is here and not in pids().
 const launchArgs = (): string[] =>
   readFileSync(join(home, 'opencode-args.txt'), 'utf8').trim().split('\n')
-
-function alive(pid: number): boolean {
-  try {
-    const stat = readFileSync(`/proc/${pid}/stat`, 'utf8')
-    return stat.slice(stat.lastIndexOf(')') + 2)[0] !== 'Z'
-  } catch {
-    return false
-  }
-}
 
 const gone = (pid: number) => vi.waitFor(() => expect(alive(pid)).toBe(false), { timeout: 5_000 })
 
@@ -200,13 +192,14 @@ test('a server that dies with no tab left is not started again', async () => {
 
 // An `opencode` whose nth launch waits, its port recorded, until `go(n)`: what happens between
 // Menkar's choice of a port and the server taking it happens there.
+// The arithmetic drops the spaces macOS's wc pads its count with.
 function gated(): string {
   const path = join(bin, 'gated-opencode')
   writeFileSync(
     path,
     `#!/bin/bash
 echo "$4" >> "$HOME/launches"
-n=$(wc -l < "$HOME/launches")
+n=$(($(wc -l < "$HOME/launches")))
 until [ -e "$HOME/go-$n" ]; do sleep 0.02; done
 exec "${command}" "$@"
 `,

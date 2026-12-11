@@ -209,6 +209,10 @@ P1a.4):
 | After `/new` (measured by `codex`) | both rollouts held open: `/proc` serves only the first bind |
 | `notify` | run once for the thread and once for the title thread; a record for the thread only; the user's own `notify` chained with its words and Codex's argument |
 
+On macOS (2026-12-11) the same read is `ps` and `lsof -Fn` on the pane's processes: `lsof` took 7 to
+15 ms on GitHub's runner. Both systems tell an open file by its resolved path, so it is compared with
+the sessions folder's real path.
+
 So a tab waits for its first message, and binds at the next poll after it, long before the turn
 ends; elsewhere than Linux it binds when the first turn ends. Through Menkar's own build with the
 real CLI (2026-11-20, P1a.7), a tab bound about 1.5 s after the first message was sent, from its
@@ -360,6 +364,8 @@ Plan 39 P1b.2, measured by `codex` on codex-cli 0.169.0 (2026-11-20).
   `env_vars`' names from its own environment (one not set is left out), then `env`: the pane's
   environment is not inherited, so the caller is named in `env`, and the server finds Menkar's
   state directories through the forwarded XDG names. Names, never values, are passed for them.
+  On macOS the directories come from `HOME`, which Codex gives, so the one name forwarded there is
+  `MENKAR_DIRS_ROOT`, which only the tests set.
   The pane's environment reaches Codex's MCP client because any `-c` runs the TUI embedded.
 - **`start_session`'s `agent`** is the caller's agent when absent; a name no agent has, an agent
   not installed, or one whose kit has no MCP mount is refused.
@@ -670,6 +676,7 @@ Plan 39 P3.2, measured by `cursor` on cursor-agent 2026.11.13-eacade1 (2026-11-2
   `hooks/hooks.json`. No manifest is needed. Cursor names the server `plugin-<folder>-menkar`, which
   is what the integrations item's allow entry covers. Menkar's skills folder is not passed: a
   session reads a skill's `SKILL.md` by its path.
+  On macOS `MENKAR_DIRS_ROOT` is given in the XDG names' place, when a test sets it.
 - **The workspace trust prompt** of a folder Cursor has not run in ("⚠ Workspace Trust Required"
   with "[a] Trust this workspace" and "[q] Quit" on lines of their own) reads as blocked: the
   human answers it. Menkar passes no `--trust`, which would write Cursor's `.workspace-trusted` for

@@ -134,6 +134,7 @@ describe("the pane's plugin folder", () => {
     vi.stubEnv('XDG_CACHE_HOME', '/c')
     vi.stubEnv('XDG_CONFIG_HOME', '')
     vi.stubEnv('XDG_DATA_HOME', '')
+    vi.stubEnv('MENKAR_DIRS_ROOT', '/r')
     const files = await written(kit.launch.plan({ kind: 'resume', id: 'r1' }, BASE))
     // No manifest: Cursor loads the folder without one (`cursor`, measured 2026-11-23).
     expect(Object.keys(files).sort()).toEqual(['.mcp.json', 'hooks/hooks.json'])
@@ -146,7 +147,9 @@ describe("the pane's plugin folder", () => {
             ELECTRON_RUN_AS_NODE: '1',
             MENKAR_PANE: 'p1',
             MENKAR_AGENT: 'cursor',
-            XDG_CACHE_HOME: '/c',
+            ...(process.platform === 'darwin'
+              ? { MENKAR_DIRS_ROOT: '/r' }
+              : { XDG_CACHE_HOME: '/c' }),
           },
         },
       },

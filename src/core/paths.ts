@@ -8,14 +8,6 @@ export interface AppDirs {
   readonly data: string
 }
 
-let platformDirs: AppDirs | undefined
-
-// Windows and macOS take their directories from Electron's app.getPath(), which this layer cannot
-// import: the main process hands them over at startup.
-export function usePlatformDirs(dirs: AppDirs): void {
-  platformDirs = dirs
-}
-
 let programs: string | undefined
 
 // The folder of main's entry, where the programs and worker threads Menkar builds sit beside it:
@@ -37,8 +29,36 @@ function xdg(variable: string, fallback: string): string {
   return join(base, flavorFacts().dirName)
 }
 
-export function appDirs(): AppDirs {
-  if (process.platform !== 'linux' && platformDirs) return platformDirs
+// Where a test on macOS puts the three directories, each under its own name. It is forwarded where
+// the XDG names are: an agent that clears its MCP server's environment would lose it.
+export const DIRS_ROOT_ENV = 'MENKAR_DIRS_ROOT'
+
+// What an agent that gives a program only a few variables must be told to pass, so that the program
+// finds the app's directories.
+export const DIRS_ENV: readonly string[] =
+  process.platform === 'darwin'
+    ? [DIRS_ROOT_ENV]
+    : ['XDG_CACHE_HOME', 'XDG_CONFIG_HOME', 'XDG_DATA_HOME']
+
+// From the home alone, not from Electron's app.getPath(): the statusline, the hooks and the MCP
+// server run as plain Node and must reach the same folders. No XDG name is read: one exported in the
+// user's shell files would reach those programs and not an app opened from the Dock.
+function macDirs(): AppDirs {
+  const name = flavorFacts().dirName
+  const root = process.env[DIRS_ROOT_ENV]
+  if (root?.startsWith('/'))
+    return {
+      config: join(root, 'config', name),
+      cache: join(root, 'cache', name),
+      data: join(root, 'data', name),
+    }
+  const library = join(homedir(), 'Library')
+  const config = join(library, 'Application Support', name)
+  return { config, cache: join(library, 'Caches', name), data: join(config, 'data') }
+}
+
+export function appDirs(system: string = process.platform): AppDirs {
+  if (system === 'darwin') return macDirs()
   return {
     config: xdg('XDG_CONFIG_HOME', '.config'),
     cache: xdg('XDG_CACHE_HOME', '.cache'),
@@ -61,8 +81,8 @@ export function logFile(): string {
   return join(appDirs().cache, 'menkar.log')
 }
 
-// Chromium's own data (caches, Crashpad, local storage) is rebuildable, so on Linux it lives in
-// the cache and the config directory holds only the app's state.
+// Chromium's own data (caches, Crashpad, local storage) is rebuildable, so it lives in the cache and
+// the config directory holds only the app's state.
 export function electronUserData(): string {
   return join(appDirs().cache, 'electron')
 }

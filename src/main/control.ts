@@ -1,4 +1,4 @@
-import { type FSWatcher, mkdirSync, watch } from 'node:fs'
+import { mkdirSync } from 'node:fs'
 import { readdir, readFile, rm } from 'node:fs/promises'
 import { join } from 'node:path'
 import { app } from 'electron'
@@ -18,6 +18,7 @@ import { toolsFile } from '../core/control/shapes'
 import { log } from '../core/log'
 import { pluginFolder } from '../core/paths'
 import { mainKitOf } from './agents/registry'
+import { platform } from './platform'
 
 // Main's side of Menkar's MCP server: it says Menkar runs, answers the request files,
 // publishes each project's sessions, and hears each pane's turn end. What a tool does is the
@@ -96,7 +97,11 @@ export async function startControl(handlers: ControlHandlers): Promise<void> {
   }
   await readTurnEnds(false)
 
-  const watchers: FSWatcher[] = [watch(paths.requests, pass), watch(paths.turnEnds, turnEnds)]
+  const { watch } = platform()
+  const watchers = [
+    watch(paths.requests, { polled: true }, pass),
+    watch(paths.turnEnds, { polled: true }, turnEnds),
+  ]
   const timer = setInterval(() => {
     pass()
     turnEnds()

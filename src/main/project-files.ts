@@ -2,7 +2,6 @@
 // needed, listed while its project is shown, files brought in from where shared files arrive and
 // moved back on Undo, opened and dragged out, and old ones sent to the trash. Nothing here writes
 // anywhere but a project's folder, the root's folder names, and the files the user brings in.
-import { type FSWatcher, watch } from 'node:fs'
 import { lstat, mkdir, readdir, rename, stat } from 'node:fs/promises'
 import { basename, dirname, join } from 'node:path'
 import { app, BrowserWindow, dialog, shell, type WebContents } from 'electron'
@@ -22,6 +21,8 @@ import { filesRoot, projectFilesFolder, projectPrivateFolder } from '../core/pat
 import type { Project } from '../core/projects/model'
 import type { Settings } from '../core/settings'
 import type { ProjectFile } from '../shared/workspace'
+import { platform } from './platform'
+import type { FolderWatch } from './platform/types'
 
 export interface ProjectFilesDeps {
   readonly projects: () => readonly Project[]
@@ -43,7 +44,7 @@ const UNDO_KEEP_MS = 60_000
 
 let deps: ProjectFilesDeps | undefined
 const listings = new Map<string, readonly ProjectFile[]>()
-const watches = new Map<string, { folder: string; watcher: FSWatcher; timer?: NodeJS.Timeout }>()
+const watches = new Map<string, { folder: string; watcher: FolderWatch; timer?: NodeJS.Timeout }>()
 const undos = new Map<string, { moves: readonly Move[]; timer: NodeJS.Timeout }>()
 let undoCount = 0
 
@@ -195,6 +196,15 @@ async function refresh(projectId: string): Promise<void> {
   need().listed()
 }
 
+// No change is known of: the windows are told only when the listing is another one.
+async function refreshMissed(projectId: string, folder: string): Promise<void> {
+  const listed = await listFolder(folder)
+  if (watches.get(projectId)?.folder !== folder) return
+  if (JSON.stringify(listed) === JSON.stringify(listings.get(projectId))) return
+  listings.set(projectId, listed)
+  need().listed()
+}
+
 function closeWatch(projectId: string): void {
   const w = watches.get(projectId)
   if (!w) return
@@ -216,9 +226,13 @@ export function syncShown(shown: ReadonlySet<string>): void {
     if (!listings.has(id) || current) void refresh(id).catch(logListFailure(id))
     if (!folder) continue
     try {
-      const watcher = watch(folder, { persistent: false }, () => {
+      const watcher = platform().watch(folder, { persistent: false }, (name) => {
         const w = watches.get(id)
         if (!w) return
+        if (name === null) {
+          void refreshMissed(id, folder).catch(logListFailure(id))
+          return
+        }
         clearTimeout(w.timer)
         w.timer = setTimeout(() => void refresh(id).catch(logListFailure(id)), LIST_DEBOUNCE_MS)
       })

@@ -10,6 +10,9 @@ const ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)))
 const CLOCK = 'src/core/clock.ts'
 const LOG = 'src/core/log.ts'
 const ANY_REASON = /biome-ignore lint\/suspicious\/noExplicitAny: \S/
+// Where the operating system is asked. `src/main/platform/` chooses each system's implementation;
+// the rest run before it or outside main.
+const ASKS_SYSTEM = /^src\/(main\/(index\.ts|platform\/.*)|core\/(paths|launch)\.ts|preload\/.*)$/
 const AGENTS_CORE = 'src/core/agents'
 const AGENTS_MAIN = 'src/main/agents'
 const IDS = `${AGENTS_CORE}/ids.ts`
@@ -233,6 +236,49 @@ export function findViolations(file, source, roster = readRoster()) {
     found.push({ file, line: line + 1, rule, message })
   }
 
+  const asksSystem = !file.startsWith('src/') || ASKS_SYSTEM.test(file)
+
+  /** @param {ts.Node | undefined} node */
+  const isProcess = (node) =>
+    node !== undefined &&
+    ((ts.isIdentifier(node) && node.text === 'process') ||
+      (ts.isPropertyAccessExpression(node) &&
+        ts.isIdentifier(node.expression) &&
+        node.expression.text === 'globalThis' &&
+        node.name.text === 'process'))
+
+  // `process.platform`, `process['platform']`, `const { platform } = process`, and node:os's own.
+  /** @param {ts.Node} node */
+  const readsSystem = (node) => {
+    if (ts.isPropertyAccessExpression(node))
+      return isProcess(node.expression) && node.name.text === 'platform'
+    if (ts.isElementAccessExpression(node))
+      return (
+        isProcess(node.expression) &&
+        ts.isStringLiteralLike(node.argumentExpression) &&
+        node.argumentExpression.text === 'platform'
+      )
+    if (ts.isBindingElement(node)) {
+      const name = node.propertyName ?? node.name
+      const from = node.parent.parent
+      return (
+        ts.isIdentifier(name) &&
+        name.text === 'platform' &&
+        ts.isVariableDeclaration(from) &&
+        isProcess(from.initializer)
+      )
+    }
+    if (ts.isImportSpecifier(node)) {
+      const from = node.parent.parent.parent.moduleSpecifier
+      return (
+        ['platform', 'type'].includes((node.propertyName ?? node.name).text) &&
+        ts.isStringLiteral(from) &&
+        /^(node:)?os$/.test(from.text)
+      )
+    }
+    return false
+  }
+
   /** @param {ts.Node} node */
   const isDate = (node) => {
     const inner =
@@ -436,6 +482,12 @@ export function findViolations(file, source, roster = readRoster()) {
     ) {
       report(node, 'console-outside-log', `console.${node.name.text} outside ${LOG}`)
     }
+    if (!asksSystem && readsSystem(node))
+      report(
+        node,
+        'system-outside-platform',
+        'the operating system asked outside src/main/platform/',
+      )
     if (node.kind === ts.SyntaxKind.AnyKeyword) {
       const { line } = sf.getLineAndCharacterOfPosition(node.getStart(sf))
       const justified = ANY_REASON.test(lines[line] ?? '') || ANY_REASON.test(lines[line - 1] ?? '')

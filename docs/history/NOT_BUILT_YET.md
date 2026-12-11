@@ -316,3 +316,25 @@ inbox to the model off the human's screen.
 - **Agent probes on GitHub's runners**: they would need each agent pinned on the runner, a second
   place to keep versions in step, and Cursor's login, which never goes into a secret. **Trigger:**
   a release whose probes the reviewer could not run on the human's machine.
+
+## Ending what outlives a hang-up, and the live phone, on macOS
+
+> Left on 2026-12-11: both were built for macOS (plan 49, block 2); the entries are Windows's alone now.
+### Ending what outlives a hang-up on macOS and Windows
+
+After a pty is hung up, its session's survivors are found through Linux's `/proc` (sid = the
+shell's pid) and get SIGCONT, SIGTERM and then SIGKILL (`src/main/reap.ts`). macOS has no `/proc`,
+and Windows has neither sessions nor these signals, so there only the hang-up itself is sent.
+
+**Trigger:** native Windows (the entry above) or a macOS port. First question: how node-pty's
+ConPTY ends its child tree on Windows, and whether macOS's `ps -o sess` gives the same session to
+follow.
+
+### The live Remote Control phone on macOS and Windows
+
+The claude process behind a pane is found through Linux's `/proc` (its shell's children and their
+command lines, and the start time that guards a reused pid). macOS and Windows have no `/proc`, so
+there the phone falls back to the app's own list.
+
+**Trigger:** native Windows (above) or a macOS port. First question: whether Claude Code's
+registry keeps the same shape there, and how each system lists a process's children.

@@ -1,9 +1,8 @@
 // §2.3 of the multi-agent architecture (B2): Remote Control's live state is Claude's kit's concern,
 // read from Claude Code's per-process registry (`~/.claude/sessions/<pid>.json`) for the `claude`
-// process under the pane's shell. A real throwaway process stands in for the agent so `/proc` has it.
-import { type ChildProcess, spawn } from 'node:child_process'
+// process under the pane's shell. A real throwaway process stands in for the agent.
+import { type ChildProcess, execFileSync, spawn } from 'node:child_process'
 import { chmodSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { readdir } from 'node:fs/promises'
 import { join } from 'node:path'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest'
 import { procStartOf } from '../../../../src/core/remote/live'
@@ -17,13 +16,22 @@ const registry = join(home, '.claude', 'sessions')
 let shell: ChildProcess
 let agentPid = 0
 
-async function childOf(pid: number): Promise<number | null> {
-  for (const task of await readdir(`/proc/${pid}/task`)) {
-    const kids = readFileSync(`/proc/${pid}/task/${task}/children`, 'utf8').trim()
-    if (kids !== '') return Number(kids.split(/\s+/)[0])
+const ps = (...args: string[]) =>
+  execFileSync('ps', args, { encoding: 'utf8', env: { ...process.env, LC_ALL: 'C', TZ: 'UTC' } })
+
+function childOf(pid: number): number | null {
+  for (const line of ps('-ax', '-o', 'pid=,ppid=').split('\n')) {
+    const [child, parent] = line.trim().split(/\s+/).map(Number)
+    if (parent === pid && child !== undefined) return child
   }
   return null
 }
+
+// As Claude Code writes it: the ticks of /proc on Linux, ps's date on macOS.
+const procStart = (pid: number) =>
+  process.platform === 'darwin'
+    ? ps('-o', 'lstart=', '-p', String(pid)).trim()
+    : procStartOf(readFileSync(`/proc/${pid}/stat`, 'utf8'))
 
 beforeAll(async () => {
   mkdirSync(registry, { recursive: true })
@@ -36,8 +44,8 @@ beforeAll(async () => {
   shell = spawn('sh', ['-c', `${script}; :`], { detached: true, stdio: 'ignore' })
   const pid = shell.pid ?? 0
   await vi.waitFor(
-    async () => {
-      const kid = await childOf(pid)
+    () => {
+      const kid = childOf(pid)
       if (kid === null) throw new Error('no child yet')
       agentPid = kid
     },
@@ -56,7 +64,7 @@ const write = (json: unknown) =>
 const entry = (extra: Record<string, unknown>) => ({
   pid: agentPid,
   sessionId: SESSION,
-  procStart: procStartOf(readFileSync(`/proc/${agentPid}/stat`, 'utf8')),
+  procStart: procStart(agentPid),
   status: 'idle',
   ...extra,
 })

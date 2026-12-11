@@ -1,6 +1,6 @@
 // Prints what a macOS runner answers to the questions the macOS code depends on: ps's and lsof's
 // output and time, what a folder's watch reports, the system's sounds, the temporary folder's real
-// path, and whether a window opens and gets the focus. It only prints: a question that fails is a
+// path, the screen's sizes, and whether a window opens and gets the focus. It only prints: a question that fails is a
 // line of the output, and the exit code is always 0. The log is public, so the programs it runs get
 // no variable but ENV_KEPT, and ps shows only processes started here.
 //
@@ -139,29 +139,8 @@ function questions(root, started) {
       },
     ],
     [
-      'ps: an interactive zsh in a terminal, and its foreground job',
-      async () => {
-        // Typed into an interactive shell: macOS's bash leaves the job of a `-mc` command in its own
-        // group, and zsh is the shell a Mac user has.
-        const script = spawn('/usr/bin/script', ['-q', '/dev/null', '/bin/zsh', '-f', '-i'], {
-          env: childEnv(process.env),
-          stdio: ['pipe', 'ignore', 'ignore'],
-        })
-        script.on('error', (error) => console.log(`script did not start: ${error.message}`))
-        script.stdin.on('error', (error) => console.log(`script's input: ${error.message}`))
-        started.push(script)
-        await wait(1500)
-        script.stdin.write('/bin/sleep 60\n')
-        await wait(1500)
-        const table = run('/bin/ps', ['-axo', 'pid=,ppid='])
-          .split('\n')
-          .map((line) => line.trim().split(/\s+/).map(Number))
-        const family = [script.pid ?? 0]
-        for (const pid of family)
-          for (const [child, parent] of table)
-            if (parent === pid && child !== undefined) family.push(child)
-        return rows(family)
-      },
+      'ps: a zsh in a terminal of its own, its foreground job and a detached child, before and after the shell ends',
+      () => terminal(rows),
     ],
     [
       'The time ps takes for every process',
@@ -196,13 +175,125 @@ function questions(root, started) {
           `folder made 3 s before it: ${await watched(join(root, 'settled'), 3000)}`,
         ].join('\n'),
     ],
+    ['fs.watch: a change made right after the watch starts', () => lostChanges(join(root, 'lost'))],
     ['/System/Library/Sounds', () => readdirSync('/System/Library/Sounds').sort().join(' ')],
     [
       'The temporary folder',
       () => [tmpdir(), '/tmp'].map((folder) => `${folder} is ${realpathSync(folder)}`).join('\n'),
     ],
+    ['The screen’s sizes, and whether a larger one can be set', () => screenSizes(root)],
     ['An Electron window: does it open and get the focus', () => electronWindow(root, started)],
   ]
+}
+
+// The foreground job: it outlives a hang-up, and starts a child in its own group and one that leaves
+// the terminal's session.
+const JOB = `
+process.on('SIGHUP', () => {})
+const { spawn } = require('child_process')
+const idle = ['-e', 'setTimeout(() => {}, 60000)']
+const start = (detached) => spawn(process.execPath, idle, { detached, stdio: 'ignore' }).pid
+console.log('job=' + process.pid + ' child=' + start(false) + ' detached=' + start(true) + ' .')
+setTimeout(() => {}, 60000)
+`
+
+/**
+ * A real terminal, as the app has it: node-pty, not a pipe.
+ * @param {(pids: number[]) => string} rows
+ */
+async function terminal(rows) {
+  const { spawn: spawnPty } = createRequire(import.meta.url)('node-pty')
+  const pty = spawnPty('/bin/zsh', ['-f', '-i'], { env: childEnv(process.env), cols: 200 })
+  /** @type {number[]} */
+  let pids = [pty.pid]
+  try {
+    let output = ''
+    pty.onData((/** @type {string} */ data) => {
+      output += data
+    })
+    await wait(1000)
+    const prompt = rows(pids)
+    pty.write(`'${process.execPath}' -e "$(cat <<'JOB'\n${JOB.trim()}\nJOB\n)"\r`)
+    for (let n = 0; n < 50 && !/job=\d+ child=\d+ detached=\d+ \./.test(output); n += 1)
+      await wait(200)
+    const found = /job=(\d+) child=(\d+) detached=(\d+) \./.exec(output)
+    if (!found) throw new Error(`the job did not start; the terminal ends: ${output.slice(-500)}`)
+    pids = [pty.pid, ...found.slice(1).map(Number)]
+    const running = rows(pids)
+    process.kill(pty.pid, 'SIGHUP')
+    await wait(1500)
+    return [
+      `pids: shell ${pids[0]}, foreground job ${pids[1]}, its child ${pids[2]}, detached ${pids[3]}`,
+      `the shell at its prompt:\n${prompt}`,
+      `with the job running:\n${running}`,
+      `1.5 s after the shell's SIGHUP:\n${rows(pids)}`,
+    ].join('\n')
+  } finally {
+    for (const pid of pids) {
+      try {
+        process.kill(pid, 'SIGKILL')
+      } catch {
+        // It ended already.
+      }
+    }
+  }
+}
+
+/**
+ * How many changes reach a watch when they are made `delay` ms after it starts.
+ * @param {string} root
+ */
+async function lostChanges(root) {
+  mkdirSync(root)
+  const lines = []
+  for (const delay of [0, 50, 200, 500]) {
+    let seen = 0
+    for (let n = 0; n < 10; n += 1) {
+      const folder = join(root, `${delay}-${n}`)
+      mkdirSync(folder)
+      await wait(50)
+      let told = false
+      const watcher = watch(folder, (_type, name) => {
+        told ||= name === 'a'
+      })
+      if (delay > 0) await wait(delay)
+      writeFileSync(join(folder, 'a'), '')
+      await wait(600)
+      watcher.close()
+      if (told) seen += 1
+    }
+    lines.push(`${delay} ms after it starts: ${seen} of 10 seen`)
+  }
+  return lines.join('\n')
+}
+
+// CoreGraphics, through the compiler the runner has: the modes, then the largest up to 1920 wide,
+// for this login session only.
+const SCREEN = `
+import CoreGraphics
+let id = CGMainDisplayID()
+let size = { () -> String in "\\(CGDisplayPixelsWide(id)) x \\(CGDisplayPixelsHigh(id))" }
+let modes = (CGDisplayCopyAllDisplayModes(id, nil) as? [CGDisplayMode]) ?? []
+print("now \\(size()); modes:", modes.map { "\\($0.width)x\\($0.height)" }.joined(separator: " "))
+if let best = modes.filter({ $0.width <= 1920 }).max(by: { $0.width * $0.height < $1.width * $1.height }) {
+  var config: CGDisplayConfigRef?
+  CGBeginDisplayConfiguration(&config)
+  CGConfigureDisplayWithDisplayMode(config, id, best, nil)
+  let result = CGCompleteDisplayConfiguration(config, .forSession)
+  print("asked for \\(best.width)x\\(best.height): error \\(result.rawValue), now \\(size())")
+}
+`
+
+/** @param {string} root */
+function screenSizes(root) {
+  const file = join(root, 'screen.swift')
+  writeFileSync(file, SCREEN)
+  return execFileSync('/usr/bin/swift', [file], {
+    encoding: 'utf8',
+    env: childEnv(process.env),
+    timeout: 120_000,
+    stdio: ['ignore', 'pipe', 'pipe'],
+  }).trimEnd()
 }
 
 /**

@@ -78,6 +78,30 @@ test('survivors, a stopped one included, get SIGCONT and SIGTERM at 3 s, then SI
   )
 })
 
+// A `sudo` left in a pane is another user's: the system refuses the signal.
+test('a process that may not be signalled is logged once per signal, the others still get theirs, and a quit goes on', async () => {
+  vi.useFakeTimers()
+  const list = [proc(41, 40), proc(42, 40)]
+  const sent: string[] = []
+  const done = reapSession(40, {
+    list: () => list,
+    kill: (pid, signal) => {
+      if (pid === 41) throw Object.assign(new Error('not permitted'), { code: 'EPERM' })
+      sent.push(`${pid} ${signal}`)
+    },
+  })
+  await vi.advanceTimersByTimeAsync(TERM_AFTER_MS + KILL_AFTER_MS + 500)
+  await done
+  expect(reaping()).toBe(false)
+  expect(sent).toEqual(['42 SIGCONT', '42 SIGTERM', '42 SIGKILL'])
+  const refused = lines.filter((l) => l.includes('could not be signalled'))
+  expect(refused).toHaveLength(3)
+  for (const signal of ['SIGCONT', 'SIGTERM', 'SIGKILL'])
+    expect(refused.filter((l) => l.includes(signal) && l.includes('41'))).toHaveLength(1)
+})
+
+// Linux's own reader, the session id in /proc; every system's hang-up is tried on a real terminal in
+// tests/main/platform/hangup.test.ts.
 // A real process in a session of its own that ignores SIGHUP and SIGTERM, as a stuck agent would.
 test.skipIf(process.platform !== 'linux')(
   'a real process that ignores SIGHUP and SIGTERM is gone after the two graces',

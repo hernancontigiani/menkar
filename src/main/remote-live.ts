@@ -1,10 +1,11 @@
-import { type FSWatcher, watch } from 'node:fs'
 import { AGENT_IDS } from '../core/agents/ids'
 import { log } from '../core/log'
 import type { BridgeState } from '../core/remote/live'
 import { type BridgeSeen, bridgeStep, NOT_SEEN } from '../core/remote/remember'
 import { mainKitOf } from './agents/registry'
 import { agentPanes } from './panes'
+import { platform } from './platform'
+import type { FolderWatch } from './platform/types'
 
 // Whether each pane's Remote Control bridge is connected now, for the agents that have one, read
 // by the agent's kit. Each kit's folder is watched and, because a watch can miss events, polled as
@@ -101,12 +102,12 @@ export function startRemoteLive(changed: () => void): () => void {
     clearTimeout(timer)
     timer = setTimeout(() => void refresh(changed), DEBOUNCE_MS)
   }
-  const watchers = new Map<string, FSWatcher>()
+  const watchers = new Map<string, FolderWatch>()
   const watchFolders = () => {
     for (const folder of remoteFolders()) {
       if (watchers.has(folder)) continue
       try {
-        const watcher = watch(folder, soon)
+        const watcher = platform().watch(folder, { polled: true }, soon)
         watcher.on('error', () => {
           watcher.close()
           watchers.delete(folder)

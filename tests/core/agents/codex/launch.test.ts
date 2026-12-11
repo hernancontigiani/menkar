@@ -206,7 +206,10 @@ describe("Menkar's MCP server, mounted for the session", () => {
         command: '/opt/Menkar/menkar',
         args: ['/opt/Menkar/resources/app.asar/out/main/mcp-server.js'],
         env: { ELECTRON_RUN_AS_NODE: '1', MENKAR_PANE: 'p1', MENKAR_AGENT: 'codex' },
-        env_vars: ['XDG_CACHE_HOME', 'XDG_CONFIG_HOME', 'XDG_DATA_HOME'],
+        env_vars:
+          process.platform === 'darwin'
+            ? ['MENKAR_DIRS_ROOT']
+            : ['XDG_CACHE_HOME', 'XDG_CONFIG_HOME', 'XDG_DATA_HOME'],
         default_tools_approval_mode: 'approve',
       })
   })

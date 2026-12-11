@@ -4,9 +4,10 @@ import { log } from '../core/log'
 import type { SessionInfo } from '../core/sessions/info'
 import { SessionsService } from '../core/sessions/service'
 import { startedSessions, withStarted } from '../core/state'
+import { platform } from './platform'
 
 // One scan and one set of watches serve every window.
-export const sessions = new SessionsService({})
+export const sessions = new SessionsService({ watch: platform().watch })
 
 // What the sandbox started, kept in memory beside state.json so the guard asks synchronously.
 let started: ReadonlySet<string> = new Set()

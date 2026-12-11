@@ -45,7 +45,8 @@ describe('discovery', () => {
     await put(join(folder, 'notes.jsonl'), jsonl([user('not a session')]))
     await put(join(folder, `${ID2}.jsonl`), '')
     await put(join(folder, ID, 'subagents', 'agent-a1.jsonl'), jsonl([user('sub')]))
-    await put(join(folder, `${ID.toUpperCase()}.jsonl`), jsonl([user('upper')]))
+    // Another id than the first: on macOS's disk the same one would be the first file.
+    await put(join(folder, 'C0FFEE00-2FA1-11D2-883F-0016D3CCA427.jsonl'), jsonl([user('upper')]))
     const sessions = await new SessionScanner().scan(roots, both)
     expect(sessions.map((s) => [s.agent, s.id, s.cwd])).toEqual([['claude', ID, '/home/demo/api']])
   })

@@ -4,7 +4,7 @@ import { basename } from 'node:path'
 import { type IPty, spawn } from 'node-pty'
 import { log } from '../core/log'
 import { withoutSessionEnv } from '../core/sessionenv'
-import { foregroundGroup, reapSession } from './reap'
+import { platform } from './platform'
 
 export interface TerminalSink {
   // `end`: where this chunk ends in the pane's whole output.
@@ -13,7 +13,6 @@ export interface TerminalSink {
 }
 
 export function userShell(): string {
-  if (process.platform === 'win32') return process.env.COMSPEC ?? 'cmd.exe'
   return process.env.SHELL || '/bin/bash'
 }
 
@@ -194,15 +193,6 @@ export class Terminal {
     // A shell that already exited may have its pid reused by now.
     if (this.#exited || this.#hungUp) return
     this.#hungUp = true
-    const shell = this.#pty.pid
-    const agent = foregroundGroup(shell)
-    for (const target of agent === null ? [shell] : [shell, -agent]) {
-      try {
-        process.kill(target, 'SIGHUP')
-      } catch (error) {
-        if ((error as NodeJS.ErrnoException).code !== 'ESRCH') throw error
-      }
-    }
-    void reapSession(shell)
+    platform().hangUp(this.#pty.pid)
   }
 }

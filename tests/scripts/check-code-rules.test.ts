@@ -59,6 +59,35 @@ describe('check-code-rules', () => {
     expect(rules('src/core/log.ts', "console.error('x')")).toEqual([])
     expect(rules('src/core/a.ts', "const s = 'console.log(1)'")).toEqual([])
   })
+
+  test.each([
+    "if (process.platform === 'darwin') x()",
+    "if (globalThis.process.platform === 'darwin') x()",
+    "const s = process['platform']",
+    'const { platform } = process',
+    'const { platform: system } = process',
+    "import { platform } from 'node:os'",
+    "import { type as system } from 'os'",
+  ])('what differs per system is asked of platform(): %s', (source) => {
+    for (const file of ['src/main/terminal.ts', 'src/core/a.ts', 'src/renderer/a.ts'])
+      expect(rules(file, source), file).toEqual(['system-outside-platform'])
+    for (const file of [
+      'src/main/platform/index.ts',
+      'src/main/index.ts',
+      'src/core/paths.ts',
+      'src/core/launch.ts',
+      'src/preload/index.ts',
+      'tests/main/reap.test.ts',
+      'e2e/app.ts',
+    ])
+      expect(rules(file, source), file).toEqual([])
+  })
+
+  test('another platform, or the words in a string, is not the system', () => {
+    const source =
+      "const a = context.platform\nconst b = platform().watch\nconst s = 'process.platform'\nimport { platform } from './platform'"
+    expect(rules('src/main/terminal.ts', source)).toEqual([])
+  })
 })
 
 // 1.135: no agent is named in shared code; each agent's behaviour lives in its own folders and is

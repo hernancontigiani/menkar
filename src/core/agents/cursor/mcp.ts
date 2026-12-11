@@ -2,14 +2,14 @@ import { join } from 'node:path'
 import { shellQuote } from '../../command'
 import { PANE_ENV } from '../../context/statusline'
 import { AGENT_ENV } from '../../control/files'
+import { DIRS_ENV } from '../../paths'
 import type { LaunchContext, LaunchFile, McpMount } from '../types'
 import { descriptor } from './descriptor'
 import { pluginFolderName, SERVER_KEY } from './integrations'
 
 // Cursor gives a plugin's stdio server only a few variables of its own environment, so the pane's
 // is not inherited: each pane gets a plugin folder of its own, its server's `env` naming the
-// caller, and the XDG names the server finds Menkar's state directories by.
-const FORWARDED = ['XDG_CACHE_HOME', 'XDG_CONFIG_HOME', 'XDG_DATA_HOME']
+// caller, and the names the server finds Menkar's state directories by.
 
 // The pane's plugin folder; null when the pane cannot be given Menkar's server.
 export function pluginFolder(ctx: LaunchContext): string | null {
@@ -39,7 +39,7 @@ export function pluginFiles(ctx: LaunchContext, folder: string, hooks: PluginHoo
       // Read when written: the variables are main's, as the pane's shell gets them.
       text: async () => {
         const forwarded = Object.fromEntries(
-          FORWARDED.flatMap((name) => {
+          DIRS_ENV.flatMap((name) => {
             const value = process.env[name]
             return value ? [[name, value]] : []
           }),
