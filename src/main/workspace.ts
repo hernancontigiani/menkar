@@ -1382,6 +1382,8 @@ for (const agent of AGENT_IDS)
     if (pane && pane.sessionId === previous) applyFollow(pane, previous, sessionId, null, kind)
   })
 
+for (const agent of AGENT_IDS) kitOf(agent).context?.onChange?.(turnEndedContext)
+
 // A skill's text, for a session whose agent is given its skills through Menkar's MCP, with the
 // folder its other files are in, as the agent's own skills are given.
 async function loadSkillFor(paneId: string, name: unknown): Promise<ControlAnswer> {

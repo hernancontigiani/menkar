@@ -1,0 +1,130 @@
+{
+  "location": {
+    "directory": "/home/demo/project"
+  },
+  "data": [
+    {
+      "id": "claude-opus-4-5",
+      "modelID": "claude-opus-4-5",
+      "providerID": "anthropic",
+      "name": "claude-opus-4-5",
+      "package": "@opencode/ai/providers/anthropic",
+      "settings": {
+        "baseURL": "https://api.anthropic.com/v1"
+      },
+      "capabilities": {
+        "tools": true,
+        "input": ["text", "image"],
+        "output": ["text"]
+      },
+      "variants": [
+        {
+          "id": "low",
+          "settings": {
+            "thinking": {
+              "type": "enabled",
+              "budgetTokens": 3999
+            },
+            "effort": "low"
+          }
+        },
+        {
+          "id": "medium",
+          "settings": {
+            "thinking": {
+              "type": "enabled",
+              "budgetTokens": 3999
+            },
+            "effort": "medium"
+          }
+        },
+        {
+          "id": "high",
+          "settings": {
+            "thinking": {
+              "type": "enabled",
+              "budgetTokens": 3999
+            },
+            "effort": "high"
+          }
+        },
+        {
+          "id": "xhigh",
+          "settings": {
+            "thinking": {
+              "type": "enabled",
+              "budgetTokens": 3999
+            },
+            "effort": "xhigh"
+          }
+        },
+        {
+          "id": "max",
+          "settings": {
+            "thinking": {
+              "type": "enabled",
+              "budgetTokens": 3999
+            },
+            "effort": "max"
+          }
+        }
+      ],
+      "time": {
+        "released": 0
+      },
+      "cost": [],
+      "status": "active",
+      "enabled": true,
+      "limit": {
+        "context": 123000,
+        "output": 4000
+      }
+    },
+    {
+      "id": "m1",
+      "modelID": "m1",
+      "providerID": "stub",
+      "name": "m1",
+      "package": "@opencode/ai/providers/openai-compatible",
+      "settings": {
+        "baseURL": "http://127.0.0.1:9/v1",
+        "provider": "stub"
+      },
+      "capabilities": {
+        "tools": true,
+        "input": ["text", "image"],
+        "output": ["text"]
+      },
+      "variants": [
+        {
+          "id": "low",
+          "settings": {
+            "reasoningEffort": "low"
+          }
+        },
+        {
+          "id": "medium",
+          "settings": {
+            "reasoningEffort": "medium"
+          }
+        },
+        {
+          "id": "high",
+          "settings": {
+            "reasoningEffort": "high"
+          }
+        }
+      ],
+      "time": {
+        "released": 0
+      },
+      "cost": [],
+      "status": "active",
+      "enabled": true,
+      "limit": {
+        "context": 50000,
+        "output": 4000
+      }
+    }
+  ]
+}

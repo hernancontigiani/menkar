@@ -3,13 +3,13 @@
 // its state read from its screen, the server stopped with its last tab and its session resumed
 // from its row; and as a worker of a Claude orchestrator, with Menkar's MCP mounted for its folder,
 // its team entry, its skills served by `load_skill`, a subagent's call resolved to its root, and
-// messages both ways. The catalog is opencode-catalog.spec.ts's; D9's line
-// opencode-other-server.spec.ts's.
+// messages both ways; and its context ring, from the limit Menkar's server gives. The catalog is
+// opencode-catalog.spec.ts's; D9's line opencode-other-server.spec.ts's.
 import { spawn } from 'node:child_process'
-import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { expect, type Page, test } from '@playwright/test'
-import { launchApp } from './app'
+import { _electron, type ElectronApplication, expect, type Page, test } from '@playwright/test'
+import { clickToClose, endSessions, launchApp, WINDOW_SWITCHES } from './app'
 import { prepare, SESSION } from './fixtures'
 import { opencodeStandIn } from './standins/opencode'
 
@@ -60,7 +60,11 @@ interface Request {
 }
 
 async function launch(
-  options: { readonly orchestration?: boolean; readonly turnMs?: number } = {},
+  options: {
+    readonly orchestration?: boolean
+    readonly turnMs?: number
+    readonly env?: Readonly<Record<string, string>>
+  } = {},
 ) {
   let root = ''
   let home = ''
@@ -93,6 +97,7 @@ async function launch(
         MENKAR_LOG: 'info',
         FAKE_CLAUDE_SOCKET: '1',
         FAKE_OPENCODE_TURN_MS: String(options.turnMs ?? 1500),
+        ...options.env,
       }
     },
   })
@@ -220,6 +225,49 @@ test('closing the last OpenCode tab stops Menkar’s server; opening the row res
     expect((await shown(app.page)).tabs.map((t) => t.panes.map((p) => p.sessionId))).toEqual([[id]])
   } finally {
     await app.launched.close()
+  }
+})
+
+// One step of the stand-in's is 1,020 tokens, of a window of 2,000.
+test('an OpenCode session’s context ring is over the limit Menkar’s server gives; after a restart it is back with no turn ending, though the server’s first lists are empty', async () => {
+  const app = await launch({
+    env: { FAKE_OPENCODE_CONTEXT: '2000', FAKE_OPENCODE_EMPTY_MODELS: '2' },
+  })
+  let next: ElectronApplication | undefined
+  try {
+    const work = join(app.home, 'my work & more')
+    mkdirSync(work)
+    await act(app.page, { type: 'startNew', agent: 'opencode', folder: work, name: '' })
+    await expect(app.page.locator('.xterm-rows')).toContainText('ctrl+p commands')
+    const id = /-s (ses_\w+)/.exec(app.tuis()[0] ?? '')?.[1] ?? ''
+    const ring = (page: Page) => page.locator(`.row[data-session="${id}"] .ring`)
+    await typeIn(app.page, 'first')
+    await expect(ring(app.page)).toHaveAttribute('title', /51%/)
+    await expect.poll(() => JSON.stringify(app.saved())).toContain(id)
+
+    await app.launched.app.evaluate(({ BrowserWindow }) =>
+      BrowserWindow.getAllWindows()[0]?.close(),
+    )
+    await clickToClose(app.page, app.page.locator('.dialog button', { hasText: 'Stop and close' }))
+    await expect.poll(() => app.launched.app.windows().length).toBe(0)
+    await app.launched.app.close()
+    const turns = app.requests().length
+    const executable = process.env.MENKAR_E2E_EXECUTABLE
+    next = await _electron.launch({
+      ...(executable ? { executablePath: executable } : {}),
+      args: executable ? [...WINDOW_SWITCHES] : [...WINDOW_SWITCHES, '.'],
+      env: { ...app.launched.env },
+    })
+    const again = await next.firstWindow()
+    await expect(ring(again)).toHaveAttribute('title', /51%/)
+    expect(app.serves()).toHaveLength(2)
+    expect(app.requests()).toHaveLength(turns)
+  } finally {
+    if (next) {
+      await endSessions(next)
+      await next.close().catch(() => undefined)
+    }
+    await app.launched.close().catch(() => undefined)
   }
 })
 

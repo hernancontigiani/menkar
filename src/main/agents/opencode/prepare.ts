@@ -42,6 +42,8 @@ export interface PreparerOptions {
   readonly proxies: OpenCodeProxies
   // A session's turn ended, from the server's events.
   readonly turnEnded: (pane: string, sessionId: string) => void
+  // A pane shows this session from now on: the one it started on, or one its TUI moved to.
+  readonly shown?: (sessionId: string) => void
 }
 
 // Menkar's side of an OpenCode pane: the session made on Menkar's server before the TUI attaches
@@ -200,6 +202,7 @@ export class OpenCodePreparer implements Preparer {
   // What the pane's proxy saw: its TUI moved to another session. Its first is the one it was
   // started on, which the pane already runs.
   moved(pane: string, sessionId: string, previous: string | null, created: boolean): void {
+    this.options.shown?.(sessionId)
     if (previous === null) return
     this.follower?.(pane, sessionId, previous, created ? 'clear' : 'resume')
   }

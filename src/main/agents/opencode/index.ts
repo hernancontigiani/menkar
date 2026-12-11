@@ -1,14 +1,23 @@
+import { limitChanged, useLimits } from '../../../core/agents/opencode/context'
 import { descriptor, SESSION_META } from '../../../core/agents/opencode/descriptor'
 import { writeTurnEnd } from '../../../core/agents/shared/turn-end'
 import { controlPaths } from '../../../core/control/files'
 import { log } from '../../../core/log'
 import type { MainAgentKit, Waker } from '../types'
+import { ModelLimits } from './limits'
 import { OpenCodePreparer, serverConfig } from './prepare'
 import { OpenCodeProxies } from './proxy'
 import { OpenCodeServer } from './server'
 import { inboxWaker } from './waker'
 
 const server = new OpenCodeServer({ command: descriptor.command, config: serverConfig })
+
+const limits = new ModelLimits({
+  server: () => server.running(),
+  open: (sessionId) => proxies.showing(sessionId) !== null,
+  changed: limitChanged,
+})
+useLimits((sessionId, folder, provider, model) => limits.limit(sessionId, folder, provider, model))
 
 export const proxies = new OpenCodeProxies({
   onSession: (pane, sessionId, previous, created) =>
@@ -26,6 +35,7 @@ const preparer = new OpenCodePreparer({
       log.warn("an OpenCode turn's end could not be recorded", { pane, error })
     }
   },
+  shown: (sessionId) => limits.shown(sessionId),
 })
 
 const inbox = inboxWaker(() => server.running())

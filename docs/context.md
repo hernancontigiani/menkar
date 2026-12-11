@@ -114,17 +114,35 @@ Integrations page are still `docs/spec/context.md` until they are built.
     that report says 100%, only the window's upper bound is known and the label can be too large.
     An odd setting may be said a little off until the percentage grows.
 - **OpenCode's reading** (`src/core/agents/opencode/context.ts`, measured by `opencode` on v2.3.0,
-  2026-11-21): as its own footer counts it, every token (input, output, reasoning, cache read and
-  write) of the session's last step that has them, after its last `compaction` row whose status
-  is `completed`, over the model's `limit.context`, rounded to a whole percent. The limit is read
-  from the model catalog OpenCode keeps in its own database (`kv`, key `models-dev:v2:catalog`,
-  whose `body` is a JSON text of its own, keyed by provider and model, both quoted in the path),
-  on the catalog's worker thread like every read of that database (~26–47 ms on a 10 MB catalog).
-  **No reading** when the catalog row is not there (a fresh install keeps its bundled catalog in
-  memory until its first fetch), when it does not know the model, or for a model of a provider the
-  user defined in their own configuration; a limit the user overrides in their configuration is
-  not in the database and is not read. `GET /api/session/<id>/context` was not used: it answers
-  the window's messages, not a figure. It is refreshed at each turn's end.
+  2026-11-21, and on 2.5.1, 2026-12-11): as its own footer counts it, every token (input, output,
+  reasoning, cache read and write) of the session's last step that has them, after its last
+  `compaction` row whose status is `completed`, over the model's `limit.context`, rounded to a whole
+  percent. The tokens are read from its database, on the catalog's worker thread. It is refreshed at
+  each turn's end, and when the limit becomes known or changes (`ContextSource.onChange`).
+  - **The limit comes from Menkar's own OpenCode server** (`src/main/agents/opencode/limits.ts`):
+    `GET /api/model?location[directory]=<the session's folder>`, the model matched by `providerID`
+    and `id`. It knows the providers and the limits the user set in their own configuration. The
+    catalog in OpenCode's database is not read: its key and its format change between versions.
+  - **When it asks:** a reading never waits for the server and never starts it. What is known is
+    given at once, and the server is asked behind it: once per server and folder, and again when a
+    model is missing, at most every `ASK_EVERY_MS`. On 2.5.1 the first list asked for each folder
+    is empty and a later one full: empty means not known yet, and is asked again up to
+    `EMPTY_TRIES` times.
+  - **Only for a session a pane shows.** The request makes OpenCode load the folder: it starts the
+    folder's MCP servers and plugins and watches its files, until 60 idle minutes pass (measured by
+    `opencode` on 2.3.0 and 2.5.1, 2026-12-11; the hour read in its source). For an open tab the
+    folder is normally loaded already. A stopped or parked session shows what is known, and its
+    folder is never asked for on its account.
+  - **What is kept:** a limit learned stays in memory when its server stops, so a session then
+    stopped or parked keeps its figure in `list_sessions`. Only a full list from a later request
+    replaces it, never an empty or a failed one. A limit the user changes in their configuration
+    shows once the server starts again.
+  - **No reading** while the limit is not known: no server has answered for the folder since Menkar
+    started (a session stopped or parked since before a restart has a null `context` in
+    `list_sessions`, unless an open one shares its folder; a tab whose server cannot start has no
+    ring), or the server does not list the
+    model. Accepted on 2026-12-11, rather than a second source that could be stale.
+  - `GET /api/session/<id>/context` was not used: it answers the window's messages, not a figure.
 - **The levels** (`levels.ts`, decision 1.22): one definition, `level(percentage, thresholds)`,
   read by the ring (`src/core/ring.ts`) and re-exported by `reading.ts`. The thresholds are the
   settings `ring_warn` and `ring_full` (defaults 60 and 80, 2026-12-11), kept only as a pair (whole

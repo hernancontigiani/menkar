@@ -47,11 +47,14 @@ export interface Answers {
   readonly context: ContextUse | null
 }
 
-// What the session's model window holds after its last request, and the window's size when
-// OpenCode's model catalog knows it.
+// What the session's model window holds after its last request, the model, and the folder it runs
+// in. The window's size is not here: the database's catalog of models changes its key and its
+// format between versions.
 export interface ContextUse {
   readonly tokens: number
-  readonly limit: number | null
+  readonly folder: string
+  readonly provider: string | null
+  readonly model: string | null
 }
 
 // When a session last went busy and last went idle, as whichever server ran it last wrote them.
@@ -271,13 +274,8 @@ function times(db: DatabaseSync, id: string): SessionTimes | null {
   return row ? { busy: num(row.time_busy), idle: num(row.time_idle) } : null
 }
 
-// The catalog of models OpenCode keeps in its database, refreshed from models.dev: its body is a
-// JSON text of its own, keyed by provider and then by model.
-const CATALOG_KEY = 'models-dev:v2:catalog'
-
 // As OpenCode's own footer counts it: every token of the last step that has them, after the last
-// finished compaction, over the model's context limit. A limit the user set in their own
-// configuration is not in the database, and is not read.
+// finished compaction.
 function context(db: DatabaseSync, id: string): ContextUse | null {
   const compacted = db
     .prepare(
@@ -293,7 +291,8 @@ function context(db: DatabaseSync, id: string): ContextUse | null {
          json_extract(data, '$.tokens.cache.read') AS cache_read,
          json_extract(data, '$.tokens.cache.write') AS cache_write,
          json_extract(data, '$.model.providerID') AS provider,
-         json_extract(data, '$.model.id') AS model
+         json_extract(data, '$.model.id') AS model,
+         (SELECT directory FROM session_v2 WHERE id = session_id) AS folder
        FROM session_message WHERE session_id = ? AND type = 'assistant' AND seq > ?
        AND json_extract(data, '$.tokens') IS NOT NULL ORDER BY seq DESC LIMIT 1`,
     )
@@ -303,29 +302,12 @@ function context(db: DatabaseSync, id: string): ContextUse | null {
     (sum, key) => sum + num(last[key]),
     0,
   )
-  const provider = str(last.provider)
-  const model = str(last.model)
-  return { tokens, limit: provider && model ? limitOf(db, provider, model) : null }
-}
-
-function limitOf(db: DatabaseSync, provider: string, model: string): number | null {
-  const quoted = (key: string) => `"${key.replaceAll('"', '\\"')}"`
-  const path = `$.${quoted(provider)}.models.${quoted(model)}.limit.context`
-  let row: Record<string, SQLInputValue> | undefined
-  try {
-    row = db
-      .prepare(
-        "SELECT json_extract(json_extract(value, '$.body'), ?) AS limit_ FROM kv WHERE key = ?",
-      )
-      .get(path, CATALOG_KEY)
-  } catch (error) {
-    // An OpenCode with no catalog table, or one of another shape: no limit known.
-    if (error instanceof Error && /no such (table|column)|malformed JSON/.test(error.message))
-      return null
-    throw error
+  return {
+    tokens,
+    folder: str(last.folder) ?? '',
+    provider: str(last.provider),
+    model: str(last.model),
   }
-  const limit = row?.limit_
-  return typeof limit === 'number' && limit > 0 ? limit : null
 }
 
 // Runs one request against the database, opened and closed for it.

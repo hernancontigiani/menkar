@@ -1,11 +1,17 @@
 // OpenCode's context reading (§2.3 of the multi-agent architecture): as its own footer counts it,
 // every token of the session's last step after its last finished compaction, over the model's
-// limit in the catalog OpenCode keeps in its database; none when that catalog does not know it.
+// limit as Menkar's server gives it; none while that limit is not known.
 import { cpSync } from 'node:fs'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { afterEach, expect, test } from 'vitest'
-import { context, readingOf } from '../../../../src/core/agents/opencode/context'
+import {
+  context,
+  type LimitOf,
+  limitChanged,
+  readingOf,
+  useLimits,
+} from '../../../../src/core/agents/opencode/context'
 import { inProcessReads, useReads } from '../../../../src/core/agents/opencode/reads'
 
 const DATA = join(import.meta.dirname, '..', '..', '..', 'data', 'agents', 'opencode')
@@ -13,53 +19,55 @@ const S1 = 'ses_fx01aaaaaaaaaaCheckoutFix'
 // The last step of S1: 4,700 in, 30 out, 4,600 read from the cache.
 const S1_LAST = 4700 + 30 + 4600
 
-// OpenCode's kv table, as v2.3.0 creates it.
-const KV = `CREATE TABLE \`kv\` (
-  \`key\` text PRIMARY KEY,
-  \`value\` text NOT NULL,
-  \`time_created\` integer NOT NULL,
-  \`time_updated\` integer NOT NULL
-)`
-
 let n = 0
-function fixture(catalog: Record<string, unknown> | null): { db: string; writer: DatabaseSync } {
+// What the server says of the models, keyed by provider and then by model.
+type Models = Record<string, { models: Record<string, { limit: { context: number } }> }>
+let asked: Parameters<LimitOf>[] = []
+
+function fixture(catalog: Models | null): { db: string; writer: DatabaseSync } {
   n += 1
   const home = join(process.env.MENKAR_TEST_ROOT ?? '', `opencode-context-${n}`)
   cpSync(join(DATA, 'home'), home, { recursive: true })
   const db = join(home, '.local', 'share', 'opencode', 'opencode.db')
-  const writer = new DatabaseSync(db)
-  writer.exec(KV)
-  if (catalog !== null)
-    // The body is a JSON text of its own inside the row's JSON, as OpenCode stores it.
-    writer
-      .prepare('INSERT INTO kv VALUES (?, ?, 0, 0)')
-      .run(
-        'models-dev:v2:catalog',
-        JSON.stringify({ updatedAt: 0, digest: 'x', body: JSON.stringify(catalog) }),
-      )
-  return { db, writer }
+  asked = []
+  useLimits((...args) => {
+    asked.push(args)
+    const [, , provider, model] = args
+    return catalog?.[provider]?.models[model]?.limit.context ?? null
+  })
+  return { db, writer: new DatabaseSync(db) }
 }
 
 const demo = (limit: number) => ({
-  demo: { models: { 'sonnet-demo': { id: 'sonnet-demo', limit: { context: limit } } } },
+  demo: { models: { 'sonnet-demo': { limit: { context: limit } } } },
   'wafer.ai': { models: { 'm.1/x:free': { limit: { context: 1 } } } },
 })
 
 afterEach(() => {
+  useLimits(() => null)
   useReads(inProcessReads())
 })
 
 const read = (db: string, id = S1) => context.read(id, `${db}#${id}`)
 
-test("the last step's tokens over the model's limit in OpenCode's catalog, in whole percent", async () => {
+test("the last step's tokens over the model's limit in its folder, in whole percent", async () => {
   useReads(inProcessReads())
   const { db, writer } = fixture(demo(200_000))
+  const session = writer.prepare('SELECT directory FROM session_v2 WHERE id = ?').get(S1)
   writer.close()
   expect(await read(db)).toEqual({
     percentage: Math.round((S1_LAST / 200_000) * 100),
     window: 200_000,
     source: 'statusline',
   })
+  expect(asked).toEqual([[S1, session?.directory, 'demo', 'sonnet-demo']])
+})
+
+test('a limit that changed is told to who listens', () => {
+  const told: string[] = []
+  context.onChange?.((sessionId) => told.push(sessionId))
+  limitChanged(S1)
+  expect(told).toEqual([S1])
 })
 
 test('after a finished compaction only the steps after it count, and none yet reads nothing', async () => {
@@ -94,7 +102,7 @@ test('after a finished compaction only the steps after it count, and none yet re
   expect((await read(db))?.percentage).toBe(20)
 })
 
-test('no catalog in the database, a model it does not know, or a session with no step reads nothing', async () => {
+test('no limits known, a model they do not have, or a session with no step reads nothing', async () => {
   useReads(inProcessReads())
   const none = fixture(null)
   none.writer.close()
