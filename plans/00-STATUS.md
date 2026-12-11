@@ -7,7 +7,7 @@
 > **A live index, 300 lines at most.** Written as **current state with a date**; what stops being
 > current leaves for `docs/history/plans/00-STATUS.md` in the same change, verbatim.
 >
-> Last updated: 2026-12-07.
+> Last updated: 2026-12-11.
 
 ## 1. Decided
 
@@ -214,6 +214,7 @@
 | 1.234 | **`packager`'s two new limits** (the human, 2026-12-07): who may reach the upload credential, and anything in Cloudsmith's account, is the human's; `packager` never runs a workflow, pushes a tag or calls Cloudsmith with a credential | 2026-12-07 | `.claude/skills/packager/SKILL.md` |
 | 1.235 | **If OIDC ended with Cloudsmith's trial, releases upload with the API key of a second Cloudsmith user** that has Write on `menkar-packages` only (the human, 2026-12-07, topic 131); not the owner's key, no paid plan | 2026-12-07 | this row (until 2.23 is answered) |
 | 1.236 | **A release's heavy checks run on GitHub, never on the human's PC** (the human, 2026-12-08): the rehearsal, the install in clean containers, and the agent probes of every release, which run the real CLIs on stand-in models and need no login; `set` may start `release-probes.yml` on a tag. Amends 1.219 and 1.221 D4, which ran the probes on the human's machine. The paid runs (Cursor, a real model) stay there, each with the human's go | 2026-12-08 | `docs/release-checklist.md` · `docs/agent-versions.md` |
+| 1.237 | **The next release is 1.1, with Menkar shown to work on macOS; no 1.0.2 is cut before it** (the human, 2026-12-11): the fixes made meanwhile wait on `main` for it. A serious regression would be a reason to ask again | 2026-12-11 | this row (until 1.1 is out) |
 | 1.198 | **The orchestration mode's sidebar and Board** (the human, 2026-11-21, topic 86): the sidebar's Tasks list (the 3 rows and "See all") leaves the sidebar; the count tiles, Awaiting you, the team, "N hidden" and Done today stay. **The Board is open by default** when the mode is turned on and whenever a project in the mode is shown, unless the human closed it in that project, which is remembered per project (`board_open`) | 2026-11-21 | `docs/orchestration.md` |
 | 1.199 | **What a task may wait on** (the human, 2026-11-21, topic 87, option a; amends 1.197's part 3, which as written also refused legitimate outside waits, found by `menkar-t170`): `waiting_on` is "topic N" (an open topic of the project), a session's name of the project, or an outside kind from a fixed list — `build`, `ci`, `release`, `pr-approval`, `pr-merge`, `other` — with a one-line note beside it; free text goes only in the note, never as whom the task waits on. A wait on the human still goes through `ask` and a topic. Anything else is refused with a reply that names the accepted forms and points to `ask` | 2026-11-21 | `docs/orchestration.md` · `docs/session-control.md` |
 | 1.20 | A terminal's right-click menu: Copy (disabled without a selection), Paste, Select all, Find…, each with its shortcut | 2026-11-09 | `docs/window.md` |
@@ -258,8 +259,8 @@
 |---|---|---|
 | 1 | 38 — more coding agents: Codex, OpenCode, Cursor in the orchestration mode | Design approved, D1–D22 decided (1.137–1.143); its software architecture is plan 39 (row 2), being built phase by phase |
 | 2 | 39 — the software architecture of multi-agent support (1.135 step 2): plan 38's design as per-agent strategies, phase by phase (P0, P1a, P1b, P2, P3, P4) | **P0–P3 merged into `main`** (P3, Cursor as a worker in the orchestration mode, 2026-11-25, 1.216). Open: `cursor`'s re-check after 2026-12-14 (task 226: Cursor as orchestrator and the unchecked points, then `orchestrates: true`). P4 (the classifier per agent) after 1.0 |
-| — | 1.0.1 | Decided for it: 1.227 (task 280) and 1.228 (task 281). Also in it: the flaky tests (task 282) and whatever the alerts on `tar` and `minimatch` need (task 283). Its upload waits on 2.23 |
-| 1 (1.1) | 49 — Menkar on macOS (1.218) | **Block 1 done** (2026-12-07, PR #47): the app builds on GitHub's Mac and 196 to 197 of 205 test files pass; `macos / unit` is red and not required until block 2. D1–D10 decided (1.233). Block 2 starts after the v1.0.1 tag |
+| — | 1.1 | **1.0.1 is out** (2026-12-09). On `main` for 1.1 since then: Copy file name and Copy file path (#58), the question and other-login cards on Claude Code 2.1.339 and later (#62), the ring red from 80 % (#63), Electron 45.6.1 (#61). Its first priority is macOS, the next row |
+| 1 (1.1) | 49 — Menkar on macOS (1.218) | **Block 1 done** (2026-12-07, PR #47): the app builds on GitHub's Mac and 196 to 197 of 205 test files pass; `macos / unit` is red and not required until block 2. D1–D10 decided (1.233). v1.0.1 is out, so block 2 is next; the real Mac on EC2 is block 7, its price confirmed with the human before it is reserved |
 
 ## 4. Next plan number
 

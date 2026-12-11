@@ -2935,3 +2935,11 @@ Deviations and what the plan did not anticipate:
 ## 2026-12-11 — 1.22 with red from 90 % (`set`)
 
 | 1.22 | The context ring's levels: yellow from 60 %, red from 90 % by default, both editable in Preferences (yellow below red); one definition for the ring, the level and notifications | 2026-11-09 | `docs/context.md` |
+
+## 2026-12-11 — the roadmap once 1.0.1 was out (`set`)
+
+| — | 1.0.1 | Decided for it: 1.227 (task 280) and 1.228 (task 281). Also in it: the flaky tests (task 282) and whatever the alerts on `tar` and `minimatch` need (task 283). Its upload waits on 2.23 |
+
+| 1 (1.1) | 49 — Menkar on macOS (1.218) | **Block 1 done** (2026-12-07, PR #47): the app builds on GitHub's Mac and 196 to 197 of 205 test files pass; `macos / unit` is red and not required until block 2. D1–D10 decided (1.233). Block 2 starts after the v1.0.1 tag |
+
+> Last updated: 2026-12-07.
