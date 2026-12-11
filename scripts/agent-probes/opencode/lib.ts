@@ -34,6 +34,7 @@ export const RESULT_FILES = [
   'alone-question.png',
   'worker-card.png',
   'usage-d9.png',
+  'usage-ring-after-restart.png',
   'alone.txt',
   'worker.txt',
   'usage.txt',
