@@ -601,6 +601,24 @@ are saved in the scratchpad at `probe/log/screen-*.txt`.
         AppArmor label `menkar (unconfined)`, inherited from Menkar, whose profile grants `userns`.
       - From an unconfined shell with that setting at 1 it should fail (i), so every sandboxed
         command would. **Every sandbox result measured from a session inside Menkar has this help.**
+33. **The shared daemon as a process** (2026-12-11, task 310; read at `rust-v0.169.0`, nothing run).
+    - **Who starts it:** an interactive TUI with no explicit remote and no excluding option, when none
+      answers (`tui/src/startup_orchestration.rs:571-625`), or `codex app-server daemon`/remote control.
+      Any `-c` but a plain boolean feature excludes it (`tui/src/daemon_startup.rs:89-118`), so a
+      session Menkar starts never does; a `codex` the user types in a terminal can.
+    - **Two processes**, the server (`codex app-server [--remote-control] --listen unix:// …`) and an
+      updater (`codex app-server daemon pid-update-loop`, with auto-update on a standalone install).
+      Both are spawned directly by the starter, with `setsid()` in `pre_exec` and no double fork
+      (`app-server-daemon/src/backend/pid_start.rs:160-172,217`). So the starter is their parent while
+      it lives (i), then pid 1 (i). After an update the server's parent can be the updater (i).
+    - **Records:** `$CODEX_HOME/app-server-daemon/daemon.pid` and `daemon-updater.pid`, JSON with `pid`
+      and `process_start_time` (older: `app-server.pid`, `app-server-updater.pid`).
+    - It serves every client of that `CODEX_HOME`. No idle exit was found.
+    - **Rollouts are held by the process that runs the thread's app-server:** the TUI itself when
+      embedded (m on Linux, item 20), the daemon when the TUI is its client (i).
+    - **Other children:** MCP servers and the code-mode host get a process group of their own in the
+      same session; shell-tool commands call `setsid()`. The parent-death signal that ends commands on
+      Linux is a no-op elsewhere (`utils/pty/src/process_group.rs:22-46`).
 
 ## 1. The five facts
 

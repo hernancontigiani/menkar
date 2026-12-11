@@ -733,6 +733,40 @@ model; full results per point in `prompts/reports/opencode-t198-real-check.md`. 
     with descriptions, "Type your own answer", "↑↓ select  enter submit  esc dismiss"; Menkar's
     dot stays `working` while it waits.
 
+## macOS, process groups, and the release's source (2026-12-07 and 2026-12-08)
+
+Asked by `menkar-t288` (plan 49) and `packager` (task 302). OpenCode's source at tag `v2.3.0`
+(`a6b15d3`); paths are relative to `packages/`. **Nothing here was run on a Mac.**
+
+90. **macOS paths** (read, `util/src/global-roots.ts`): XDG with no macOS branch, so
+    `~/.local/share/opencode/opencode.db`, `~/.config/opencode`, `~/.local/state/opencode` and
+    `~/.cache/opencode`. Logins are the `credential` table of `opencode.db` (read,
+    `core/src/credential/sql.ts`); no Keychain use was found. The system-wide managed config is
+    `/Library/Application Support/opencode` (read, `core/src/config/discovery.ts`).
+91. **`serve --stdio` on macOS:** it ends on stdin's `end` or `close`, with no platform branch
+    (read, `cli/src/server-process.ts`, `waitForStdinClose`); measured on Linux only (items 37
+    and 38).
+92. **Process groups (task 290, not reproduced):** OpenCode's spawner starts children `detached`
+    by default except on Windows (read, `util/src/cross-spawn-spawner.ts:562`), and the MCP spawn
+    sets no override (read, `core/src/mcp/stdio.ts`). So its MCP servers should be in groups of
+    their own, and Menkar's `kill(-pid)` on the server's group would miss them (inferred). A
+    closed stdin does end them (measured on Linux, item 51). What is left after a SIGKILL of the
+    server is not measured.
+93. **Keys on a Mac** (read, `tui/src/config/keybind.ts`): Option (`alt`) switches session tabs
+    (alt+up/down), moves and deletes by word, inserts a newline (alt+return). Cmd (`super`) is
+    only super+z, super+shift+z and super+a; the last has no other default key. Whether Cmd
+    reaches the TUI through xterm.js is not known.
+94. **Where 2.3.0 comes from** (checked 2026-12-08): `opencode-linux-x64.tar.gz` of the GitHub
+    release holds the same binary, byte for byte, as `~/.opencode/bin/opencode`, and as npm's
+    `@opencode/cli-linux-x64` 2.3.0, which OpenCode's own installer uses. 2.x is not in npm's
+    `opencode-ai`. The release's `SHA256SUMS` and `gh attestation verify` both pass. In 2.3.0 the
+    `-baseline` archive is the same file; do not assume it for another version.
+95. **`OPENCODE_DISABLE_AUTOUPDATE=1`** skips the update check (read,
+    `cli/src/services/updater.ts`; not run). `"autoupdate": false` in the config also does
+    (measured, item 87).
+96. **ripgrep:** `glob` and `grep` use `rg` from the PATH; without one, OpenCode downloads ripgrep
+    15.1.0 from GitHub, checked against a pinned sha256 (read, `core/src/ripgrep/binary.ts`).
+
 ## 1. The five facts
 
 ### 1.1 Starting and resuming

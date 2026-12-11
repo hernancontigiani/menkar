@@ -142,3 +142,11 @@ shared tree's; it downloads the draft's `.deb` and `SHA256SUMS`, checks them and
 | The orchestrator's prompt hook: a `UserPromptSubmit` hook in `--settings` whose `additionalContext` reaches the model on the next prompt of any kind (typed, from the command line, a wake, a peer's message) and is recorded as a `hook_additional_context` attachment, nothing on screen; built-in commands (`/clear`, `/compact`, `/model`, `/rename`) do not run it; whole up to 10,000 characters; run under `/bin/sh -c` | Menkar's real hook measured 2.1.337 (`prompt-hook.mjs`); the cases and the size 2.1.327 | `docs/context.md` |
 | A peer message's turn (a `[Menkar]` post or a `SendMessage`) gets no attachments: a resumed session's plugin skills and deferred tools are listed only after that turn's first tool call, while the Skill tool and `ToolSearch select:` find them by name before it; a prompt turn lists them at once. A post that reaches a session resumed with a prompt before that prompt is sent runs first, and the prompt follows as the next turn | measured 2.1.337 (`peer-turn.mjs`); the order by hand 2.1.330, 3 of 3 | `docs/session-control.md` |
 | Transcripts: `~/.claude/projects/<cwd>/<id>.jsonl`; the registry `~/.claude/sessions/<pid>.json` | measured 2.1.322; registry shape read 2.1.319 | `docs/sessions.md` |
+
+> Replaced 2026-12-11: Cursor's checks have their harness in the repository. It was:
+How to repeat: a throwaway `HOME` holding a copy of the human's `~/.config/cursor/auth.json`
+(deleted after), the real `cursor-agent` in a private tmux server, a scratch git repository with a
+no-op `stop` in its `.cursor/hooks.json` to read tokens, a per-run `--plugin-dir` with a stdio MCP
+stub and a logging hook; every process checked by its `HOME` in `/proc/<pid>/environ` and stopped by
+PID; `/tmp/.cursor/<slug>/` and `/tmp/cursor-askpass-*.sock` the run made removed. To move into
+`scripts/agent-probes/cursor/`.
