@@ -147,3 +147,9 @@ echo "deb [signed-by=/usr/share/keyrings/menkar-archive-keyring.gpg] https://dl.
   refs are `v*` tags, so no PR workflow reaches it, and a run by hand must be started from the tag
   ("Use workflow from"), not from `main`. The upload goes by **OIDC** first: Cloudsmith's service
    then the release check on a throwaway runner VM ("Checks"). Only a green check makes the draft.
+
+## The .dmg
+
+> Replaced 2026-12-12: node-pty's other platforms' prebuilds left the .deb and .rpm too (task 318). It was:
+  rebuilt for Electron during the package build. Also the launcher,
+  `build/Release`. The `.deb` and `.rpm` still carry all four.

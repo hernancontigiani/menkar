@@ -5,5 +5,5 @@ Terminal=false
 Type=Application
 Icon=menkar-sandbox
 StartupWMClass=menkar-sandbox
-Comment=A desktop app for working with several Claude Code sessions at once
+Comment=A desktop app for working with several coding agents at once, each in a real terminal
 Categories=Development;

@@ -35,3 +35,4 @@ export function sharedPaths(sandbox: string[], menkar: string[], directories: st
 export const ASAR_HEADER_BYTES: number
 export function asarEntries(bytes: Buffer): string[]
 export const PROGRAMS: readonly string[]
+export function asarStrays(entries: string[]): string[]

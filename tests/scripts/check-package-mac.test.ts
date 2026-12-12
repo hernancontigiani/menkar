@@ -90,6 +90,11 @@ describe('the .dmg check', () => {
       (p) => ({ ...p, binaries: p.binaries.filter((b) => b.path !== spawnHelper) }),
     ],
     ['the strict verify failing', (p) => ({ ...p, verified: false })],
+    ['a repository file in app.asar', (p) => ({ ...p, asar: [...p.asar, '/src/core/clock.ts'] })],
+    [
+      'an older macOS allowed',
+      (p) => ({ ...p, info: { ...p.info, LSMinimumSystemVersion: '13.0' } }),
+    ],
     [
       'a launcher that starts another binary',
       (p) => ({ ...p, launcher: p.launcher.replace('MacOS/menkar"', 'MacOS/Menkar"') }),
