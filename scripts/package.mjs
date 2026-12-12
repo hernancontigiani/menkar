@@ -68,10 +68,10 @@ export function packageFlavour(argv, built) {
  * sandbox is never released, so it builds the `.deb` alone.
  * @param {string[]} argv
  * @param {'menkar' | 'sandbox'} flavour
- * @param {string} system `process.platform`
+ * @param {string} [system] `process.platform`, which the build passes; absent, Linux
  * @returns {Array<'deb' | 'rpm' | 'dmg'>}
  */
-export function packageTargets(argv, flavour, system = process.platform) {
+export function packageTargets(argv, flavour, system) {
   const mac = system === 'darwin'
   const at = argv.indexOf('--targets')
   /** @type {Array<'deb' | 'rpm' | 'dmg'>} */
@@ -114,7 +114,7 @@ function main() {
     if (/** @type {NodeJS.ErrnoException} */ (error).code !== 'ENOENT') throw error
   }
   const flavour = packageFlavour(process.argv.slice(2), built)
-  const targets = packageTargets(process.argv.slice(2), flavour)
+  const targets = packageTargets(process.argv.slice(2), flavour, process.platform)
   const count = Number(git('rev-list', '--count', 'HEAD'))
   const revision = debianRevision({
     count,
