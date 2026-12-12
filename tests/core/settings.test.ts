@@ -154,3 +154,12 @@ test('decision 1.60: the files settings read as their defaults when absent or in
   expect(validSetting('files_root', '/home/ana/Shared')).toBe('/home/ana/Shared')
   expect(validSetting('files_incoming', '')).toBe('')
 })
+
+// On a Mac, Option types its characters (@, [ on Spanish) unless the person makes it Alt.
+test('Option as Alt is off by default, read only from a boolean, and saved as one', () => {
+  expect(DEFAULT_SETTINGS.option_as_alt).toBe(false)
+  expect(parseSettings({ option_as_alt: true }).option_as_alt).toBe(true)
+  expect(parseSettings({ option_as_alt: 'yes' }).option_as_alt).toBe(false)
+  expect(validSetting('option_as_alt', true)).toBe(true)
+  expect(validSetting('option_as_alt', 1)).toBeNull()
+})

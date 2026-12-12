@@ -16,6 +16,7 @@ import {
   savedCursorTab,
 } from './app'
 import { CLIENT, clientWork } from './fixtures'
+import { MAC } from './system'
 
 const AGENT = `
 process.stdin.setRawMode(true)
@@ -140,6 +141,7 @@ test('closing a window that is not the last ends its agent, the app running on',
 })
 
 test('quitting with the last window waits for its agent to be ended, then exits', async () => {
+  test.skip(MAC, 'a Mac runs on with no window: its twin is "on a Mac, closing the last window …"')
   const { launched, page, agent } = await launch()
   try {
     const done = exited(launched)
@@ -150,6 +152,25 @@ test('quitting with the last window waits for its agent to be ended, then exits'
     expect(state(agent)).toBeNull()
   } finally {
     await launched.close().catch(() => undefined)
+  }
+})
+
+test('on a Mac, closing the last window ends its agent and the app runs on with no window', async () => {
+  test.skip(!MAC, 'a Mac alone keeps the app with no window')
+  const { launched, page, agent } = await launch()
+  let ended = false
+  launched.app.process().once('exit', () => {
+    ended = true
+  })
+  try {
+    // The window closes under the call, so its answer never comes.
+    void act(page, { type: 'confirmClose' }).catch(() => undefined)
+    await expect.poll(() => launched.app.windows().length).toBe(0)
+    await gone(agent)
+    await new Promise((done) => setTimeout(done, 1000))
+    expect(ended).toBe(false)
+  } finally {
+    await launched.close()
   }
 })
 
@@ -253,6 +274,10 @@ for (const [how, leave] of [
   ],
 ] as const)
   test(`a session still starting when ${how} never runs, and its tab is kept for the next start`, async () => {
+    test.skip(
+      MAC && how === 'the last window closes',
+      'a Mac runs on with no window: its twin is "on a Mac, a session still starting when the last window closes …"',
+    )
     const { launched, version, starts, waiting } = await launchWithStart()
     try {
       const done = exited(launched)
@@ -272,3 +297,33 @@ for (const [how, leave] of [
       await launched.close().catch(() => undefined)
     }
   })
+
+test('on a Mac, a session still starting when the last window closes never runs, its tab is kept, and the app runs on', async () => {
+  test.skip(!MAC, 'a Mac alone keeps the app with no window')
+  const { launched, version, starts, waiting } = await launchWithStart()
+  let ended = false
+  launched.app.process().once('exit', () => {
+    ended = true
+  })
+  try {
+    const { app, window } = launched
+    const main = await app.browserWindow(window)
+    await main.evaluate((w) => w.close())
+    await expect(window.locator('.dialog .heading')).toHaveText('Stop 1 running session(s)?')
+    await clickToClose(window, window.locator('.dialog button', { hasText: 'Stop and close' }))
+    await expect.poll(waiting).toBe(true)
+    version.release()
+    await expect.poll(() => app.windows().length).toBe(0)
+    await expect
+      .poll(() => starts().filter((s) => state(s.pid) !== null), { timeout: 10_000 })
+      .toEqual([])
+    await new Promise((done) => setTimeout(done, 1000))
+    expect(starts().filter((s) => s.api)).toEqual([])
+    expect(savedTabs(launched)).toEqual(NEXT_TABS)
+    expect(ended).toBe(false)
+  } finally {
+    version.release()
+    for (const { pid } of starts()) if (state(pid) !== null) process.kill(pid, 'SIGKILL')
+    await launched.close().catch(() => undefined)
+  }
+})

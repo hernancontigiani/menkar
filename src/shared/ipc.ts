@@ -13,6 +13,7 @@ import type { PreferenceKey, SettingsSection } from '../core/preferences'
 import type { ProjectsSnapshot } from '../core/projects/info'
 import type { SessionInfo } from '../core/sessions/info'
 import type { Settings } from '../core/settings'
+import type { KeySystem } from '../core/shortcuts'
 import type {
   ActivityView,
   ActivityWhich,
@@ -242,6 +243,9 @@ export type EventChannel = keyof EventChannels
 
 // The object the preload exposes on `window.menkar`.
 export interface MenkarApi {
+  // The system the window runs on, as far as the page differs: its keys, and where the window
+  // buttons sit.
+  readonly system: KeySystem
   readonly i18n: {
     catalog(): Promise<Catalog>
   }

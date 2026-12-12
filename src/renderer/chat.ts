@@ -155,7 +155,7 @@ export async function mountChat(container: HTMLElement, chatId: string): Promise
     draw()
   }
   entry.addEventListener('keydown', (event) => {
-    if (matchShortcut('chat', event) === 'chatSend') {
+    if (matchShortcut('chat', event, window.menkar.system) === 'chatSend') {
       event.preventDefault()
       submit()
     }

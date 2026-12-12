@@ -8,6 +8,7 @@ import { join } from 'node:path'
 import { expect, type Page, test } from '@playwright/test'
 import { launchApp, terminalText } from './app'
 import { cursorStandIn, prepare, SESSION } from './fixtures'
+import { press } from './keys'
 import { cursorTurnsStandIn } from './standins/cursor'
 
 const CLAUDE = 'fix the login bug'
@@ -359,7 +360,7 @@ test('a Cursor worker of a Claude orchestrator with both Cursor items on: its tu
       await team.page.locator('body').click({ position: { x: 5, y: 5 } })
       const [child] = await Promise.all([
         team.launched.app.waitForEvent('window'),
-        team.page.keyboard.press('Control+Comma'),
+        press(team.page, 'settings'),
       ])
       await child.waitForLoadState('domcontentloaded')
       return child
@@ -513,7 +514,7 @@ test('a Cursor worker’s /new is followed by its tab: the new chat takes the wo
       await team.page.locator('body').click({ position: { x: 5, y: 5 } })
       const [child] = await Promise.all([
         team.launched.app.waitForEvent('window'),
-        team.page.keyboard.press('Control+Comma'),
+        press(team.page, 'settings'),
       ])
       await child.waitForLoadState('domcontentloaded')
       return child

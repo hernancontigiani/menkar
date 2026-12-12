@@ -4,6 +4,9 @@
 // Electron gives up a quit whose window refused to close, so the last close quits again.
 export class Closing {
   #quitting = false
+  // From the last window's close, its layout is the file's: a later save would write the window
+  // away. A window opened again (from the Dock) lifts that.
+  #lastClosed = false
 
   quitAsked(): void {
     this.#quitting = true
@@ -15,6 +18,18 @@ export class Closing {
 
   quitsWithLastWindow(system: string): boolean {
     return system !== 'darwin' || this.#quitting
+  }
+
+  lastWindowClosing(): void {
+    this.#lastClosed = true
+  }
+
+  windowOpened(): void {
+    this.#lastClosed = false
+  }
+
+  get savesHeld(): boolean {
+    return this.#lastClosed
   }
 }
 

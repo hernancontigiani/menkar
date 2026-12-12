@@ -8,6 +8,7 @@ import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { expect, type Locator, type Page, test } from '@playwright/test'
 import { type LaunchedApp, launchApp, savedCursorTab, terminalText } from './app'
+import { COMMAND } from './keys'
 
 // Claude Code's login link: long, with %-escapes, & and = in its query string.
 const OAUTH =
@@ -146,9 +147,9 @@ test('Ctrl+click on an address wrapped over several rows opens it whole; a plain
 
     await hoverLink(page, middle)
     expect(await cursorOver(page)).toBe('text')
-    await page.keyboard.down('Control')
+    await page.keyboard.down(COMMAND)
     await expect.poll(() => cursorOver(page)).toBe('pointer')
-    await page.keyboard.up('Control')
+    await page.keyboard.up(COMMAND)
 
     await page.mouse.down()
     await page.mouse.up()
@@ -156,10 +157,10 @@ test('Ctrl+click on an address wrapped over several rows opens it whole; a plain
     expect(await opened(launched)).toEqual([])
 
     await hoverLink(page, middle)
-    await page.keyboard.down('Control')
+    await page.keyboard.down(COMMAND)
     await page.mouse.down()
     await page.mouse.up()
-    await page.keyboard.up('Control')
+    await page.keyboard.up(COMMAND)
     await expect.poll(() => opened(launched)).toEqual([OAUTH])
   } finally {
     await launched.close()
@@ -205,7 +206,7 @@ test('Ctrl+click on an OSC 8 hyperlink opens its address, and on a file: link th
     await page.waitForTimeout(300)
     expect(await opened(launched)).toEqual([])
 
-    await page.keyboard.down('Control')
+    await page.keyboard.down(COMMAND)
     await page.mouse.down()
     await page.mouse.up()
     // The text between the links is no link: no hand, nothing opens.
@@ -220,7 +221,7 @@ test('Ctrl+click on an OSC 8 hyperlink opens its address, and on a file: link th
     await hoverLink(page, line, await at('a file'))
     await page.mouse.down()
     await page.mouse.up()
-    await page.keyboard.up('Control')
+    await page.keyboard.up(COMMAND)
     await expect.poll(() => openedPaths(launched)).toEqual([filePath])
     await expect.poll(() => opened(launched)).toEqual([OSC8])
     await page.waitForTimeout(300)
@@ -252,18 +253,18 @@ test('an address Claude Code breaks over rows with its own newlines is one OSC 8
     await hoverLink(page, middle, 80)
     // xterm 6.0 underlines the hovered row's piece only, not the link's other rows.
     expect(await underlined(page)).toBe(1)
-    await page.keyboard.down('Control')
+    await page.keyboard.down(COMMAND)
     await page.mouse.down()
     await page.mouse.up()
-    await page.keyboard.up('Control')
+    await page.keyboard.up(COMMAND)
     await expect.poll(() => opened(launched)).toEqual([OAUTH])
 
     // The first row is also an address in the text, cut at the row's end: the OSC 8 link wins.
     await hoverLink(page, row(page, PIECES[0] ?? ''), 80)
-    await page.keyboard.down('Control')
+    await page.keyboard.down(COMMAND)
     await page.mouse.down()
     await page.mouse.up()
-    await page.keyboard.up('Control')
+    await page.keyboard.up(COMMAND)
     await expect.poll(() => opened(launched)).toEqual([OAUTH, OAUTH])
   } finally {
     await launched.close()
@@ -285,10 +286,10 @@ test('a plain path on disk is a link: Ctrl+click opens it, ~/ under the home fol
     await page.mouse.move(savedBox.x + (await wordX(saved, 'missing.png')), middle)
     await page.waitForTimeout(300)
     await expect(pointer(page)).toHaveCount(0)
-    await page.keyboard.down('Control')
+    await page.keyboard.down(COMMAND)
     await page.mouse.down()
     await page.mouse.up()
-    await page.keyboard.up('Control')
+    await page.keyboard.up(COMMAND)
 
     await hoverLink(page, saved, await wordX(saved, 'pick-1'))
     expect(await cursorOver(page)).toBe('text')
@@ -298,19 +299,19 @@ test('a plain path on disk is a link: Ctrl+click opens it, ~/ under the home fol
     expect(await openedPaths(launched)).toEqual([])
 
     await hoverLink(page, saved, await wordX(saved, 'pick-1'))
-    await page.keyboard.down('Control')
+    await page.keyboard.down(COMMAND)
     await expect.poll(() => cursorOver(page)).toBe('pointer')
     await page.mouse.down()
     await page.mouse.up()
-    await page.keyboard.up('Control')
+    await page.keyboard.up(COMMAND)
     await expect.poll(() => openedPaths(launched)).toEqual([picked])
 
     const home = row(page, /^in `~\/vis`/)
     await hoverLink(page, home, await wordX(home, '~/vis'))
-    await page.keyboard.down('Control')
+    await page.keyboard.down(COMMAND)
     await page.mouse.down()
     await page.mouse.up()
-    await page.keyboard.up('Control')
+    await page.keyboard.up(COMMAND)
     await expect.poll(() => openedPaths(launched)).toEqual([picked, pickedFolder])
     await page.waitForTimeout(300)
     expect(await opened(launched)).toEqual([])
@@ -330,10 +331,10 @@ test('Ctrl+click on a Markdown path opens it in a file tab; Ctrl+Shift+click han
     const before = await tabs.count()
 
     await hoverLink(page, line, await wordX(line, 'notes.md'))
-    await page.keyboard.down('Control')
+    await page.keyboard.down(COMMAND)
     await page.mouse.down()
     await page.mouse.up()
-    await page.keyboard.up('Control')
+    await page.keyboard.up(COMMAND)
     await expect(page.locator('.tab.selected')).toHaveAttribute('title', notes)
     await expect(tabs).toHaveCount(before + 1)
     expect(await openedPaths(launched)).toEqual([])
@@ -349,14 +350,14 @@ test('Ctrl+click on a Markdown path opens it in a file tab; Ctrl+Shift+click han
     await page.mouse.move(box.x + 20, box.y + 60)
     await page.mouse.move(box.x + 20, box.y + box.height / 2, { steps: 5 })
     await hoverLink(page, line, await wordX(line, 'notes.md'))
-    await page.keyboard.down('Control')
+    await page.keyboard.down(COMMAND)
     await page.keyboard.down('Shift')
     // The hand and the underline are Ctrl's alone: Shift changes neither.
     await expect.poll(() => cursorOver(page)).toBe('pointer')
     await page.mouse.down()
     await page.mouse.up()
     await page.keyboard.up('Shift')
-    await page.keyboard.up('Control')
+    await page.keyboard.up(COMMAND)
     await expect.poll(() => openedPaths(launched)).toEqual([notes])
     await expect(tabs).toHaveCount(before + 1)
     // Nothing reached the shell: its line is as it was, and what is typed next is all it gets.

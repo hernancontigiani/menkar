@@ -1,7 +1,10 @@
-import { watch } from 'node:fs'
+import { execFile, spawn } from 'node:child_process'
+import { existsSync, watch } from 'node:fs'
 import { readdir, readFile, readlink } from 'node:fs/promises'
+import { SOUNDS } from '../../core/agentstate/notify'
 import { procStartOf } from '../../core/remote/live'
 import { foregroundGroup, hup, parseStat, reapSession } from '../reap'
+import { soundPlayer } from './sound'
 import type { Platform, Process } from './types'
 
 async function children(pid: number): Promise<number[]> {
@@ -83,4 +86,18 @@ export const linux: Platform = {
     watch(folder, { persistent }, (_event, name) => changed(name)),
   titleBarOverlay: (bar) => ({ ...bar }),
   recolorTitleBar: (window, bar) => window.setTitleBarOverlay({ ...bar }),
+  // None: its bar sat between the frame and the header, and its accelerators (reload, DevTools,
+  // close the window, quit) fired over the terminal's keys.
+  menu: () => null,
+  sounds: SOUNDS,
+  playSound: soundPlayer({
+    start: (file) => spawn('paplay', [file], { stdio: 'ignore', detached: true }),
+    exists: existsSync,
+  }),
+  monospaceFonts: () =>
+    new Promise((resolve, reject) => {
+      execFile('fc-list', [':spacing=mono', 'family'], { timeout: 5000 }, (error, stdout) =>
+        error ? reject(error) : resolve(stdout),
+      )
+    }),
 }

@@ -13,7 +13,8 @@ import { expect, type Page, test } from '@playwright/test'
 import type { MenkarApi } from '../src/shared/ipc'
 import { type LaunchedApp, launchApp } from './app'
 import { clientWork } from './fixtures'
-import { ELECTRON } from './system'
+import { press } from './keys'
+import { ELECTRON, MAC } from './system'
 
 type PageGlobals = { menkar: MenkarApi }
 
@@ -66,7 +67,7 @@ const visibleEditor = (page: Page) => page.locator('.tab-body:not(.hidden) .cm-c
 
 async function typeInto(page: Page, text: string) {
   await visibleEditor(page).click()
-  await page.keyboard.press('Control+End')
+  await page.keyboard.press('ControlOrMeta+End')
   await page.keyboard.type(text)
 }
 
@@ -77,7 +78,7 @@ test('FIL-7 Browse… starts in the project’s one folder, or the chooser’s o
   try {
     await chooseFile(launched, join(home, 'work', 'api', 'README.md'))
     await page.locator('#session-list').click()
-    await page.keyboard.press('Control+Shift+O')
+    await press(page, 'openFile')
     await page.locator('.open-file button', { hasText: 'Browse…' }).click()
     await expect(page.locator('.open-file input')).toHaveValue(
       join(home, 'work', 'api', 'README.md'),
@@ -86,7 +87,7 @@ test('FIL-7 Browse… starts in the project’s one folder, or the chooser’s o
     await expect(page.locator('.tab')).toHaveCount(0)
     await page.keyboard.press('Escape')
     await act(page, { type: 'removeMember', session: '3c3c3c3c-0000-4000-8000-000000000003' })
-    await page.keyboard.press('Control+Shift+O')
+    await press(page, 'openFile')
     await page.locator('.open-file button', { hasText: 'Browse…' }).click()
     await expect
       .poll(async () => (await asked(launched))?.defaultPath)
@@ -121,7 +122,7 @@ test('FIL-9, FIL-11 the same file again selects its tab; in another project it i
     await expect(page.locator('.tab .unsaved-dot')).toHaveCount(1)
     await expect(visibleEditor(page)).toContainText('edited in A and B')
     await visibleEditor(page).click()
-    await page.keyboard.press('Control+s')
+    await press(page, 'save')
     await expect(page.locator('.tab .title')).toHaveText('notes.md')
     await expect(page.locator('.tab .unsaved-dot')).toHaveCount(0)
     await expect.poll(() => readFileSync(file, 'utf8')).toBe('# notes\nedited in A and B')
@@ -141,15 +142,15 @@ test('FIL-14 Ctrl+S reaches the terminal in a terminal tab; in a file tab it sav
         ? readFileSync(join(home, 'claude-input.txt'), 'utf8').trim().split('\n')
         : []
     await page.locator('.xterm').click()
-    await page.keyboard.press('Control+s')
+    await press(page, 'save')
     await expect.poll(input).toEqual(['13'])
     const file = join(home, 'notes.md')
     writeFileSync(file, '# notes\n')
     await act(page, { type: 'openFilePath', path: file })
     await typeInto(page, 'x')
-    await page.keyboard.press('Control+s')
+    await press(page, 'save')
     await expect.poll(() => readFileSync(file, 'utf8')).toBe('# notes\nx')
-    await page.keyboard.press('Control+Shift+V')
+    await press(page, 'preview')
     await expect(page.locator('.tab', { hasText: 'Preview — notes.md' })).toHaveCount(1)
     expect(input()).toEqual(['13'])
   } finally {
@@ -215,7 +216,7 @@ test('FIL-17 with edits, a rewrite shows the bar; Reload takes the disk; Keep mi
     await expect(bar).toHaveCount(0)
     await expect(visibleEditor(page)).toContainText('theirs plus')
     await visibleEditor(page).click()
-    await page.keyboard.press('Control+s')
+    await press(page, 'save')
     await expect.poll(() => readFileSync(file, 'utf8')).toBe('theirs\n plus')
   } finally {
     await launched.close()
@@ -236,7 +237,7 @@ test('FIL-18 deleted on disk: the bar with no buttons; Ctrl+S writes the file ag
     )
     await expect(bar.locator('button')).toHaveCount(0)
     await visibleEditor(page).click()
-    await page.keyboard.press('Control+s')
+    await press(page, 'save')
     await expect.poll(() => existsSync(file) && readFileSync(file, 'utf8')).toBe('keep me\n')
     await expect(bar).toHaveCount(0)
   } finally {
@@ -255,7 +256,7 @@ test('FIL-19 a save the system refuses: "{name} was not saved" with Menkar’s s
     await typeInto(page, 'y')
     chmodSync(file, 0o444)
     chmodSync(dir, 0o555)
-    await page.keyboard.press('Control+s')
+    await press(page, 'save')
     await expect(page.locator('[role="alertdialog"] .heading')).toHaveText('notes.md was not saved')
     await expect(page.locator('[role="alertdialog"] .body')).toHaveText(
       'It could not be written; the edits are still in the tab.',
@@ -380,7 +381,7 @@ test('FIL-26 the preview updates 300 ms after the last keystroke, once after con
     const updates = () =>
       page.evaluate(() => (globalThis as unknown as { updates: number[] }).updates.length)
     await visibleEditor(page).click()
-    await page.keyboard.press('Control+End')
+    await page.keyboard.press('ControlOrMeta+End')
     const end = Date.now() + 2000
     while (Date.now() < end) await page.keyboard.type('x', { delay: 100 })
     expect(await updates()).toBe(0)
@@ -585,7 +586,7 @@ test('FIL-40 (decision 1.28) an editor tab with unsaved edits shows a dot in the
     await expect(other.locator('.tab .unsaved-dot')).toHaveCount(1)
 
     await visibleEditor(page).click()
-    await page.keyboard.press('Control+s')
+    await press(page, 'save')
     await expect(page.locator('.tab .unsaved-dot')).toHaveCount(0)
     await expect(other.locator('.tab .unsaved-dot')).toHaveCount(0)
     await expect.poll(() => readFileSync(file, 'utf8')).toBe('# notes\nedited')
@@ -601,7 +602,30 @@ test('FIL-40 (decision 1.28) an editor tab with unsaved edits shows a dot in the
   }
 })
 
+test('FIL-41 and FIL-23 on a Mac: Save and Preview name the Mac’s keys', async () => {
+  test.skip(!MAC, 'the Mac’s keys show on a Mac alone')
+  const { launched, page, home } = await launch((dirs) => clientWork(dirs))
+  try {
+    const md = join(home, 'notes.md')
+    writeFileSync(md, '# notes\n')
+    await act(page, { type: 'openFilePath', path: md })
+    const row = page.locator('.tab-body:not(.hidden) .preview-row')
+    await expect(row.locator('button:not(.save)')).toHaveAttribute(
+      'title',
+      'Show it rendered (Cmd+Shift+V)',
+    )
+    await typeInto(page, 'more')
+    await expect(row.locator('button', { hasText: 'Save' })).toHaveAttribute(
+      'title',
+      'Save (Cmd+S)',
+    )
+  } finally {
+    await launched.close()
+  }
+})
+
 test('FIL-41 (decision 1.28) Save sits left of Preview (where Preview would be in a non-Markdown file): off while there is nothing to save, on after typing, and saves like Ctrl+S; off in a read-only tab, saying why', async () => {
+  test.skip(MAC, 'a Mac names its own keys: its twin is "FIL-41 and FIL-23 on a Mac: …"')
   const { launched, page, home } = await launch((dirs) => clientWork(dirs))
   try {
     const md = join(home, 'notes.md')

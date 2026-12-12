@@ -14,19 +14,27 @@ export interface Chord {
   readonly code?: string
   readonly char?: string
   readonly ctrl?: boolean
+  // Cmd on a Mac.
+  readonly meta?: boolean
   readonly shift?: boolean
 }
+
+// Which keyboard the table is read for: a Mac's own keys, or Linux's.
+export type KeySystem = 'linux' | 'mac'
 
 interface Row {
   readonly id: string
   readonly group: ShortcutGroup
   readonly chords: readonly Chord[]
+  // On a Mac, when its keys differ there.
+  readonly mac?: readonly Chord[]
   readonly description: Key
   // What the list shows when the chords would read worse one by one (1–9).
   readonly shown?: readonly (readonly string[])[]
 }
 
 const ctrl = (key: string, shift = false): Chord => ({ key, ctrl: true, shift })
+const cmd = (key: string, shift = false): Chord => ({ key, meta: true, shift })
 const after = (...keys: string[]): Chord[] => keys.map((key) => ({ key }))
 
 export const SHORTCUTS = [
@@ -35,16 +43,30 @@ export const SHORTCUTS = [
     id: 'newSession',
     group: 'window',
     chords: [ctrl('t', true)],
+    mac: [cmd('t')],
     description: 'shortcut.newSession',
   },
   {
     id: 'addExisting',
     group: 'window',
     chords: [ctrl('f', true)],
+    mac: [cmd('f', true)],
     description: 'shortcut.addExisting',
   },
-  { id: 'openFile', group: 'window', chords: [ctrl('o', true)], description: 'shortcut.openFile' },
-  { id: 'closeTab', group: 'window', chords: [ctrl('w', true)], description: 'shortcut.closeTab' },
+  {
+    id: 'openFile',
+    group: 'window',
+    chords: [ctrl('o', true)],
+    mac: [cmd('o')],
+    description: 'shortcut.openFile',
+  },
+  {
+    id: 'closeTab',
+    group: 'window',
+    chords: [ctrl('w', true)],
+    mac: [cmd('w')],
+    description: 'shortcut.closeTab',
+  },
   {
     id: 'nextTab',
     group: 'window',
@@ -57,12 +79,25 @@ export const SHORTCUTS = [
     chords: [ctrl('Tab', true), ctrl('PageUp')],
     description: 'shortcut.previousTab',
   },
-  { id: 'settings', group: 'window', chords: [ctrl(',')], description: 'shortcut.settings' },
-  { id: 'switcher', group: 'window', chords: [ctrl('k', true)], description: 'shortcut.switcher' },
+  {
+    id: 'settings',
+    group: 'window',
+    chords: [ctrl(',')],
+    mac: [cmd(',')],
+    description: 'shortcut.settings',
+  },
+  {
+    id: 'switcher',
+    group: 'window',
+    chords: [ctrl('k', true)],
+    mac: [cmd('k', true)],
+    description: 'shortcut.switcher',
+  },
   {
     id: 'projectSwitcher',
     group: 'window',
     chords: [ctrl('e', true)],
+    mac: [cmd('e', true)],
     description: 'shortcut.projectSwitcher',
   },
   { id: 'sidebar', group: 'window', chords: [{ key: 'F9' }], description: 'shortcut.sidebar' },
@@ -70,6 +105,7 @@ export const SHORTCUTS = [
     id: 'newWindow',
     group: 'window',
     chords: [ctrl('n', true)],
+    mac: [cmd('n')],
     description: 'shortcut.newWindow',
   },
   {
@@ -83,9 +119,22 @@ export const SHORTCUTS = [
     description: 'shortcut.drawer',
     shown: [['Ctrl', '`']],
   },
+  {
+    id: 'toggleControl',
+    group: 'window',
+    chords: [ctrl('d', true)],
+    mac: [cmd('d', true)],
+    description: 'shortcut.toggleControl',
+  },
   // A file tab shown: the same keys are the terminal's in a terminal tab.
-  { id: 'save', group: 'file', chords: [ctrl('s')], description: 'shortcut.save' },
-  { id: 'preview', group: 'file', chords: [ctrl('v', true)], description: 'shortcut.preview' },
+  { id: 'save', group: 'file', chords: [ctrl('s')], mac: [cmd('s')], description: 'shortcut.save' },
+  {
+    id: 'preview',
+    group: 'file',
+    chords: [ctrl('v', true)],
+    mac: [cmd('v', true)],
+    description: 'shortcut.preview',
+  },
   // A terminal with the focus.
   {
     id: 'newline',
@@ -93,18 +142,49 @@ export const SHORTCUTS = [
     chords: [{ key: 'Enter', shift: true }],
     description: 'shortcut.newline',
   },
-  { id: 'copy', group: 'terminal', chords: [ctrl('c', true)], description: 'shortcut.copy' },
-  { id: 'paste', group: 'terminal', chords: [ctrl('v', true)], description: 'shortcut.paste' },
-  { id: 'find', group: 'terminal', chords: [ctrl('g', true)], description: 'shortcut.find' },
-  { id: 'bottom', group: 'terminal', chords: [ctrl('End', true)], description: 'shortcut.bottom' },
+  {
+    id: 'copy',
+    group: 'terminal',
+    chords: [ctrl('c', true)],
+    mac: [cmd('c')],
+    description: 'shortcut.copy',
+  },
+  {
+    id: 'paste',
+    group: 'terminal',
+    chords: [ctrl('v', true)],
+    mac: [cmd('v')],
+    description: 'shortcut.paste',
+  },
+  {
+    id: 'find',
+    group: 'terminal',
+    chords: [ctrl('g', true)],
+    mac: [cmd('f')],
+    description: 'shortcut.find',
+  },
+  {
+    id: 'bottom',
+    group: 'terminal',
+    chords: [ctrl('End', true)],
+    mac: [cmd('End')],
+    description: 'shortcut.bottom',
+  },
   // The terminal's find bar.
   {
     id: 'findPrevious',
     group: 'find',
     chords: [{ key: 'Enter' }, ctrl('g', true)],
+    mac: [{ key: 'Enter' }, cmd('g', true)],
     description: 'shortcut.findPrevious',
   },
-  { id: 'findNext', group: 'find', chords: [ctrl('g')], description: 'shortcut.findNext' },
+  {
+    id: 'findNext',
+    group: 'find',
+    chords: [ctrl('g')],
+    mac: [cmd('g')],
+    description: 'shortcut.findNext',
+  },
   {
     id: 'findClose',
     group: 'find',
@@ -234,29 +314,46 @@ function typedOnLayout(char: string, event: KeyEventLike): boolean {
   return UNNAMED.has(event.key) && event.layout === char
 }
 
-// Ctrl held alone among the command modifiers, as the window has always read it.
+// Ctrl, or Cmd, held alone among the command modifiers, as the window has always read Ctrl.
 const ctrlOf = (event: KeyEventLike) => event.ctrlKey && !event.altKey && !event.metaKey
+const metaOf = (event: KeyEventLike) => event.metaKey && !event.altKey && !event.ctrlKey
 
-function matches(group: ShortcutGroup, chord: Chord, event: KeyEventLike): boolean {
+function matches(
+  group: ShortcutGroup,
+  chord: Chord,
+  event: KeyEventLike,
+  system: KeySystem,
+): boolean {
   if (chord.char !== undefined) {
     if (!typedOnLayout(chord.char, event)) return false
   } else if (chord.code !== undefined) {
     if (event.code !== chord.code) return false
-  } else if (chord.ctrl) {
+  } else if (chord.ctrl || chord.meta) {
     if (event.key.toLowerCase() !== chord.key?.toLowerCase()) return false
   } else if (event.key !== chord.key) return false
   // After the prefix a key stands alone: `%` and `N` come with Shift.
-  if (group === 'prefix' && !chord.ctrl) return !ctrlOf(event)
-  // A switcher's keys work with any modifier held: the project switcher is open while Ctrl+Shift is.
+  if (group === 'prefix' && !chord.ctrl)
+    return !ctrlOf(event) && !(system === 'mac' && metaOf(event))
+  // A switcher's keys work with any modifier held: the project switcher is open while its keys are.
   if (group === 'switcher') return true
   if (group === 'chat') return !event.shiftKey || chord.shift === true
-  return (chord.ctrl ?? false) === ctrlOf(event) && (chord.shift ?? false) === event.shiftKey
+  return (
+    (chord.ctrl ?? false) === ctrlOf(event) &&
+    (chord.meta ?? false) === metaOf(event) &&
+    (chord.shift ?? false) === event.shiftKey
+  )
 }
 
-function rowOf(group: ShortcutGroup, event: KeyEventLike): string | null {
-  for (const row of SHORTCUTS as readonly Row[]) {
+// A row's chords on this system.
+export function chordsOf(row: (typeof SHORTCUTS)[number], system: KeySystem): readonly Chord[] {
+  const own = row as Row
+  return system === 'mac' && own.mac ? own.mac : own.chords
+}
+
+function rowOf(group: ShortcutGroup, event: KeyEventLike, system: KeySystem): string | null {
+  for (const row of SHORTCUTS) {
     if (row.group !== group) continue
-    if (row.chords.some((chord) => matches(group, chord, event))) return row.id
+    if (chordsOf(row, system).some((chord) => matches(group, chord, event, system))) return row.id
   }
   return null
 }
@@ -265,8 +362,9 @@ function rowOf(group: ShortcutGroup, event: KeyEventLike): string | null {
 export function matchShortcut<G extends ShortcutGroup>(
   group: G,
   event: KeyEventLike,
+  system: KeySystem,
 ): ShortcutOf<G> | null {
-  return rowOf(group, event) as ShortcutOf<G> | null
+  return rowOf(group, event, system) as ShortcutOf<G> | null
 }
 
 const NAMES: Readonly<Record<string, string>> = {
@@ -288,15 +386,35 @@ export function keycaps(group: ShortcutGroup, chord: Chord): string[] {
   return [
     ...(group === 'prefix' ? ['Ctrl', 'B'] : []),
     ...(chord.ctrl ? ['Ctrl'] : []),
+    ...(chord.meta ? ['Cmd'] : []),
     ...(chord.shift ? ['Shift'] : []),
     shown,
   ]
 }
 
 // Each row's ways to press it, as keycaps: the list in Settings and the prefix help read these.
-export function shownChords(row: (typeof SHORTCUTS)[number]): string[][] {
+export function shownChords(row: (typeof SHORTCUTS)[number], system: KeySystem): string[][] {
   const custom = (row as Row).shown
   if (custom)
     return custom.map((caps) => [...(row.group === 'prefix' ? ['Ctrl', 'B'] : []), ...caps])
-  return row.chords.map((chord) => keycaps(row.group, chord))
+  return chordsOf(row, system).map((chord) => keycaps(row.group, chord))
+}
+
+// A row's first way to press it, as a menu shows beside its item: Ctrl+Shift+T, Cmd+T.
+export function shortcutLabel(id: ShortcutId, system: KeySystem): string {
+  const row = SHORTCUTS.find((candidate) => candidate.id === id)
+  return row ? (shownChords(row, system)[0]?.join('+') ?? '') : ''
+}
+
+// The modifier the table's own keys are held with: a link opens with it held, and a switcher
+// opened with it held chooses when it is let go.
+export function commandKeyName(system: KeySystem): 'Control' | 'Meta' {
+  return system === 'mac' ? 'Meta' : 'Control'
+}
+
+export function commandHeld(
+  event: { readonly ctrlKey: boolean; readonly metaKey: boolean },
+  system: KeySystem,
+): boolean {
+  return system === 'mac' ? event.metaKey : event.ctrlKey
 }

@@ -818,3 +818,53 @@ in 14 min, 151 of 158 in 11 min; 30 red, 2 skipped. `macos / unit` green. By cau
 - terminal TRM-11: the screen shows no `. '<file>'` on the Mac, also in #72's own run, before the `-l`. Not
   explained without a Mac: it stays red, logged for block 7 (`set`, 2026-12-12), and section 8 lists it.
 
+
+**Run 48976467172 (PR #74, merged as 9636a3d):** r10 ×2 and scroll TRM-59 passed on the Mac; block 3 is closed.
+11 red: block 4's 9 and TRM-11, as before, and `cursor` "a Cursor worker on its free-requests limit screen is
+not restarted by wakes in a loop" (the resume after the Backspaces did not come in 20 s), green on the Mac in
+#74's two earlier runs and on Linux.
+
+### Block 4 (menkar-t310, 2026-12-12)
+
+**The `cursor` red of run 48976467172:** red again in its re-run (attempt 2), so two probes ran on 9636a3d with
+only that test, five times each, keeping the app's log: with the test HOME's `.bash_profile` 5 of 5 green
+(run 48980579944), without it 2 of 5 red (run 48980577308). Not the `.bash_profile`. Each red logs "a session not
+found in its agent's files is not restarted" for the worker at the emptied box, about 7 s after its start: the
+sessions list had not yet found its Cursor transcript. On the Mac that list rests on watches that can miss a
+change, and its own reread is every 60 s. A product defect, intermittent. The probes' branches are deleted.
+- Taken (`set`, 2026-12-12): when the session is not in the list, the restart for wakes asks for one rescan, once
+  per session and wake, logged, before it gives up. In this block's PR, with `workspace.ts`, after task 296.
+- Not taken: a shorter reread of the sessions' watches on the Mac (60 s to 5 s), a full scan of every agent's
+  folders every 5 s for a lag only a new session shows.
+- For block 7's list, unchanged: the other readers of `sessionInfo` that a session not yet seen reaches in
+  `src/main/workspace.ts`: `replyOf` (last_reply answers no reply), the parent's wake at a turn end and the
+  team updates' routing (no transcript to read), `resumeSpec` (restored as missing: a shell with one line), the
+  orchestrator's inbox (no transcript), `sessionName` (the started name, else the id's start).
+
+**The Mac's own behaviour in the specs (`set`, 2026-12-12):** a test whose expected value is Linux's keeps its
+lines and is skipped on the Mac, naming its twin; the twin, Mac only, writes the Mac's values out. Done for
+Settings' keycaps, LOOK-55 (the menu), hangup ×2 and CHT-9 (the app runs on with no window). The four tooltips
+follow with the catalogs' change. The drawer's key is Ctrl+` on both, so its test needs no twin.
+
+**The restart's rescan:** `knownAfterRescan` (`src/main/known.ts`) reads the agents' folders once more when the
+session is not in the list, logged, before the restart gives up. `cursor.spec.ts:569` is expected green from this
+block's run on, read there 3 times out of 3.
+
+**3.7, from the facts' probe (run 48982316834, 2026-12-12):**
+- `afplay` played Tink.aiff to its end in 2391 ms, exit 0: it is started and not waited on, one at a time for
+  each sound (`src/main/platform/sound.ts`), as `paplay` now is on Linux.
+- The sounds, my choice (`set`, 2026-12-12; the human may pick others): Ping.aiff for a blocked session, a call
+  to look, and Glass.aiff for a done one, a soft close.
+- `queryLocalFonts()` in a window loaded from a file: 528 fonts in 180 families, with no gesture, with one, and
+  with a handler, which was asked `check local-fonts` alone: nothing asks a person. The families whose i and W
+  are as wide: Andale Mono, Ayuthaya, Courier New, Menlo, Monaco, PT Mono and Wingdings 2. Wingdings 2 draws
+  pictures of one width, which no width tells apart, so `monospaceFamilies` drops it by name, as it drops
+  emoji and symbol fonts on Linux (wingdings, webdings and dingbats added). Linux's list on the build machine
+  is the same seven families before and after.
+- A notification the system did not show: logged once, and the Dock bounces in its place.
+
+**Checked on Linux, 2026-12-12, in a clean clone of main b8875ed with this block's paths:** `npm run ci`, every
+step passed (Vitest 2969 passed, 2 skipped). The touched specs and those that read what changed, 2 workers: 300
+passed, 10 skipped (the Mac twins). `npm run captures`: none of this block's images changed. `usage-spend`, both
+languages, is taken while the view still loads, on main as well: it is not this block's. The Mac twins and
+`cursor.spec.ts:569` are first read on the Mac in this block's PR run.

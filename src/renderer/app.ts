@@ -21,6 +21,7 @@ import { relativeTime } from '../core/sessions/history'
 import type { SessionInfo } from '../core/sessions/info'
 import { withStarting } from '../core/sessions/starting'
 import { DEFAULT_SETTINGS, SIDEBAR_MIN_WIDTH } from '../core/settings'
+import { shortcutLabel } from '../core/shortcuts'
 import type { Action, ActionResult, TabView, TaskView, WindowState } from '../shared/workspace'
 import { appName } from './about'
 import { openAddSession } from './addsession'
@@ -47,6 +48,7 @@ import {
   focusPane,
   forgetPanesExcept,
   type PaneBanner,
+  paneBannerButton,
   paneElement,
   setPaneBanner,
   showPanes,
@@ -225,7 +227,11 @@ export function buildFrame(): void {
   projectButton.addEventListener('click', () => openProjectPopover(projectButton))
   const settings = el(
     'button',
-    { id: 'settings-button', class: 'header-text', title: t('header.settingsTooltip') },
+    {
+      id: 'settings-button',
+      class: 'header-text',
+      title: t('header.settingsTooltip', { key: shortcutLabel('settings', window.menkar.system) }),
+    },
     icon('gear'),
     t('header.settings'),
   )
@@ -373,6 +379,8 @@ export function render(next: WindowState): void {
   const face = blockedPill(faceBadge(agentStates?.blocked ?? {}, next.shown))
   if (face) $('project-button').querySelector('.project-name')?.after(face)
   document.documentElement.classList.toggle('maximized', next.maximized)
+  document.documentElement.classList.toggle('full-screen', next.fullScreen)
+  document.documentElement.classList.toggle('mac', window.menkar.system === 'mac')
   syncModeSwitch(project)
   syncBoardButton(project)
   renderBoard(next)
@@ -1715,7 +1723,10 @@ function drawerElement(drawer: NonNullable<TabView['drawer']>): HTMLElement {
   const node = paneElement({ id: drawer.id, agent: 'shell', sessionId: null }, drawer.label)
   if (node.classList.contains('drawer')) return node
   node.classList.add('drawer')
-  const divider = el('div', { class: 'drawer-divider', title: t('drawer.divider') })
+  const divider = el('div', {
+    class: 'drawer-divider',
+    title: t('drawer.divider', { key: shortcutLabel('drawer', window.menkar.system) }),
+  })
   divider.addEventListener('pointerdown', (event) => {
     event.preventDefault()
     divider.setPointerCapture(event.pointerId)
@@ -1732,7 +1743,14 @@ function drawerElement(drawer: NonNullable<TabView['drawer']>): HTMLElement {
       once: true,
     })
   })
-  const hide = el('button', { class: 'drawer-hide', title: t('drawer.hide') }, icon('down'))
+  const hide = el(
+    'button',
+    {
+      class: 'drawer-hide',
+      title: t('drawer.hide', { key: shortcutLabel('drawer', window.menkar.system) }),
+    },
+    icon('down'),
+  )
   // Pressing it must not move the focus first: hiding gives it back to the pane that had it.
   hide.addEventListener('pointerdown', (event) => event.preventDefault())
   hide.addEventListener('click', () => toggleDrawer())
@@ -1747,21 +1765,41 @@ function newMenuAt(anchor: { x: number; y: number }): void {
   const drawerOff = !tab
   showMenu(
     [
-      { label: t('menu.newSession'), shortcut: 'Ctrl+Shift+T', run: () => openAddSession('new') },
+      {
+        label: t('menu.newSession'),
+        shortcut: shortcutLabel('newSession', window.menkar.system),
+        run: () => openAddSession('new'),
+      },
       {
         label: t('menu.drawer'),
-        shortcut: 'Ctrl+`',
+        shortcut: shortcutLabel('drawer', window.menkar.system),
         run: () => toggleDrawer(),
         ...(drawerOff ? { disabled: true, title: t('menu.drawerNone') } : {}),
       },
-      { label: t('menu.openFile'), shortcut: 'Ctrl+Shift+O', run: () => openFileDialog() },
-      { label: t('menu.newWindow'), shortcut: 'Ctrl+Shift+N', run: () => void newWindow() },
+      {
+        label: t('menu.openFile'),
+        shortcut: shortcutLabel('openFile', window.menkar.system),
+        run: () => openFileDialog(),
+      },
+      {
+        label: t('menu.newWindow'),
+        shortcut: shortcutLabel('newWindow', window.menkar.system),
+        run: () => void newWindow(),
+      },
     ],
     anchor,
   )
 }
 
 // Ctrl+` (and the New menu): shows or hides the selected tab's drawer.
+// The focused pane's Take control or Back to reporting, from the keyboard; a pane with no banner
+// (the orchestrator, a loose session, the mode off) does nothing.
+export function toggleControl(): void {
+  const tab = selectedTabView()
+  const pane = tab ? (focusedPane.get(tab.id) ?? tab.panes[0]?.id) : undefined
+  if (pane) paneBannerButton(pane)?.click()
+}
+
 export function toggleDrawer(): void {
   const tab = selectedTabView()
   if (!tab) return

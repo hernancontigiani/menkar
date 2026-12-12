@@ -3,6 +3,8 @@ import { join } from 'node:path'
 import { expect, type Page, test } from '@playwright/test'
 import { launchApp, savedCursorTab } from './app'
 import { cursorStandIn, prepare } from './fixtures'
+import { press } from './keys'
+import { MAC } from './system'
 
 let home = ''
 let root = ''
@@ -21,7 +23,7 @@ function withFiles(dirs: { readonly root: string; readonly home: string }): Reco
 
 async function openTyped(page: Page, input: string): Promise<void> {
   await page.locator('.xterm').first().click()
-  await page.keyboard.press('Control+Shift+O')
+  await press(page, 'openFile')
   await expect(page.locator('.open-file')).toBeVisible()
   await page.locator('.open-file input').fill(input)
   await page.locator('.open-file input').press('Enter')
@@ -52,10 +54,10 @@ test('FIL-15, FIL-20 an edit marks the tab; Ctrl+S saves it; closing with edits 
   try {
     await openTyped(page, join(home, 'notes.md'))
     await page.locator('.cm-content').click()
-    await page.keyboard.press('Control+End')
+    await page.keyboard.press('ControlOrMeta+End')
     await page.keyboard.type('more')
     await expect(page.locator('.tab.selected .unsaved-dot')).toHaveCount(1)
-    await page.keyboard.press('Control+s')
+    await press(page, 'save')
     await expect(page.locator('.tab.selected .unsaved-dot')).toHaveCount(0)
     expect(readFileSync(join(home, 'notes.md'), 'utf8')).toBe(`${NOTES}more`)
 
@@ -89,7 +91,7 @@ test('FIL-12 the agents’ data opens read only, says so, and a save is refused 
     await page.locator('.cm-content').click()
     await page.keyboard.type('xyz')
     await expect(page.locator('.cm-content')).not.toContainText('xyz')
-    await page.keyboard.press('Control+s')
+    await press(page, 'save')
     await expect(page.locator('[role="alertdialog"] .heading')).toHaveText(
       'settings.json was not saved',
     )
@@ -103,6 +105,10 @@ test('FIL-12 the agents’ data opens read only, says so, and a save is refused 
 })
 
 test('FIL-23, FIL-24, FIL-25, FIL-30 the preview: after its editor, tables and strikethrough, HTML as text; both tabs saved with the layout', async () => {
+  test.skip(
+    MAC,
+    'a Mac names its own key: its twin is "FIL-41 and FIL-23 on a Mac: …" in files-cases',
+  )
   const launched = await launchApp({ prepare: withFiles })
   const page = launched.window
   try {
@@ -121,7 +127,7 @@ test('FIL-23, FIL-24, FIL-25, FIL-30 the preview: after its editor, tables and s
     await expect(frame.locator('body')).toContainText('<script>alert(1)</script>')
     mkdirSync('test-results/files', { recursive: true })
     await page.screenshot({ path: 'test-results/files/preview.png' })
-    await page.keyboard.press('Control+Shift+V')
+    await press(page, 'preview')
     await expect(page.locator('.tab.selected')).toHaveText(/^notes\.md/)
     await page.waitForTimeout(800)
     const saved = JSON.parse(readFileSync(join(root, 'config', 'menkar', 'projects.json'), 'utf8'))
@@ -164,7 +170,7 @@ test('PRF-5 the chosen font reaches the file tabs: one opened next uses it, an o
       })
     writeFileSync(join(home, 'other.txt'), 'other\n')
     await page.locator('.cm-content').first().click()
-    await page.keyboard.press('Control+Shift+O')
+    await press(page, 'openFile')
     await page.locator('.open-file input').fill('~/other.txt')
     await page.locator('.open-file input').press('Enter')
     await expect(page.locator('.tab.selected')).toHaveText(/other\.txt/)

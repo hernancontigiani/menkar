@@ -35,3 +35,8 @@
   so short that the selected choice is scrolled off too. The text to the cursor then holds nothing
   of the card, and the session reads idle until the cursor moves.
   choices, so they stay idle.
+
+> Left on 2026-12-12: the sound went behind `Platform`, with `afplay` on a Mac and one player at a time per sound.
+- **The sound through `paplay`**, which Ubuntu's PulseAudio and PipeWire both provide, with
+  Electron's `shell.beep()` when the theme's file or the player is missing. Electron's main process
+  has no audio of its own.

@@ -156,7 +156,7 @@ export function helpLines(): string[] {
     const keys =
       row.id === 'sendCtrlB'
         ? 'Ctrl+B'
-        : shownChords(row)
+        : shownChords(row, window.menkar.system)
             .map((caps) => caps.slice(2).join('+'))
             .join('  ')
     const text = translate(row.description)
@@ -212,6 +212,6 @@ const PREFIX_ACTIONS: Record<ShortcutOf<'prefix'>, (event: KeyboardEvent) => voi
 }
 
 function runCommand(event: KeyboardEvent): void {
-  const id = matchShortcut('prefix', event)
+  const id = matchShortcut('prefix', event, window.menkar.system)
   if (id) PREFIX_ACTIONS[id](event)
 }

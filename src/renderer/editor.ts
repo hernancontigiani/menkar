@@ -17,6 +17,7 @@ import {
 } from '@codemirror/view'
 import { tags } from '@lezer/highlight'
 import type { Key } from '../core/i18n'
+import { shortcutLabel } from '../core/shortcuts'
 import type { SyntaxRole } from '../core/theme'
 import type { FileUpdate, TabView } from '../shared/workspace'
 import { act, focusedAgentPane, saveFile } from './app'
@@ -137,7 +138,7 @@ function drawSave(e: EditorTab, state: { readOnly: Key | null; dirty: boolean })
   e.save.title = state.readOnly
     ? translate(state.readOnly)
     : state.dirty
-      ? t('files.saveTooltip')
+      ? t('files.saveTooltip', { key: shortcutLabel('save', window.menkar.system) })
       : t('files.saveClean')
 }
 
@@ -244,7 +245,10 @@ export function fileElement(tab: TabView): HTMLElement {
     if (isMarkdown(path)) {
       const button = el(
         'button',
-        { class: 'flat', title: t('files.previewTooltip') },
+        {
+          class: 'flat',
+          title: t('files.previewTooltip', { key: shortcutLabel('preview', window.menkar.system) }),
+        },
         t('files.preview'),
       )
       button.addEventListener('click', () => void act({ type: 'togglePreview', tab: tab.id }))

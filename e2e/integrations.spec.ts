@@ -12,6 +12,7 @@ import { join, resolve } from 'node:path'
 import { type ElectronApplication, expect, type Page, test } from '@playwright/test'
 import { launchApp, savedState } from './app'
 import { cursorStandIn } from './fixtures'
+import { press } from './keys'
 import { e2ePath } from './path'
 
 // Settings' Integrations, Usage & classifier and About sections on the real app (docs/spec/preferences.md PRF-31 to PRF-36,
@@ -35,7 +36,7 @@ async function integrations(
   page: Page,
   section: 'statusline' | 'retention' | 'agents' | 'usage' = 'usage',
 ): Promise<Page> {
-  const prefs = await openWindow(app, page, () => page.keyboard.press('Control+Comma'))
+  const prefs = await openWindow(app, page, () => press(page, 'settings'))
   await prefs.locator(`.section-item[data-section="${section}"]`).click()
   await expect(prefs.locator(`main[data-section="${section}"]`)).toBeVisible()
   return prefs

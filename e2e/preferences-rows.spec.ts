@@ -5,6 +5,7 @@ import { en } from '../src/core/i18n/en'
 import { PALETTES } from '../src/core/theme'
 import { launchApp, savedCursorTab, savedState } from './app'
 import { clientWork, prepare } from './fixtures'
+import { press } from './keys'
 
 // The Settings window's rows applied to the real app (docs/spec/preferences.md PRF-5 to PRF-30),
 // with a terminal tab open where a row reaches the terminals. Never on the human's display.
@@ -15,10 +16,7 @@ async function openPreferences(
   section = 'appearance',
 ): Promise<Page> {
   await page.locator('body').click({ position: { x: 5, y: 5 } })
-  const [prefs] = await Promise.all([
-    app.waitForEvent('window'),
-    page.keyboard.press('Control+Comma'),
-  ])
+  const [prefs] = await Promise.all([app.waitForEvent('window'), press(page, 'settings')])
   await prefs.waitForLoadState('domcontentloaded')
   await prefs.locator(`.section-item[data-section="${section}"]`).click()
   await expect(prefs.locator(`main[data-section="${section}"]`)).toBeVisible()

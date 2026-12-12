@@ -1,11 +1,12 @@
 // Prints what a macOS runner answers to the questions the macOS code depends on: ps's and lsof's
 // output and time, what a folder's watch reports, the system's sounds, the temporary folder's real
-// path, the screen's sizes, and whether a window opens and gets the focus. It only prints: a question that fails is a
+// path, the screen's sizes, whether a window opens and gets the focus, what `afplay` does, and the
+// fonts `queryLocalFonts()` gives a window and whether it asks a person first. It only prints: a question that fails is a
 // line of the output, and the exit code is always 0. The log is public, so the programs it runs get
 // no variable but ENV_KEPT, and ps shows only processes started here.
 //
 // Usage: node scripts/macos-facts.mjs   (on the hosted macOS runner: it opens a window)
-import { execFileSync, spawn } from 'node:child_process'
+import { execFileSync, spawn, spawnSync } from 'node:child_process'
 import {
   mkdirSync,
   mkdtempSync,
@@ -177,6 +178,7 @@ function questions(root, started) {
     ],
     ['fs.watch: a change made right after the watch starts', () => lostChanges(join(root, 'lost'))],
     ['/System/Library/Sounds', () => readdirSync('/System/Library/Sounds').sort().join(' ')],
+    ['afplay: one of the system’s sounds, its exit and its time', () => afplay()],
     [
       'The temporary folder',
       () => [tmpdir(), '/tmp'].map((folder) => `${folder} is ${realpathSync(folder)}`).join('\n'),
@@ -185,7 +187,14 @@ function questions(root, started) {
       'The screen’s sizes',
       () => run('/usr/bin/swift', [fileURLToPath(new URL('macos-screen.swift', import.meta.url))]),
     ],
-    ['An Electron window: does it open and get the focus', () => electronWindow(root, started)],
+    [
+      'An Electron window: does it open and get the focus',
+      () => electronWindow(join(root, 'window'), WINDOW_MAIN, started),
+    ],
+    [
+      'queryLocalFonts() in an Electron window: with no gesture, with one, then with a permission handler',
+      () => electronWindow(join(root, 'fonts'), FONTS_MAIN, started),
+    ],
   ]
 }
 
@@ -321,16 +330,83 @@ app.whenReady().then(async () => {
 })
 `
 
+// The fonts' families, asked three ways, and which of them draw i and W the same width. A
+// permission asked is recorded once a handler is set; with none, Electron answers alone.
+const FONTS_MAIN = `
+const { app, BrowserWindow, session } = require('electron')
+app.setPath('userData', require('node:path').join(__dirname, 'profile'))
+const asked = []
+const answer = (result) => process.stdout.write('FACTS ' + JSON.stringify(result) + '\\n', () => app.exit(0))
+app.whenReady().then(async () => {
+  const window = new BrowserWindow({ width: 400, height: 300 })
+  // A file, as the app's own windows load: the API is only there in a secure context, which data: is not.
+  const page = require('node:path').join(__dirname, 'fonts.html')
+  require('node:fs').writeFileSync(page, '<title>fonts</title><canvas></canvas>')
+  await window.loadFile(page)
+  const query = (gesture) =>
+    window.webContents.executeJavaScript(
+      \`(async () => {
+        try {
+          return await Promise.race([
+            queryLocalFonts().then((fonts) => ({ fonts: fonts.length, families: [...new Set(fonts.map((f) => f.family))] })),
+            new Promise((done) => setTimeout(() => done({ timeout: '8 s with no answer' }), 8000)),
+          ])
+        } catch (error) {
+          return { error: String(error) }
+        }
+      })()\`,
+      gesture,
+    )
+  const noGesture = await query(false)
+  const gesture = await query(true)
+  session.defaultSession.setPermissionRequestHandler((_contents, permission, callback) => {
+    asked.push('request ' + permission)
+    callback(true)
+  })
+  session.defaultSession.setPermissionCheckHandler((_contents, permission) => {
+    asked.push('check ' + permission)
+    return true
+  })
+  const handled = await query(true)
+  const families = (handled.families ?? gesture.families ?? noGesture.families ?? [])
+  const monospace = await window.webContents.executeJavaScript(
+    \`(() => {
+      const context = document.querySelector('canvas').getContext('2d')
+      const width = (family, text) => { context.font = '16px "' + family + '"'; return context.measureText(text).width }
+      return \${JSON.stringify(families)}.filter((family) => width(family, 'i') === width(family, 'W'))
+    })()\`,
+  )
+  const brief = (answer) => ({ ...answer, families: answer.families?.length })
+  answer({ noGesture: brief(noGesture), gesture: brief(gesture), handled: brief(handled), asked, families, monospace })
+}).catch((error) => answer({ stopped: String(error), asked }))
+`
+
+function afplay() {
+  const sound = '/System/Library/Sounds/Tink.aiff'
+  const started = performance.now()
+  const result = spawnSync('/usr/bin/afplay', [sound], {
+    encoding: 'utf8',
+    env: childEnv(process.env),
+    timeout: 15_000,
+  })
+  const ms = Math.round(performance.now() - started)
+  return [
+    `${sound}: exit ${result.status}, signal ${result.signal}, ${ms} ms`,
+    `stderr: ${result.stderr.trim() || '(none)'}`,
+    `error: ${result.error?.message ?? '(none)'}`,
+  ].join('\n')
+}
+
 /**
- * @param {string} root
+ * @param {string} folder
+ * @param {string} main
  * @param {import('node:child_process').ChildProcess[]} started
  * @returns {Promise<string>}
  */
-function electronWindow(root, started) {
-  const folder = join(root, 'window')
+function electronWindow(folder, main, started) {
   mkdirSync(folder)
   writeFileSync(join(folder, 'package.json'), '{"name":"facts","main":"main.cjs"}\n')
-  writeFileSync(join(folder, 'main.cjs'), WINDOW_MAIN)
+  writeFileSync(join(folder, 'main.cjs'), main)
   const binary = /** @type {string} */ (createRequire(import.meta.url)('electron'))
   return new Promise((done) => {
     const child = spawn(binary, [folder], {

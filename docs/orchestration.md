@@ -430,6 +430,9 @@ there would cross its instructions (`readOnly` and `bannerOf`, `src/core/orchest
   with you.", with "Back to reporting to the orchestrator", which clears the mark, makes it read only again
   and tells it "The human handed ‹name› back". Both go to the orchestrator's inbox (decision
   1.178; posted through the wakes' messaging to one whose agent has none); nothing is typed.
+- **Ctrl+Shift+D** (Cmd+Shift+D on a Mac, decision 1.243) presses the focused pane's banner button,
+  Take control or Back to reporting; a pane with no banner (the orchestrator, a loose session, the
+  mode off) does nothing.
 - **At a permission prompt** (shown state `blocked`) the tab is writable while it waits; the banner
   stays yellow and says "Waiting for your permission".
 - Loose sessions and the orchestrator have no banner and stay writable; with the mode off, nothing

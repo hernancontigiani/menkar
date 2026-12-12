@@ -139,6 +139,8 @@ export interface WindowState {
   readonly missingFolders: readonly string[]
   // Maximized or full screen: the window's edge is the screen's.
   readonly maximized: boolean
+  // Full screen alone: a Mac's window buttons are gone from the header then.
+  readonly fullScreen: boolean
   // The first scan of the agents' folders has not ended: the list and the saved tabs are coming.
   readonly sessionsLoading: boolean
   // The shown project's files folder: its files, and whether the section is collapsed.

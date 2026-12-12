@@ -7,6 +7,7 @@ import { type ElectronApplication, expect, type Page, test } from '@playwright/t
 import { SHORTCUTS } from '../src/core/shortcuts'
 import { contrast } from '../src/core/theme'
 import { launchApp, savedState } from './app'
+import { MAC } from './system'
 
 const act = (page: Page, action: Record<string, unknown>) =>
   page.evaluate(
@@ -298,6 +299,7 @@ for (const scheme of ['dark', 'light'] as const) {
 }
 
 test('decision 1.37: Keyboard shortcuts lists every row of the keys table, as keycaps, and the filter narrows it', async () => {
+  test.skip(MAC, 'a Mac shows its own keys: its twin is "decision 1.37 on a Mac: …"')
   const launched = await launchApp()
   try {
     const settings = await openSettings(launched.app, launched.window, {
@@ -339,6 +341,31 @@ test('decision 1.37: Keyboard shortcuts lists every row of the keys table, as ke
       return window ? (await window.webContents.capturePage()).toPNG().toString('base64') : ''
     })
     writeFileSync('/tmp/menkar-shots/shortcuts.png', Buffer.from(png, 'base64'))
+  } finally {
+    await launched.close()
+  }
+})
+
+test('decision 1.37 on a Mac: Keyboard shortcuts shows the Mac’s keys, Cmd where Linux has Ctrl, and the prefix kept', async () => {
+  test.skip(!MAC, 'the Mac’s keys show on a Mac alone')
+  const launched = await launchApp()
+  try {
+    const settings = await openSettings(launched.app, launched.window, {
+      type: 'openSettings',
+      section: 'shortcuts',
+    })
+    await expect(settings.locator('[data-shortcut="newSession"] kbd')).toHaveText(['Cmd', 'T'])
+    await expect(settings.locator('[data-shortcut="projectSwitcher"] kbd')).toHaveText([
+      'Cmd',
+      'Shift',
+      'E',
+    ])
+    await expect(settings.locator('[data-shortcut="copy"] kbd')).toHaveText(['Cmd', 'C'])
+    await expect(
+      settings.locator('[data-shortcut="nextTab"] .chord').first().locator('kbd'),
+    ).toHaveText(['Ctrl', 'Tab'])
+    await expect(settings.locator('[data-shortcut="splitRight"] .chord')).toHaveCount(2)
+    await expect(settings.locator('[data-group="prefix"] .group-title')).toHaveText('After Ctrl+B')
   } finally {
     await launched.close()
   }

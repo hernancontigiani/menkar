@@ -14,6 +14,7 @@ import {
   render,
   saveSelectedFile,
   selectedTabView,
+  toggleControl,
   toggleDrawer,
   toggleSidebar,
 } from './app'
@@ -47,17 +48,18 @@ const WINDOW_ACTIONS: Record<ShortcutOf<'window'>, () => void> = {
   sidebar: toggleSidebar,
   newWindow: () => void newWindow(),
   drawer: toggleDrawer,
+  toggleControl,
 }
 
 // Window-level keys, taken before the terminal sees them (for every event type of the key).
 function appKey(event: KeyboardEvent): (() => void) | null {
-  const id = matchShortcut('window', withLayout(event))
+  const id = matchShortcut('window', withLayout(event), window.menkar.system)
   if (id) return WINDOW_ACTIONS[id]
   // The file keys act only while a file tab is selected; in a terminal they are the terminal's.
   const tab = selectedTabView()
   const fileTab = tab?.file
   if (!tab || !fileTab) return null
-  switch (matchShortcut('file', event)) {
+  switch (matchShortcut('file', event, window.menkar.system)) {
     case 'save':
       return () => void saveSelectedFile()
     case 'preview':

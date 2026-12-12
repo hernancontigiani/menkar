@@ -23,3 +23,17 @@ test('the last window closed with no quit asked: the app stays on macOS, and end
   closing.quitCancelled()
   expect(closing.quitsWithLastWindow('linux')).toBe(true)
 })
+
+test('last window closed: nothing is saved over the file it left', () => {
+  const closing = new Closing()
+  expect(closing.savesHeld).toBe(false)
+  closing.lastWindowClosing()
+  expect(closing.savesHeld).toBe(true)
+})
+
+test('last window closed, reopened from the Dock: a change made then is saved again', () => {
+  const closing = new Closing()
+  closing.lastWindowClosing()
+  closing.windowOpened()
+  expect(closing.savesHeld).toBe(false)
+})

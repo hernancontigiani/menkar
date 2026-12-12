@@ -2,7 +2,7 @@ import { descriptorOf } from '../core/agents/descriptors'
 import type { Key } from '../core/i18n'
 import { switcherOpening } from '../core/projects/switcher-opening'
 import { filterSearch, groupByFolder } from '../core/sessions/history'
-import { matchShortcut, type ShortcutOf } from '../core/shortcuts'
+import { commandKeyName, matchShortcut, type ShortcutOf } from '../core/shortcuts'
 import { tilde } from '../core/tilde'
 import type { TabEntry } from '../shared/workspace'
 import {
@@ -39,7 +39,7 @@ interface JumpOptions {
   readonly empty?: string
   // Pressed again while the list is open, this key moves the selection down, round.
   readonly cycle?: ShortcutOf<'window'>
-  // Opened while Ctrl is held: letting it go chooses the selected row.
+  // Opened while Ctrl (Cmd on a Mac) is held: letting it go chooses the selected row.
   readonly releaseToChoose?: boolean
 }
 
@@ -100,7 +100,7 @@ function jumpDialog(
     draw()
   }
   const released = (event: KeyboardEvent) => {
-    if (event.key !== 'Control') return
+    if (event.key !== commandKeyName(window.menkar.system)) return
     const entry = shown[selected]
     if (entry) close(entry)
   }
@@ -111,14 +111,14 @@ function jumpDialog(
     timer = setTimeout(filter, FILTER_PAUSE_MS)
   })
   input.addEventListener('keydown', (event) => {
-    if (options.cycle && matchShortcut('window', event) === options.cycle) {
+    if (options.cycle && matchShortcut('window', event, window.menkar.system) === options.cycle) {
       if (shown.length > 0) selected = (selected + 1) % shown.length
       draw()
       event.preventDefault()
       event.stopPropagation()
       return
     }
-    const id = matchShortcut('switcher', event)
+    const id = matchShortcut('switcher', event, window.menkar.system)
     if (id === 'switcherMove') {
       selected = Math.max(
         0,
@@ -220,7 +220,7 @@ export async function projectSwitcher(): Promise<void> {
   // Ctrl may be let go before the list arrives: a quick press, which jumps.
   let held = true
   const early = (event: KeyboardEvent) => {
-    if (event.key === 'Control') held = false
+    if (event.key === commandKeyName(window.menkar.system)) held = false
   }
   document.addEventListener('keyup', early, true)
   const { active } = await act({ type: 'listActiveProjects' })

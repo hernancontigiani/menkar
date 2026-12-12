@@ -1,6 +1,4 @@
-import { spawn } from 'node:child_process'
-import { existsSync } from 'node:fs'
-import { BrowserWindow, Notification, shell, type WebContents } from 'electron'
+import { app, BrowserWindow, Notification, shell, type WebContents } from 'electron'
 import { descriptorOf } from '../core/agents/descriptors'
 import { AGENT_IDS } from '../core/agents/ids'
 import { notifySettings, plan } from '../core/agentstate/notify'
@@ -26,6 +24,7 @@ import type { EventChannel, EventChannels } from '../shared/ipc'
 import { mainKitOf } from './agents/registry'
 import { snapshotsChanged } from './control'
 import { type AgentPane, agentPanes, onAgentPane } from './panes'
+import { platform } from './platform'
 import { currentProjects } from './projects'
 import { remoteLive, remoteLiveSoon, startRemoteLive } from './remote-live'
 
@@ -81,13 +80,20 @@ export function refreshAgentStates(): void {
 
 function playSound(file: string): void {
   log.info('a notification sound played', { file })
-  if (!existsSync(file)) {
-    shell.beep()
-    return
-  }
-  const player = spawn('paplay', [file], { stdio: 'ignore', detached: true })
-  player.on('error', () => shell.beep()) // no PulseAudio client: the system beep instead
-  player.unref()
+  platform().playSound(file, () => shell.beep())
+}
+
+let failureLogged = false
+
+// A notification the system did not show (macOS reports it): said once in the log, and the Dock's
+// icon bounces in its place.
+function shown(notification: Notification): void {
+  notification.on('failed', (_event, error) => {
+    if (!failureLogged) log.warn('a desktop notification was not shown', { error })
+    failureLogged = true
+    app.dock?.bounce('informational')
+  })
+  notification.show()
 }
 
 async function notify(pane: AgentPane, state: 'blocked' | 'done'): Promise<void> {
@@ -100,7 +106,7 @@ async function notify(pane: AgentPane, state: 'blocked' | 'done'): Promise<void>
   )
     return
   const settings = notifySettings(saved.rest)
-  const what = plan(state, pane.windowFocused(), settings)
+  const what = plan(state, pane.windowFocused(), settings, platform().sounds)
   if (what.sound !== null) playSound(what.sound)
   if (what.show === null) return
   const agent = translate(descriptorOf(pane.provider).label)
@@ -121,7 +127,7 @@ async function notify(pane: AgentPane, state: 'blocked' | 'done'): Promise<void>
   notification.on('click', () => pane.reveal())
   tray.show(identity, notification)
   notifiedAs.set(pane.id, identity)
-  notification.show()
+  shown(notification)
 }
 
 export interface TopicNotice {
@@ -138,7 +144,7 @@ export interface TopicNotice {
 // A topic is raised by Menkar, not by a session, so no session's mute applies (decision 1.103).
 export async function notifyTopic(notice: TopicNotice): Promise<void> {
   const settings = notifySettings((await loadState()).rest)
-  const what = plan('blocked', notice.focused !== null, settings)
+  const what = plan('blocked', notice.focused !== null, settings, platform().sounds)
   if (what.sound !== null && notice.sound) playSound(what.sound)
   const title = t('topics.noticeTitle', { n: String(notice.number) })
   if (what.show === 'toast' && notice.focused) {
@@ -153,7 +159,7 @@ export async function notifyTopic(notice: TopicNotice): Promise<void> {
   const notification = new Notification({ title, body: notice.title })
   notification.on('click', notice.onClick)
   tray.show(topicKey(notice.project, notice.number), notification)
-  notification.show()
+  shown(notification)
 }
 
 // After any change: a notice whose topic was seen, closed, or left the mode leaves the tray.

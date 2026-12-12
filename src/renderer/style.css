@@ -429,6 +429,15 @@ html.classic .dot.running {
   padding-right: calc(100vw - env(titlebar-area-width, 100vw) + 6px);
   min-height: 43px;
 }
+/* A Mac draws its window buttons at the left: the leftmost header keeps clear of them, by the
+   width the system reports or, if it reports none, by theirs. Full screen hides them. */
+html.mac .content-header {
+  padding-right: 6px;
+}
+html.mac:not(.full-screen) .sidebar-header,
+html.mac:not(.full-screen):has(#sidebar.hidden) .content-header {
+  padding-left: calc(max(env(titlebar-area-x, 0px), 72px) + 6px);
+}
 html.classic .content-header {
   min-height: 46px;
 }

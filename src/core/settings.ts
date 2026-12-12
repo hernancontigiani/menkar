@@ -22,6 +22,8 @@ export interface Settings {
   readonly language: string
   readonly notify_idle: boolean
   readonly notify_sound: boolean
+  // On a Mac, Option is the terminal's Alt instead of typing its characters.
+  readonly option_as_alt: boolean
   // The context ring: yellow from, red from (%); green below yellow.
   readonly ring_warn: number
   readonly ring_full: number
@@ -60,6 +62,7 @@ export const DEFAULT_SETTINGS: Settings = {
   language: '',
   notify_idle: true,
   notify_sound: true,
+  option_as_alt: false,
   ring_warn: DEFAULT_THRESHOLDS.warn,
   ring_full: DEFAULT_THRESHOLDS.full,
   last_agent: '',
@@ -107,6 +110,7 @@ export function parseSettings(value: unknown): Settings {
     language: str('language', DEFAULT_SETTINGS.language),
     notify_idle: raw.notify_idle !== false,
     notify_sound: raw.notify_sound !== false,
+    option_as_alt: raw.option_as_alt === true,
     ring_warn: ring.warn,
     ring_full: ring.full,
     last_agent: str('last_agent', DEFAULT_SETTINGS.last_agent),

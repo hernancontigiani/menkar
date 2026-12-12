@@ -5,13 +5,28 @@ import { en } from '../../src/core/i18n/en'
 import { es } from '../../src/core/i18n/es'
 import {
   type Chord,
+  chordsOf,
+  commandHeld,
+  commandKeyName,
   type KeyEventLike,
+  type KeySystem,
   keycaps,
-  matchShortcut,
+  matchShortcut as matchOn,
   SHORTCUTS,
   type ShortcutGroup,
-  shownChords,
+  type ShortcutOf,
+  shortcutLabel,
+  shownChords as shownOn,
 } from '../../src/core/shortcuts'
+
+// Linux's keys unless a test names the system.
+const matchShortcut = <G extends ShortcutGroup>(
+  group: G,
+  event: KeyEventLike,
+  system: KeySystem = 'linux',
+): ShortcutOf<G> | null => matchOn(group, event, system)
+const shownChords = (row: (typeof SHORTCUTS)[number], system: KeySystem = 'linux') =>
+  shownOn(row, system)
 
 const ctrlOn = (key: string, code: string, layout?: string): KeyEventLike => ({
   key,
@@ -28,12 +43,12 @@ const press = (chord: Chord): KeyEventLike => {
     return { ...ctrlOn('Process', 'BracketLeft'), layout: '`', ctrlKey: chord.ctrl ?? false }
   const key = chord.key ?? (chord.code === 'Backquote' ? '`' : '')
   return {
-    key: chord.ctrl && chord.shift && key.length === 1 ? key.toUpperCase() : key,
+    key: (chord.ctrl || chord.meta) && chord.shift && key.length === 1 ? key.toUpperCase() : key,
     code: chord.code ?? '',
     ctrlKey: chord.ctrl ?? false,
     shiftKey: chord.shift ?? false,
     altKey: false,
-    metaKey: false,
+    metaKey: chord.meta ?? false,
   }
 }
 
@@ -134,4 +149,116 @@ test('Ctrl+` toggles the shell on Spanish too, where ` is a dead key right of P;
   expect(
     matchShortcut('window', { ...ctrlOn('Process', 'BracketLeft', '`'), ctrlKey: false }),
   ).toBeNull()
+})
+
+test('on a Mac every chord of the table finds its own row in its group, and no two rows share one', () => {
+  let macOwn = 0
+  for (const row of SHORTCUTS) {
+    if (chordsOf(row, 'mac') !== row.chords) macOwn += 1
+    for (const chord of chordsOf(row, 'mac'))
+      expect(
+        matchShortcut(row.group, press(chord), 'mac'),
+        `${row.id} ${JSON.stringify(chord)}`,
+      ).toBe(row.id)
+  }
+  expect(macOwn).toBeGreaterThanOrEqual(16)
+})
+
+test("on a Mac the window's keys are Cmd's, and a Ctrl+letter stays the terminal's but for the prefix", () => {
+  const key = (k: string, mods: Partial<KeyEventLike>): KeyEventLike => ({
+    key: k,
+    code: '',
+    ctrlKey: false,
+    shiftKey: false,
+    altKey: false,
+    metaKey: false,
+    ...mods,
+  })
+  expect(matchShortcut('window', key('t', { metaKey: true }), 'mac')).toBe('newSession')
+  expect(matchShortcut('window', key('T', { ctrlKey: true, shiftKey: true }), 'mac')).toBeNull()
+  expect(matchShortcut('window', key('t', { metaKey: true }), 'linux')).toBeNull()
+  expect(matchShortcut('window', key('Tab', { ctrlKey: true }), 'mac')).toBe('nextTab')
+  expect(matchShortcut('terminal', key('c', { metaKey: true }), 'mac')).toBe('copy')
+  expect(matchShortcut('terminal', key('c', { ctrlKey: true }), 'mac')).toBeNull()
+  expect(matchShortcut('terminal', key('f', { metaKey: true }), 'mac')).toBe('find')
+  expect(matchShortcut('find', key('G', { metaKey: true, shiftKey: true }), 'mac')).toBe(
+    'findPrevious',
+  )
+  expect(matchShortcut('prefix', key('b', { ctrlKey: true }), 'mac')).toBe('sendCtrlB')
+  // After the prefix a key with Cmd is not the key alone.
+  expect(matchShortcut('prefix', key('v', { metaKey: true }), 'mac')).toBeNull()
+  expect(matchShortcut('prefix', key('v', {}), 'mac')).toBe('splitRight')
+  for (const row of SHORTCUTS)
+    for (const chord of chordsOf(row, 'mac')) {
+      const plainCtrlLetter =
+        chord.ctrl === true && /^[a-z]$/i.test(chord.key ?? '') && !(row.id === 'sendCtrlB')
+      expect(plainCtrlLetter, `${row.id} ${JSON.stringify(chord)}`).toBe(false)
+    }
+})
+
+test("the list shows Cmd on a Mac, and Linux's keys elsewhere", () => {
+  const row = (id: string) => SHORTCUTS.find((r) => r.id === id)
+  const caps = (id: string, system: KeySystem) => {
+    const found = row(id)
+    return found ? shownChords(found, system) : []
+  }
+  expect(caps('newSession', 'mac')).toEqual([['Cmd', 'T']])
+  expect(caps('switcher', 'mac')).toEqual([['Cmd', 'Shift', 'K']])
+  expect(caps('splitRight', 'mac')).toEqual([
+    ['Ctrl', 'B', 'v'],
+    ['Ctrl', 'B', '%'],
+  ])
+  expect(caps('drawer', 'mac')).toEqual([['Ctrl', '`']])
+  expect(caps('bottom', 'mac')).toEqual([['Cmd', 'End']])
+})
+
+test("a menu's label is the row's first chord: Ctrl+Shift+T, Cmd+T, Ctrl+`", () => {
+  expect(shortcutLabel('newSession', 'linux')).toBe('Ctrl+Shift+T')
+  expect(shortcutLabel('newSession', 'mac')).toBe('Cmd+T')
+  expect(shortcutLabel('drawer', 'mac')).toBe('Ctrl+`')
+  expect(shortcutLabel('find', 'linux')).toBe('Ctrl+Shift+G')
+  expect(shortcutLabel('find', 'mac')).toBe('Cmd+F')
+})
+
+test('a link and a held switcher go with Cmd on a Mac and with Ctrl on Linux', () => {
+  expect(commandKeyName('mac')).toBe('Meta')
+  expect(commandKeyName('linux')).toBe('Control')
+  expect(commandHeld({ ctrlKey: false, metaKey: true }, 'mac')).toBe(true)
+  expect(commandHeld({ ctrlKey: true, metaKey: false }, 'mac')).toBe(false)
+  expect(commandHeld({ ctrlKey: true, metaKey: false }, 'linux')).toBe(true)
+  expect(commandHeld({ ctrlKey: false, metaKey: true }, 'linux')).toBe(false)
+})
+
+// A key named in a catalog is Linux's on a Mac too: a tooltip takes its key from the table instead.
+// Ctrl+B, the prefix, is the same on both.
+test('no catalog string names a Ctrl key but the prefix, Ctrl+B', () => {
+  const catalogs = { en, es }
+  const named = Object.entries(catalogs).flatMap(([language, messages]) =>
+    Object.entries(messages)
+      .filter(([, text]) => text.replaceAll('Ctrl+B', '').includes('Ctrl'))
+      .map(([key]) => `${language} ${key}`),
+  )
+  expect(Object.keys(en).length).toBeGreaterThan(100)
+  expect(named).toEqual([])
+})
+
+// Decision 1.243: Take control and Back to reporting, on one key from anywhere in the window.
+test('Ctrl+Shift+D, Cmd+Shift+D on a Mac, toggles control of the focused pane', () => {
+  const d = (system: KeySystem, held: Partial<KeyEventLike>) =>
+    matchShortcut(
+      'window',
+      {
+        key: 'D',
+        code: 'KeyD',
+        ctrlKey: false,
+        metaKey: false,
+        shiftKey: true,
+        altKey: false,
+        ...held,
+      },
+      system,
+    )
+  expect(d('linux', { ctrlKey: true })).toBe('toggleControl')
+  expect(d('mac', { metaKey: true })).toBe('toggleControl')
+  expect(d('mac', { ctrlKey: true })).toBeNull()
 })

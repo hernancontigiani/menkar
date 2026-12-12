@@ -5,6 +5,7 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { type ElectronApplication, expect, type Page, test } from '@playwright/test'
 import { launchApp, savedCursorTab, savedState } from './app'
+import { press } from './keys'
 
 const onScreen = (page: Page, selector: string) =>
   page
@@ -20,10 +21,7 @@ const fontOnScreen = (page: Page) =>
 
 async function openSettings(app: ElectronApplication, page: Page): Promise<Page> {
   await page.locator('body').click({ position: { x: 5, y: 5 } })
-  const [settings] = await Promise.all([
-    app.waitForEvent('window'),
-    page.keyboard.press('Control+Comma'),
-  ])
+  const [settings] = await Promise.all([app.waitForEvent('window'), press(page, 'settings')])
   await expect(settings.locator('main[data-section="appearance"]')).toBeVisible()
   return settings
 }
