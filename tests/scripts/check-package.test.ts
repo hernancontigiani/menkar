@@ -368,6 +368,17 @@ describe('the package formats to build', () => {
     expect(() => packageTargets(['--targets', '--flavour'], 'menkar')).toThrow(/missing/)
     expect(() => packageTargets(['--targets', 'deb,rpm'], 'sandbox')).toThrow(/\.deb only/)
   })
+  // The tests above name no system: on a Mac's CI they must read as Linux's, as everywhere.
+  test('with no system named, the targets are Linux’s, whatever machine runs it', () => {
+    const platform = Object.getOwnPropertyDescriptor(process, 'platform')
+    Object.defineProperty(process, 'platform', { value: 'darwin' })
+    try {
+      expect(packageTargets([], 'menkar')).toEqual(['deb'])
+    } finally {
+      if (platform) Object.defineProperty(process, 'platform', platform)
+    }
+  })
+
   test('the .dmg is built on a Mac alone, by itself, and a Mac builds it by default', () => {
     expect(packageTargets([], 'menkar', 'darwin')).toEqual(['dmg'])
     expect(packageTargets(['--targets', 'dmg'], 'menkar', 'darwin')).toEqual(['dmg'])
