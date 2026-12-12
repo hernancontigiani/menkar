@@ -142,7 +142,8 @@ test('FIL-14 Ctrl+S reaches the terminal in a terminal tab; in a file tab it sav
         ? readFileSync(join(home, 'claude-input.txt'), 'utf8').trim().split('\n')
         : []
     await page.locator('.xterm').click()
-    await press(page, 'save')
+    // The terminal's own Ctrl+S, on a Mac too: there the file's save is Cmd+S.
+    await page.keyboard.press('Control+s')
     await expect.poll(input).toEqual(['13'])
     const file = join(home, 'notes.md')
     writeFileSync(file, '# notes\n')
