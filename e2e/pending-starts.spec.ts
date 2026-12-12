@@ -15,6 +15,7 @@ import {
   WINDOW_SWITCHES,
 } from './app'
 import { prepare, SESSION } from './fixtures'
+import { MAC } from './system'
 
 const CLIENT_WORK = 'aaaaaaaaaaaa'
 const DAY_MS = 24 * 60 * 60 * 1000
@@ -102,6 +103,11 @@ async function closeBeforeTheWorkerStarted(
   const done = new Promise<void>((resolve) => child.once('exit', () => resolve()))
   await launched.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.close())
   await clickToClose(page, page.locator('.dialog button', { hasText: 'Stop and close' }))
+  // A Mac's app runs on with no window: it is quit as a Mac quits it, once the window is gone.
+  if (MAC) {
+    await expect.poll(() => launched.app.windows().length).toBe(0)
+    await launched.app.evaluate(({ app }) => app.quit()).catch(() => undefined)
+  }
   await done
   version.release()
   return { worker, release: version.release }

@@ -868,3 +868,14 @@ step passed (Vitest 2969 passed, 2 skipped). The touched specs and those that re
 passed, 10 skipped (the Mac twins). `npm run captures`: none of this block's images changed. `usage-spend`, both
 languages, is taken while the view still loads, on main as well: it is not this block's. The Mac twins and
 `cursor.spec.ts:569` are first read on the Mac in this block's PR run.
+
+**#76's run on the Mac (48986141613):** the twins, `last-window`, `full-screen` and `option-key` passed.
+`cursor.spec.ts:570` (the limit test, was 569) passed: 1 of 3. 12 red:
+- Corrected in the next PR: FIL-14 (its first key is the terminal's own Ctrl+S, not the file's save); PRF-7 (no Mac
+  has DejaVu: a twin with Menlo); LOOK-13 (a twin: the header keeps the buttons' 78 px); `pending-starts` ×2 (the
+  app outlives its last window there: the test quits it as a Mac does, so its relaunch runs).
+- For block 7, on the real Mac: the 270 px sidebar of `work-view` ×2, clipped by those 78 px (the sidebar's minimum
+  on a Mac goes to the human once the real look is seen); LOOK-56 and `ui-size`, the buttons' strip, which macOS
+  draws and sizes itself; `cursor.spec.ts:355`, restarted where its message was to ride the SLOW turn's end, read as
+  the test's race on a slow runner; TRM-59, where macOS bash printed "child setpgid … Operation not permitted" in
+  the output.

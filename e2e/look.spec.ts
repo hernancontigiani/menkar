@@ -4,6 +4,7 @@ import { expect, type Page, test } from '@playwright/test'
 import { launchApp, savedCursorTab } from './app'
 import { CLIENT, clientWork } from './fixtures'
 import { near as nearBy, pixel, pixelOf, style } from './measure'
+import { MAC } from './system'
 
 // The rendered color of an element's property, as #rrggbb: drawn on a canvas so color-mix() and
 // every other CSS color form come back in one notation.
@@ -303,7 +304,33 @@ test('LOOK-12 F9 in one of two windows leaves the other’s sidebar shown', asyn
   }
 })
 
+test('LOOK-13 on a Mac: the sidebar header leaves the window buttons their room, the project dropdown between them and ⚙ Settings', async () => {
+  test.skip(!MAC, 'the window buttons sit in the header on a Mac alone')
+  const launched = await client()
+  const page = launched.window
+  try {
+    const sidebar = await box(page, '#sidebar')
+    const project = await box(page, '#project-button')
+    const gear = await box(page, '#settings-button')
+    // The buttons take the header's first 72 px, and 6 px more keep them clear.
+    expect(project.x - sidebar.x).toBeGreaterThanOrEqual(78)
+    expect(gear.x).toBeGreaterThan(project.x + project.width - 1)
+    expect(gear.x + gear.width).toBeLessThanOrEqual(sidebar.x + sidebar.width)
+    await expect(page.locator('#sidebar .sidebar-header button')).toHaveCount(2)
+    const add = await box(page, '#add-session')
+    expect([
+      add.x - sidebar.x,
+      sidebar.x + sidebar.width - (add.x + add.width),
+      sidebar.y + sidebar.height - (add.y + add.height),
+      add.height,
+    ]).toEqual([8, 8, 6, 34])
+  } finally {
+    await launched.close()
+  }
+})
+
 test('LOOK-13 the sidebar header: the stretched project dropdown and ⚙ Settings; Add session 8 px from the sides, 6 px from the bottom, 34 px tall', async () => {
+  test.skip(MAC, 'a Mac keeps the window buttons room: its twin is "LOOK-13 on a Mac: …"')
   const launched = await client()
   const { app, window: page } = launched
   try {

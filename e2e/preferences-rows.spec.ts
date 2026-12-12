@@ -6,6 +6,7 @@ import { PALETTES } from '../src/core/theme'
 import { launchApp, savedCursorTab, savedState } from './app'
 import { clientWork, prepare } from './fixtures'
 import { press } from './keys'
+import { MAC } from './system'
 
 // The Settings window's rows applied to the real app (docs/spec/preferences.md PRF-5 to PRF-30),
 // with a terminal tab open where a row reaches the terminals. Never on the human's display.
@@ -60,6 +61,7 @@ async function withTerminal(
 }
 
 test('PRF-7, PRF-5, PRF-6 opening and closing writes no font; a chosen font reaches the terminal; reset brings the default back', async () => {
+  test.skip(MAC, 'no Mac has DejaVu: its twin is "PRF-7, PRF-5, PRF-6 on a Mac, with Menlo …"')
   await withTerminal({}, async ({ app, window, root }) => {
     const before = readFileSync(statePath(root))
     const first = await openPreferences(app, window)
@@ -87,6 +89,36 @@ test('PRF-7, PRF-5, PRF-6 opening and closing writes no font; a chosen font reac
     await expect
       .poll(() => rows.evaluate((n) => getComputedStyle(n).fontFamily))
       .not.toContain('DejaVu')
+  })
+})
+
+test('PRF-7, PRF-5, PRF-6 on a Mac, with Menlo: a chosen font reaches the terminal; reset brings the default back', async () => {
+  test.skip(!MAC, 'a Mac’s own fonts')
+  await withTerminal({}, async ({ app, window, root }) => {
+    const before = readFileSync(statePath(root))
+    const first = await openPreferences(app, window)
+    await first.close()
+    await window.waitForTimeout(300)
+    expect(readFileSync(statePath(root))).toEqual(before)
+
+    const prefs = await openPreferences(app, window, 'appearance')
+    const rows = window.locator('.xterm-rows').first()
+    await prefs.locator('[data-key="font-family"]').selectOption('Menlo')
+    await prefs.locator('[data-key="font-size"]').fill('14')
+    await prefs.locator('[data-key="font-size"]').dispatchEvent('change')
+    await expect.poll(() => saved(root).font).toBe('Menlo 14')
+    await expect.poll(() => rows.evaluate((n) => getComputedStyle(n).fontFamily)).toContain('Menlo')
+    expect(await rows.evaluate((n) => getComputedStyle(n).fontSize)).toMatch(/^18\.66/)
+
+    await prefs.locator('[data-key="font-reset"]').click()
+    await expect.poll(() => saved(root).font).toBe('')
+    await expect(prefs.locator('[data-key="font-family"]')).toHaveValue('')
+    await expect(prefs.locator('[data-key="font-family"] option:checked')).toHaveText(
+      'Default monospace',
+    )
+    await expect
+      .poll(() => rows.evaluate((n) => getComputedStyle(n).fontFamily))
+      .not.toContain('Menlo')
   })
 })
 
