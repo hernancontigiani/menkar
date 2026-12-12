@@ -18,6 +18,7 @@ export const PREFERENCE_KEYS = [
   'language',
   'notify_idle',
   'notify_sound',
+  'option_as_alt',
   'reopen_tabs',
   'ring_warn',
   'ring_full',
@@ -75,6 +76,7 @@ export function validSetting(key: string, value: unknown): string | number | boo
     case 'show_folder_path':
     case 'notify_idle':
     case 'notify_sound':
+    case 'option_as_alt':
     case 'reopen_tabs':
       return typeof value === 'boolean' ? value : null
     default:
@@ -87,13 +89,14 @@ export function shownTheme(settings: Pick<Settings, 'terminal_theme'>): string {
   return knownTheme(settings.terminal_theme)
 }
 
-// fc-list's `family` lines: a family per line, aliases after commas. Emoji and symbol fonts that
-// claim to be monospace are left out.
+// A family per line, aliases after commas: fc-list's `family` lines, or the Mac's own list. Emoji,
+// symbol and dingbat fonts that claim to be monospace are left out: their letters are pictures.
 export function monospaceFamilies(fcList: string): string[] {
   const found = new Set<string>()
   for (const line of fcList.split('\n')) {
     const family = line.split(',')[0]?.trim()
-    if (family && !/emoji|signwriting|symbol/i.test(family)) found.add(family)
+    if (family && !/emoji|signwriting|symbol|wingdings|webdings|dingbats/i.test(family))
+      found.add(family)
   }
   return [...found].sort((a, b) => a.localeCompare(b))
 }

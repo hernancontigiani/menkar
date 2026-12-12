@@ -13,6 +13,7 @@ import { expect, type Page, test } from '@playwright/test'
 import type { MenkarApi } from '../src/shared/ipc'
 import { launchApp } from './app'
 import { CLIENT, clientWork, prepare, SESSION } from './fixtures'
+import { press } from './keys'
 
 type PageGlobals = { menkar: MenkarApi }
 
@@ -330,7 +331,7 @@ test('SES-45 Ctrl+Shift+T, Ctrl+B c and + open New; Add session, Ctrl+B N and Ct
       await page.keyboard.press('Escape')
       await expect(page.locator('.add-session')).toHaveCount(0)
     }
-    await opens(() => page.keyboard.press('Control+Shift+T'), 'New')
+    await opens(() => press(page, 'newSession'), 'New')
     await opens(async () => {
       await page.keyboard.press('Control+b')
       await page.keyboard.press('c')
@@ -341,7 +342,7 @@ test('SES-45 Ctrl+Shift+T, Ctrl+B c and + open New; Add session, Ctrl+B N and Ct
       await page.keyboard.press('Control+b')
       await page.keyboard.press('Shift+N')
     }, 'Existing')
-    await opens(() => page.keyboard.press('Control+Shift+F'), 'Existing')
+    await opens(() => press(page, 'addExisting'), 'Existing')
     await page.locator('#new-menu').click()
     await page.locator('.menu-item', { hasText: 'New session' }).click()
     await expect(page.locator('.add-session .switch.selected')).toHaveText('New')

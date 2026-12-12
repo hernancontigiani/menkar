@@ -5,6 +5,8 @@ import { join } from 'node:path'
 import { expect, type Locator, type Page, test } from '@playwright/test'
 import { launchApp, savedCursorTab } from './app'
 import { clientWork } from './fixtures'
+import { press } from './keys'
+import { MAC } from './system'
 
 const visiblePane = (page: Page) => page.locator('.tab-body:not(.hidden) .pane:not(.drawer)')
 
@@ -34,7 +36,23 @@ async function scrollUp(pane: Locator, page: Page): Promise<void> {
   await page.mouse.wheel(0, -2000)
 }
 
+test('TRM-58 on a Mac: the jump button names the Mac’s key', async () => {
+  test.skip(!MAC, 'the Mac’s keys show on a Mac alone')
+  const launched = await launchApp({ prepare: (dirs) => clientWork(dirs, { tabs: [['login']] }) })
+  try {
+    const pane = visiblePane(launched.window)
+    await expect(pane.locator('.xterm-rows')).toContainText('stand-in claude ready')
+    await expect(pane.locator('.jump-bottom')).toHaveAttribute(
+      'title',
+      'Jump to the bottom (Cmd+End)',
+    )
+  } finally {
+    await launched.close()
+  }
+})
+
 test('TRM-58 (plan 23) scrolled up, an agent pane shows a jump button left of its scrollbar; a click or Ctrl+Shift+End goes back to the bottom, and the key never reaches the agent', async () => {
+  test.skip(MAC, 'a Mac names its own key: its twin is "TRM-58 on a Mac: …"')
   let home = ''
   const launched = await launchApp({
     prepare: (dirs) => {
@@ -73,7 +91,7 @@ test('TRM-58 (plan 23) scrolled up, an agent pane shows a jump button left of it
     await expect(jump).toBeVisible()
     const input = join(home, 'claude-input.txt')
     const before = existsSync(input) ? readFileSync(input, 'utf8') : ''
-    await page.keyboard.press('Control+Shift+End')
+    await press(page, 'bottom')
     await expect.poll(() => atBottom(pane)).toBe(true)
     await expect(jump).toBeHidden()
     await page.waitForTimeout(300)

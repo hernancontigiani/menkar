@@ -8,6 +8,7 @@ import { expect, type Page, test } from '@playwright/test'
 import type { MenkarApi } from '../src/shared/ipc'
 import { launchApp, paneOutput, panesOutput } from './app'
 import { CLEARED_SESSION, CLIENT, catppuccin, clientWork, prepare } from './fixtures'
+import { press } from './keys'
 
 type PageGlobals = { menkar: MenkarApi }
 
@@ -1146,7 +1147,7 @@ test('a read-only tab: keys and pastes never reach its agent while its terminal 
         text: 'pasted-while-read-only',
       }),
     )
-    await page.keyboard.press('Control+Shift+V')
+    await press(page, 'paste')
     await page.locator('.tab-body:not(.hidden) .xterm').click({ button: 'right' })
     await expect(page.locator('.menu-item', { hasText: 'Paste' })).toBeDisabled()
     await page.keyboard.press('Escape')
@@ -1241,6 +1242,39 @@ test('a worker taken control of, then cleared: Back to reporting and Take contro
     await banner.locator('button', { hasText: 'Take control' }).click()
     await expect(banner).toContainText('This session is with you.')
     await expect.poll(async () => (await shown(page))?.withYou).toContain(CLEARED_SESSION)
+  } finally {
+    await launched.close()
+  }
+})
+
+// Decision 1.243: the banner's button from the keyboard, on the focused pane; none on the
+// orchestrator's, which has no banner.
+test('Ctrl+Shift+D takes control of the focused worker and hands it back; on the orchestrator it does nothing', async () => {
+  const launched = await launchApp({
+    prepare: (dirs) => {
+      const env = team(dirs)
+      orchestratorSocket(dirs)
+      return env
+    },
+  })
+  const page = launched.window
+  const banner = page.locator('.tab-body:not(.hidden) .pane-banner')
+  try {
+    await expect
+      .poll(() => panesOutput(page), { timeout: 15_000 })
+      .toEqual(Array(2).fill(expect.stringContaining('stand-in claude ready')))
+    await page.locator('.tab', { hasText: 'login worker' }).click()
+    await expect(banner).toContainText('This session reports to the orchestrator.')
+    await press(page, 'toggleControl')
+    await expect(banner).toContainText('This session is with you.')
+    await press(page, 'toggleControl')
+    await expect(banner).toContainText('This session reports to the orchestrator.')
+    await page.locator('.tab', { hasText: 'orchestrator' }).click()
+    await expect(banner).toHaveCount(0)
+    const before = await shown(page)
+    await press(page, 'toggleControl')
+    await page.waitForTimeout(500)
+    expect((await shown(page))?.withYou).toEqual(before?.withYou)
   } finally {
     await launched.close()
   }

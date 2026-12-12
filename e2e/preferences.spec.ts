@@ -4,17 +4,14 @@ import { _electron, type ElectronApplication, expect, type Page, test } from '@p
 import { processAlive } from '../tests/factories/processes'
 import { launchApp, restartNow, savedState, WINDOW_SWITCHES } from './app'
 import { prepare, SESSION } from './fixtures'
+import { press } from './keys'
 
 // Preferences on the real app (docs/spec/preferences.md, PRF-1 to PRF-24), never on the human's
 // display or with their HOME. They live in the Settings window's sections (2026-11-10).
 
-async function openSettings(
-  app: ElectronApplication,
-  page: Page,
-  keys = 'Control+Comma',
-): Promise<Page> {
+async function openSettings(app: ElectronApplication, page: Page): Promise<Page> {
   await page.locator('body').click({ position: { x: 5, y: 5 } })
-  const [prefs] = await Promise.all([app.waitForEvent('window'), page.keyboard.press(keys)])
+  const [prefs] = await Promise.all([app.waitForEvent('window'), press(page, 'settings')])
   await prefs.waitForLoadState('domcontentloaded')
   await expect(prefs.locator('main[data-section="appearance"]')).toBeVisible()
   return prefs
@@ -319,7 +316,7 @@ test('PRF-24 Restart now with an unsaved file asks in Settings; Cancel keeps the
       notes,
     )
     await page.locator('.cm-content').click()
-    await page.keyboard.press('Control+End')
+    await page.keyboard.press('ControlOrMeta+End')
     await page.keyboard.type('edited')
     await expect(page.locator('.tab.selected .unsaved-dot')).toHaveCount(1)
     await launched.app.evaluate(({ app }, file) => {

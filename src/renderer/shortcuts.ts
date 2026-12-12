@@ -35,7 +35,7 @@ export function shortcutsSection(): HTMLElement {
   const rows: { row: HTMLElement; text: string }[] = []
   const groups = GROUPS.map(([group, title]) => {
     const own = SHORTCUTS.filter((s) => s.group === group).map((shortcut) => {
-      const chords = shownChords(shortcut)
+      const chords = shownChords(shortcut, window.menkar.system)
       const description = translate(shortcut.description)
       const row = el(
         'div',

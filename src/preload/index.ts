@@ -21,6 +21,7 @@ function subscribe<C extends EventChannel>(
 }
 
 const api: MenkarApi = {
+  system: process.platform === 'darwin' ? 'mac' : 'linux',
   i18n: {
     catalog: () => ipcRenderer.invoke('i18n:catalog'),
   },

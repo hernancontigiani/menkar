@@ -369,6 +369,10 @@ seen one at a time.
   the Dock, logging out). Electron gives up a quit whose window held its close to ask a question, so
   `before-quit` notes the quit (`src/main/closing.ts`), the last window's close ends the app when it was
   noted, and a cancelled question, about running sessions or unsaved files, cancels it.
+- **A window opened again saves again**: from the last window's close nothing is saved over the file
+  it left (`Closing.savesHeld`), and a window opened from the Dock lifts that (`windowOpened`), so a
+  change made then reaches `projects.json` (`e2e/last-window.spec.ts`, which keeps the app alive on
+  Linux too).
 - **A start is dropped when its tab goes first** (2026-12-07). A start waits before it has a pane
   (the folders, the CLI's version, up to 5 s), and in that time its tab can be closed or its session
   stopped. `startPaneHeld` looks again after its last wait (`startWanted`), and Stop takes a session
@@ -395,10 +399,13 @@ seen one at a time.
 
 ## The frame (2026-11-09)
 
-- **No application menu** (`Menu.setApplicationMenu(null)`): its bar was a third one between the
-  frame and the header, and its accelerators (reload, DevTools, close the window, quit) fired over
-  the terminal's keys. No key of Menkar's came from it; copy and paste are Chromium's own in fields
-  and the editor, and the terminal's `Ctrl+Shift+C` / `Ctrl+Shift+V`.
+- **No application menu on Linux** (`Platform.menu` gives none): its bar was a third one between
+  the frame and the header, and its accelerators (reload, DevTools, close the window, quit) fired
+  over the terminal's keys. No key of Menkar's came from it; copy and paste are Chromium's own in
+  fields and the editor, and the terminal's `Ctrl+Shift+C` / `Ctrl+Shift+V`.
+- **A Mac's menu bar is the system's roles alone** (`src/main/platform/menu.ts`): Menkar (About,
+  Settings…, Hide, Quit), Edit and Window. No item carries a key of the table, so no key runs twice;
+  Cmd+R and Cmd+Alt+I reach nothing.
 - **The main window has no system frame**: the headers are its title bar (`titleBarStyle: 'hidden'`
   with `titleBarOverlay`). The system draws only minimize, maximize and close over the header's
   right end, and the renderer sends their colors and height (`titleBar`) as the header is drawn,
@@ -413,6 +420,8 @@ seen one at a time.
   gets it. The window buttons take that background and stop above the line. A window that does not
   fill the screen draws a 1 px edge around itself, since without a system frame nothing else ends
   it; maximized or full screen (`maximized` in the window's state) it has none.
+- **Full screen is a flag of its own** (`fullScreen`, the page's `html.full-screen`): on a Mac the
+  system hides the window buttons there, and the leftmost header gives back the room it kept them.
 - Settings and Usage keep the system's frame.
 - **The header's text buttons** (decision 1.34, 2026-11-10), each an icon with its word, with a resting
   fill and a 1 px edge so text among icons reads as a button; the icon buttons stay flat:
@@ -484,6 +493,13 @@ seen one at a time.
     command with `matchShortcut` and run it from a record typed by the table, so a row without an
     action does not compile.
   - Settings' Keyboard shortcuts and the `Ctrl+B ?` help are drawn from the table.
+  - **A Mac's own keys**: a row may carry `mac`, its chords there (Cmd+T, Cmd+S, Cmd+C…); the tabs'
+    keys, the drawer's and the prefix stay Ctrl. The preload gives the renderer its `system`, and
+    every label comes from the table: the menus' keys, and the tooltips, whose strings take the key
+    as `{key}`. No catalog string names a Ctrl key but the prefix's. A link opens with Cmd held, and
+    a switcher opened with Cmd held chooses when Cmd is let go.
+  - **Ctrl+Shift+D** (Cmd+Shift+D on a Mac, decision 1.243) is the focused pane's Take control or
+    Back to reporting (`docs/orchestration.md`).
   - A test that reads the source refuses any other key literal in those handlers. The three left
     each name why: the prefix's own `Ctrl+B`, a held switcher's release, and switcherMove's
     direction.

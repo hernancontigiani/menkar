@@ -4,6 +4,7 @@ import { type ElectronApplication, expect, type Page, test } from '@playwright/t
 import { launchApp } from './app'
 import { prepare, SESSION } from './fixtures'
 import { e2ePath } from './path'
+import { MAC } from './system'
 
 // Chat tabs, MCP servers and Ghostty on the real app (docs/spec/chat.md), with the stand-ins of
 // tests/data/chat first on the PATH: the real `claude`, `cursor-agent` and `ghostty` never run.
@@ -134,6 +135,7 @@ test('a row menu follows its agent: Claude Code has Fork and Remote control, Cur
 })
 
 test('CHT-9, CHT-39, CHT-40, CHT-41 Continue in chat; the chat tab is not saved, not asked about, and ends on close', async () => {
+  test.skip(MAC, 'a Mac runs on with no window: its twin is "CHT-9 on a Mac: …"')
   const log = mkdtempSync(join(process.env.TMPDIR ?? '/tmp', 'menkar-chat-e2e-'))
   let root = ''
   const launched = await launchApp({
@@ -171,6 +173,46 @@ test('CHT-9, CHT-39, CHT-40, CHT-41 Continue in chat; the chat tab is not saved,
     await launched.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.close())
     await closed
     expect(await asked).toBe(false)
+  } finally {
+    await launched.close().catch(() => undefined)
+  }
+})
+
+test('CHT-9 on a Mac: closing the last window with a chat tab asks nothing, saves no chat, and the app runs on', async () => {
+  test.skip(!MAC, 'a Mac alone keeps the app with no window')
+  const log = mkdtempSync(join(process.env.TMPDIR ?? '/tmp', 'menkar-chat-e2e-'))
+  let root = ''
+  const launched = await launchApp({
+    prepare: (dirs) => {
+      root = dirs.root
+      return withStandins(log)(dirs)
+    },
+  })
+  const page = launched.window
+  let ended = false
+  launched.app.process().once('exit', () => {
+    ended = true
+  })
+  try {
+    await act(page, { type: 'continueInChat', session: SESSION, key: 'default' })
+    await expect(page.locator('.tab.selected')).toContainText('Chat — fix the login bug')
+    await expect.poll(() => records(log, 'claude.json').length).toBe(1)
+    // Watched from before the close until the window is gone: it may close before a later check.
+    const asked = page
+      .locator('.dialog')
+      .waitFor({ state: 'attached', timeout: 5_000 })
+      .then(
+        () => true,
+        () => false,
+      )
+    await launched.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.close())
+    await expect.poll(() => launched.app.windows().length).toBe(0)
+    expect(await asked).toBe(false)
+    const saved = readFileSync(join(root, 'config', 'menkar', 'projects.json'), 'utf8')
+    expect(saved).not.toContain('Chat —')
+    expect(JSON.parse(saved).projects[0].members).toEqual([SESSION])
+    await new Promise((done) => setTimeout(done, 1000))
+    expect(ended).toBe(false)
   } finally {
     await launched.close().catch(() => undefined)
   }

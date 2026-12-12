@@ -1,6 +1,5 @@
-import { execFile } from 'node:child_process'
 import { basename } from 'node:path'
-import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain, shell, type WebContents } from 'electron'
 import {
   IntegrationError,
   installRetention,
@@ -25,6 +24,7 @@ import type { InvokeChannel, InvokeChannels, RestartAnswer, RestartUnsaved } fro
 import { agentItems, setAgentItem } from './agent-integrations'
 import { statuslineCommand } from './context'
 import { saveBuffer } from './files'
+import { platform } from './platform'
 import { sessions } from './sessions'
 import { activityView, flowView, usageView } from './usage'
 import { rescaleOwnWindows, usageOpener } from './windows'
@@ -47,9 +47,14 @@ export function setStartLanguage(language: string): void {
 
 function handle<C extends InvokeChannel>(
   channel: C,
-  handler: (request: InvokeChannels[C]['request']) => Promise<InvokeChannels[C]['response']>,
+  handler: (
+    request: InvokeChannels[C]['request'],
+    sender: WebContents,
+  ) => Promise<InvokeChannels[C]['response']>,
 ): void {
-  ipcMain.handle(channel, (_event, request: InvokeChannels[C]['request']) => handler(request))
+  ipcMain.handle(channel, (event, request: InvokeChannels[C]['request']) =>
+    handler(request, event.sender),
+  )
 }
 
 async function currentSettings(): Promise<Settings> {
@@ -71,16 +76,14 @@ function announce(settings: Settings): void {
 
 let fonts: Promise<string[]> | null = null
 
-// The installed monospace font families (fontconfig); none when it cannot be asked.
-function monospaceFonts(): Promise<string[]> {
-  fonts ??= new Promise((resolve) => {
-    execFile('fc-list', [':spacing=mono', 'family'], { timeout: 5000 }, (error, stdout) => {
-      if (error) {
-        log.warn('installed fonts could not be listed', { error })
-        resolve([])
-      } else resolve(monospaceFamilies(stdout))
+// The installed monospace font families, read once a run; none when they cannot be asked.
+function monospaceFonts(asking: WebContents): Promise<string[]> {
+  fonts ??= platform()
+    .monospaceFonts(asking)
+    .then(monospaceFamilies, (error: unknown) => {
+      log.warn('installed fonts could not be listed', { error })
+      return []
     })
-  })
   return fonts
 }
 
@@ -118,11 +121,11 @@ async function save(key: PreferenceKey, valid: string | number | boolean): Promi
 }
 
 export function registerPreferencesIpc(): void {
-  handle('settings:get', async () => ({
+  handle('settings:get', async (_request, sender) => ({
     settings: await currentSettings(),
     startLanguage,
     languages: Object.entries(LANGUAGE_NAMES).map(([code, name]) => ({ code, name })),
-    fonts: await monospaceFonts(),
+    fonts: await monospaceFonts(sender),
     version: app.getVersion(),
     filesDefaults: { root: filesRoot(''), incoming: app.getPath('downloads') },
   }))

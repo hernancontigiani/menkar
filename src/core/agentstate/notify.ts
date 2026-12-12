@@ -1,10 +1,10 @@
 import type { ShownState } from './shown'
 
-// The freedesktop sound theme's files; a system without them gets the system beep.
-export const SOUNDS = {
+// The freedesktop sound theme's files, Linux's; a system without them gets the system beep.
+export const SOUNDS: Readonly<Record<'blocked' | 'done', string>> = {
   blocked: '/usr/share/sounds/freedesktop/stereo/dialog-warning.oga',
   done: '/usr/share/sounds/freedesktop/stereo/complete.oga',
-} as const
+}
 
 export const TOAST_SECONDS = 6
 
@@ -38,9 +38,10 @@ export function plan(
   state: Extract<ShownState, 'blocked' | 'done'>,
   windowFocused: boolean,
   settings: NotifySettings,
+  sounds: Readonly<Record<'blocked' | 'done', string>> = SOUNDS,
 ): NotificationPlan {
   return {
-    sound: settings.notifySound ? SOUNDS[state] : null,
+    sound: settings.notifySound ? sounds[state] : null,
     show: settings.notifyIdle ? (windowFocused ? 'toast' : 'desktop') : null,
     kind: state,
   }

@@ -6,6 +6,7 @@ import { join } from 'node:path'
 import { expect, type Page, test } from '@playwright/test'
 import { launchApp } from './app'
 import { CLIENT, clientWork } from './fixtures'
+import { COMMAND, press } from './keys'
 
 type Saved = Record<string, (keyof typeof CLIENT)[]>
 
@@ -59,13 +60,13 @@ async function ready(page: Page) {
 }
 
 async function hold(page: Page) {
-  await page.keyboard.down('Control')
+  await page.keyboard.down(COMMAND)
   await page.keyboard.down('Shift')
 }
 
 async function letGo(page: Page) {
   await page.keyboard.up('Shift')
-  await page.keyboard.up('Control')
+  await page.keyboard.up(COMMAND)
 }
 
 test('decision 1.38: only projects with tabs, the most recent first, on the previous one; letting Ctrl go jumps; Esc cancels', async () => {
@@ -120,7 +121,7 @@ test('decision 1.38: held, each E moves one down and round; a quick press goes b
     await letGo(page)
     await expect.poll(() => shown(page)).toBe(D)
     // A quick press is a hold let go at once: straight back to the previous project.
-    await page.keyboard.press('Control+Shift+E')
+    await press(page, 'projectSwitcher')
     await expect.poll(() => shown(page)).toBe(A)
     // While held, ↑ and ↓ move and Enter chooses, as in the other switchers.
     await hold(page)
@@ -184,7 +185,7 @@ test('decision 1.38: with no other project in use it says so, dimmed, and Enter 
   const page = launched.window
   try {
     await ready(page)
-    await page.keyboard.press('Control+Shift+E')
+    await press(page, 'projectSwitcher')
     await expect(page.locator('.jump-empty')).toHaveText('No other project has open tabs')
     await page.keyboard.press('Enter')
     await page.keyboard.press('Escape')

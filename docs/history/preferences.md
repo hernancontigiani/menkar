@@ -80,3 +80,10 @@
 > Left on 2026-11-18 (plan 43, block 7e): the three sections' specs are listed.
   `e2e/usage-window.spec.ts` (periods, the stepper, Totals and By day; screenshots in
   `test-results/usage/`).
+
+> Left on 2026-12-12: the Mac's fonts come from `queryLocalFonts()`.
+- **The Font row lists the installed monospace families (`fc-list`) with a size**: Electron has no
+  system font chooser. The setting's form is `"Family Size"`, which the terminals read. A size with the default family is stored as `monospace <size>` (2026-11-10), the alias
+  the terminals fall back to, and the row shows it as the default again. It used to store nothing,
+  so a size change with the default family was lost. The default family at 10 pt stays the empty
+  setting.

@@ -275,6 +275,7 @@ import {
   saveBuffer,
 } from './files'
 import { Inboxes, type OrchestratorPane } from './inbox'
+import { knownAfterRescan } from './known'
 import { agentPanes, notifySeen, type PaneHandle, registerAgentPane } from './panes'
 import { platform } from './platform'
 import {
@@ -385,7 +386,6 @@ const allowedToClose = new Set<string>()
 // Windows, the most recently focused first.
 let focusOrder: string[] = []
 let installedAgents: AgentId[] = []
-let closingLast = false
 let saveTimer: ReturnType<typeof setTimeout> | undefined
 let joinTimer: ReturnType<typeof setInterval> | undefined
 
@@ -693,6 +693,7 @@ function stateFor(windowId: string): WindowState | undefined {
     notices: currentNotices(),
     agents: installedAgents,
     maximized: filled(windows.get(windowId)),
+    fullScreen: fullScreen(windows.get(windowId)),
     sessionsLoading: sessionsLoading(),
     files: {
       items: filesOf(w.shown),
@@ -781,6 +782,8 @@ function tasksView(projectId: string): TasksView {
 
 const filled = (window: BrowserWindow | undefined) =>
   window !== undefined && !window.isDestroyed() && (window.isMaximized() || window.isFullScreen())
+const fullScreen = (window: BrowserWindow | undefined) =>
+  window !== undefined && !window.isDestroyed() && window.isFullScreen()
 
 const tracked = new Set<string>()
 
@@ -840,7 +843,7 @@ setInterval(() => {
 let lastSave: Promise<void> = Promise.resolve()
 
 function saveProjectsNow(): Promise<void> {
-  if (closingLast) return lastSave
+  if (closing.savesHeld) return lastSave
   setProjects(projects)
   lastSave = saveProjects(projects, toSaved(layout)).catch((error: unknown) =>
     log.error('projects.json could not be saved', { error }),
@@ -2677,7 +2680,16 @@ async function resumeWithPrompt(pane: Pane, prompt: string): Promise<string | nu
   const sessionId = pane.sessionId
   if (!sessionId || panes.get(pane.id) !== pane) return null
   // A session with no files of its own yet (no message so far) cannot be resumed: it stays.
-  if (!sessionInfo(sessionId)) {
+  const known = await knownAfterRescan(
+    sessionId,
+    (id) => sessionInfo(id) !== undefined,
+    async () => {
+      await sessions.refresh()
+      sessionList = await sessions.list()
+    },
+    () => panes.get(pane.id) === pane && pane.sessionId === sessionId,
+  )
+  if (!known) {
     log.info('a session not found in its agent’s files is not restarted', { session: sessionId })
     return null
   }
@@ -3603,6 +3615,7 @@ function createBrowserWindow(windowId: string): BrowserWindow {
     },
   })
   windows.set(windowId, window)
+  closing.windowOpened()
   window.once('ready-to-show', () => {
     startShown()
     window.show()
@@ -3683,7 +3696,7 @@ async function finishClose(windowId: string): Promise<void> {
   saveTimer = undefined
   if (last) {
     const saved = saveProjectsNow()
-    closingLast = true
+    closing.lastWindowClosing()
     await saved
     hangUpWindow(windowId)
   } else {
@@ -3704,7 +3717,7 @@ export async function quitApp(): Promise<void> {
   clearTimeout(saveTimer)
   saveTimer = undefined
   const saved = saveProjectsNow()
-  closingLast = true
+  closing.lastWindowClosing()
   await saved
   for (const w of layout.windows) {
     hangUpWindow(w.id)

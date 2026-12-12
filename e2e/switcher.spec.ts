@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import { expect, type Page, test } from '@playwright/test'
 import { launchApp } from './app'
 import { prepare, SESSION } from './fixtures'
+import { press } from './keys'
 
 const SITE = '9d8c7b6a-5f4e-4d3c-8b2a-1f0e9d8c7b6a'
 const SECRET = '1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d'
@@ -48,7 +49,7 @@ test('AST-32, AST-35 the quick switcher lists the shown project’s visible memb
   const page = launched.window
   try {
     await expect(page.locator('.row')).toHaveCount(3)
-    await page.keyboard.press('Control+Shift+K')
+    await press(page, 'switcher')
     await expect(page.locator('.jump .heading')).toHaveText('Switch session')
     await expect(rows(page)).toHaveCount(2)
     await page.locator('.jump input').fill('AUTH')
@@ -72,7 +73,7 @@ test('AST-35 with Show hidden sessions checked in Add session, the hidden member
     await page.locator('.add-session .show-hidden input').check()
     await page.keyboard.press('Escape')
     await expect(page.locator('.add-session')).toHaveCount(0)
-    await page.keyboard.press('Control+Shift+K')
+    await press(page, 'switcher')
     await expect(rows(page)).toHaveCount(3)
   } finally {
     await launched.close()
@@ -85,8 +86,8 @@ test('AST-34, AST-36, AST-37 part of an id finds it; a second Ctrl+Shift+K opens
   try {
     // The window is ready once its rows are drawn; a key before that reaches no handler yet.
     await expect(page.locator('.row')).toHaveCount(3)
-    await page.keyboard.press('Control+Shift+K')
-    await page.keyboard.press('Control+Shift+K')
+    await press(page, 'switcher')
+    await press(page, 'switcher')
     await expect(page.locator('.jump')).toHaveCount(1)
     await page.locator('.jump input').fill(SITE.slice(0, 8))
     await expect(rows(page)).toHaveCount(1)

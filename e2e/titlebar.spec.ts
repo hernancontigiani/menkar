@@ -4,7 +4,9 @@ import { type ElectronApplication, expect, type Page, test } from '@playwright/t
 import { resolveLook, THEME_NAMES } from '../src/core/theme'
 import { type LaunchedApp, launchApp, savedCursorTab, terminalText } from './app'
 import { clientWork } from './fixtures'
+import { press } from './keys'
 import { near } from './measure'
+import { MAC } from './system'
 
 const act = (page: Page, action: Record<string, unknown>) =>
   page.evaluate(
@@ -60,6 +62,7 @@ async function screenPixel(app: ElectronApplication, x: number, y: number): Prom
 }
 
 test('LOOK-55 (2026-11-09) no menu bar anywhere; Ctrl+R and Ctrl+Shift+I reach nothing', async () => {
+  test.skip(MAC, 'a Mac has its menu bar: its twin is "LOOK-55 on a Mac: …"')
   const launched = await client()
   const { app, window: page } = launched
   try {
@@ -76,8 +79,47 @@ test('LOOK-55 (2026-11-09) no menu bar anywhere; Ctrl+R and Ctrl+Shift+I reach n
       ;(globalThis as unknown as { stillHere: boolean }).stillHere = true
     })
     await page.locator('#session-list').click()
-    await page.keyboard.press('Control+r')
+    await page.keyboard.press('ControlOrMeta+r')
     await page.keyboard.press('Control+Shift+I')
+    await page.waitForTimeout(800)
+    expect(
+      await page.evaluate(() => (globalThis as unknown as { stillHere?: boolean }).stillHere),
+    ).toBe(true)
+    expect(
+      await app.evaluate(({ BrowserWindow }) =>
+        BrowserWindow.getAllWindows().some((w) => w.webContents.isDevToolsOpened()),
+      ),
+    ).toBe(false)
+  } finally {
+    await launched.close()
+  }
+})
+
+test('LOOK-55 on a Mac: the menu bar holds the app’s, Edit and Window menus of the system’s roles; Cmd+R and Cmd+Alt+I reach nothing', async () => {
+  test.skip(!MAC, 'a menu bar on a Mac alone')
+  const launched = await client()
+  const { app, window: page } = launched
+  try {
+    const menus = await app.evaluate(
+      ({ Menu }) =>
+        Menu.getApplicationMenu()?.items.map((menu) => ({
+          role: menu.role ?? null,
+          items: (menu.submenu?.items ?? [])
+            .filter((item) => item.type !== 'separator')
+            .map((item) => item.role ?? item.label),
+        })) ?? null,
+    )
+    expect(menus).toEqual([
+      { role: 'appmenu', items: ['about', 'Settings…', 'hide', 'quit'] },
+      { role: 'editmenu', items: ['undo', 'redo', 'cut', 'copy', 'paste', 'selectall'] },
+      { role: 'windowmenu', items: ['minimize', 'zoom', 'front'] },
+    ])
+    await page.evaluate(() => {
+      ;(globalThis as unknown as { stillHere: boolean }).stillHere = true
+    })
+    await page.locator('#session-list').click()
+    await page.keyboard.press('Meta+r')
+    await page.keyboard.press('Meta+Alt+I')
     await page.waitForTimeout(800)
     expect(
       await page.evaluate(() => (globalThis as unknown as { stillHere?: boolean }).stillHere),
@@ -226,24 +268,24 @@ test('LOOK-59 (2026-11-09) copy and paste without a menu: Ctrl+C / Ctrl+V in a f
       (at?.x ?? 0) + (at?.width ?? 0) / 2,
       (at?.y ?? 0) + (at?.height ?? 0) / 2,
     )
-    await page.keyboard.press('Control+Shift+C')
+    await press(page, 'copy')
     await expect.poll(clip).toBe('copy-me-term')
     await setClip('echo pasted-in-term')
-    await page.keyboard.press('Control+Shift+V')
+    await press(page, 'paste')
     // The paste reads the clipboard first: an Enter pressed at once could arrive before it.
     await expect.poll(() => terminalText(page)).toContain('echo pasted-in-term')
     await page.keyboard.press('Enter')
     await expect.poll(() => terminalText(page)).toContain('\npasted-in-term')
 
-    await page.keyboard.press('Control+Shift+O')
+    await press(page, 'openFile')
     const field = page.locator('.open-file input')
     await field.fill('~/field-text')
-    await field.press('Control+a')
-    await field.press('Control+c')
+    await field.press('ControlOrMeta+a')
+    await field.press('ControlOrMeta+c')
     await expect.poll(clip).toBe('~/field-text')
     await setClip('/pasted/path')
-    await field.press('Control+a')
-    await field.press('Control+v')
+    await field.press('ControlOrMeta+a')
+    await field.press('ControlOrMeta+v')
     await expect(field).toHaveValue('/pasted/path')
     await page.keyboard.press('Escape')
 
@@ -251,12 +293,12 @@ test('LOOK-59 (2026-11-09) copy and paste without a menu: Ctrl+C / Ctrl+V in a f
     await act(page, { type: 'openFilePath', path: join(home, 'note.txt') })
     const editor = page.locator('.tab-body:not(.hidden) .cm-content')
     await editor.click()
-    await page.keyboard.press('Control+a')
-    await page.keyboard.press('Control+c')
+    await page.keyboard.press('ControlOrMeta+a')
+    await page.keyboard.press('ControlOrMeta+c')
     await expect.poll(clip).toBe('editor-line\n')
     await setClip('from-clipboard')
-    await page.keyboard.press('Control+End')
-    await page.keyboard.press('Control+v')
+    await page.keyboard.press('ControlOrMeta+End')
+    await page.keyboard.press('ControlOrMeta+v')
     await expect(editor).toContainText('from-clipboard')
   } finally {
     await launched.close()
@@ -532,7 +574,31 @@ test('LOOK-68 (decision 1.30) the header has one text button "New ▾" (es "Nuev
   }
 })
 
+test('SES-71 on a Mac: New ▾ names the Mac’s keys', async () => {
+  test.skip(!MAC, 'the Mac’s keys show on a Mac alone')
+  const launched = await client({}, [['login']])
+  const { window: page } = launched
+  try {
+    await page.locator('#new-menu').click()
+    const read = await page.locator('.popover .menu-item').evaluateAll((ns) =>
+      ns.map((n) => {
+        const key = n.querySelector('.menu-shortcut')?.textContent ?? ''
+        return [(n.textContent ?? '').replace(key, '').trim(), key]
+      }),
+    )
+    expect(read).toEqual([
+      ['New session', 'Cmd+T'],
+      ['Terminal in this tab', 'Ctrl+`'],
+      ['Open file…', 'Cmd+O'],
+      ['New window', 'Cmd+N'],
+    ])
+  } finally {
+    await launched.close()
+  }
+})
+
 test('SES-71 (decision 1.30) New ▾ holds its items with their keys, and each does its job; nothing advanced, no Continue last, no chat', async () => {
+  test.skip(MAC, 'a Mac names its own keys: its twin is "SES-71 on a Mac: …"')
   const launched = await client({}, [['login']])
   const { app, window: page } = launched
   try {

@@ -5,6 +5,7 @@ import { join } from 'node:path'
 import { expect, test } from '@playwright/test'
 import { launchApp } from './app'
 import { prepare } from './fixtures'
+import { press } from './keys'
 
 test('Ctrl+Shift+V and the menu’s Paste send the clipboard to the agent once; Ctrl+V sends the agent its own ^V and no text', async () => {
   let home = ''
@@ -31,7 +32,7 @@ test('Ctrl+Shift+V and the menu’s Paste send the clipboard to the agent once; 
     await page.locator('.xterm').click()
     await app.evaluate(({ clipboard }) => clipboard.writeText('PASTE-ONCE'))
 
-    await page.keyboard.press('Control+Shift+V')
+    await press(page, 'paste')
     await expect.poll(received).toContain('PASTE-ONCE')
     await page.waitForTimeout(500)
     expect(received()).toBe('PASTE-ONCE')

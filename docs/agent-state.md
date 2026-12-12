@@ -96,9 +96,14 @@ built.
   empty or typed, lets the agent go on.
 - **Line breaks as Python's `splitlines()` counts them**, since that is what the counts were tuned
   on.
-- **The sound through `paplay`**, which Ubuntu's PulseAudio and PipeWire both provide, with
-  Electron's `shell.beep()` when the theme's file or the player is missing. Electron's main process
-  has no audio of its own.
+- **The sound through the system's own player, behind `Platform`**: `paplay` and the freedesktop
+  theme's files on Linux, which Ubuntu's PulseAudio and PipeWire both provide; `afplay` with
+  `/System/Library/Sounds`' Ping (blocked) and Glass (done) on a Mac. Electron's `shell.beep()` when
+  the file or the player is missing. Electron's main process has no audio of its own. A player is
+  never waited on (`afplay` returns when the sound ends, 2.4 s for Tink on the runner), and a sound
+  still playing is not started again, so a burst of notices plays it once.
+- **A desktop notification the system did not show** (macOS reports it; Linux does not) is logged
+  once a run, and the Dock's icon bounces in its place.
 - **The settings are read from `state.json` at each notification.** Notifications are rare, and
   Preferences is not built yet, so nothing else holds them.
 

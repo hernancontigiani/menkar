@@ -4,6 +4,7 @@ import { expect, type Page, test } from '@playwright/test'
 import { workingFolder } from '../tests/factories/processes'
 import { clickToClose, type LaunchedApp, launchApp, savedCursorTab, terminalText } from './app'
 import { CLIENT, clientWork, prepare } from './fixtures'
+import { press } from './keys'
 import { MAC } from './system'
 
 function isAlive(pid: number): boolean {
@@ -256,10 +257,10 @@ test('TRM-22 Ctrl+Shift+C copies the selection as plain text; Ctrl+Shift+V paste
     const at = await word.boundingBox()
     if (!at) throw new Error('no word')
     await page.mouse.dblclick(at.x + at.width / 2, at.y + at.height / 2)
-    await page.keyboard.press('Control+Shift+C')
+    await press(page, 'copy')
     await expect.poll(() => clipboardText(launched)).toBe('copy-me')
     await launched.app.evaluate(({ clipboard }) => clipboard.writeText('echo pasted-$((1+1))'))
-    await page.keyboard.press('Control+Shift+V')
+    await press(page, 'paste')
     // The paste reads the clipboard first: an Enter pressed at once could arrive before it.
     await expect.poll(() => terminalText(page)).toContain('echo pasted-$((1+1))')
     await page.keyboard.press('Enter')
@@ -280,7 +281,7 @@ test('TRM-23, TRM-24 Ctrl+Shift+G finds case-insensitively and scrolls to it; Es
   try {
     await run(page, "echo 'Error: Timeout'; echo axb; seq 1 60", '\n60\n')
     await expect(page.locator('.xterm-rows')).not.toContainText('Error: Timeout')
-    await page.keyboard.press('Control+Shift+G')
+    await press(page, 'find')
     await expect(page.locator('.find-bar input')).toBeFocused()
     await page.keyboard.type('timeout')
     await expect(page.locator('.xterm-rows')).toContainText('Error: Timeout')
@@ -291,7 +292,7 @@ test('TRM-23, TRM-24 Ctrl+Shift+G finds case-insensitively and scrolls to it; Es
     await expect(page.locator('.xterm-decoration-container > *')).toHaveCount(0)
 
     // Only "axb" is on screen: a.b read as a pattern would match it.
-    await page.keyboard.press('Control+Shift+G')
+    await press(page, 'find')
     await page.keyboard.type('a.b')
     await page.keyboard.press('Enter')
     await page.waitForTimeout(300)
@@ -311,7 +312,7 @@ test('TRM-25 after the last match, down wraps to the first', async () => {
     // whatever the scrollback holds; the text goes in at once, so no partial search moves the
     // selection after it is read.
     await run(page, "clear; printf 'ma%sk-%s\\n' r A r B", 'mark-B\n')
-    await page.keyboard.press('Control+Shift+G')
+    await press(page, 'find')
     await page.locator('.find-bar input').fill('mark-')
     await expect.poll(() => selectionTop(page)).not.toBeNull()
     const last = (await selectionTop(page)) ?? 0
@@ -572,7 +573,24 @@ const hasSelection = (page: Page) =>
     .count()
     .then((n) => n > 0)
 
+test('TRM-57 on a Mac: a right click on a terminal names the Mac’s keys', async () => {
+  test.skip(!MAC, 'the Mac’s keys show on a Mac alone')
+  const { launched, page } = await shell()
+  try {
+    await page.locator('.xterm').click({ button: 'right', position: { x: 300, y: 200 } })
+    expect(await menuItems(page)).toEqual([
+      'CopyCmd+C (disabled)',
+      'PasteCmd+V',
+      'Select all',
+      'Find…Cmd+F',
+    ])
+  } finally {
+    await launched.close()
+  }
+})
+
 test('TRM-57 (decision 1.20) a right click on a terminal: Copy (disabled with no selection), Paste, Select all, Find…, each with its keys; the selection survives; Esc and a click outside close it', async () => {
+  test.skip(MAC, 'a Mac names its own keys: its twin is "TRM-57 on a Mac: …"')
   const { launched, page } = await shell()
   try {
     await page.locator('.xterm').click({ button: 'right', position: { x: 300, y: 200 } })
@@ -613,7 +631,7 @@ test('TRM-57 (decision 1.20) a right click on a terminal: Copy (disabled with no
 
     await page.locator('.xterm').click({ button: 'right', position: { x: 300, y: 300 } })
     await page.locator('.popover .menu-item', { hasText: 'Select all' }).click()
-    await page.keyboard.press('Control+Shift+C')
+    await press(page, 'copy')
     await expect.poll(() => clipboardText(launched)).toContain('pasted-by-5')
     await page.locator('.xterm').click({ button: 'right', position: { x: 300, y: 300 } })
     await page.locator('.popover .menu-item', { hasText: 'Find…' }).click()

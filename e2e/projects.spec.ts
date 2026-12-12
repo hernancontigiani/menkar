@@ -12,6 +12,7 @@ import { expect, type Page, test } from '@playwright/test'
 import type { MenkarApi } from '../src/shared/ipc'
 import { clickToClose, launchApp, savedState } from './app'
 import { CLIENT, CLIENT_NAMES, clientWork } from './fixtures'
+import { press } from './keys'
 import { middayZone } from './midday'
 
 type PageGlobals = { menkar: MenkarApi }
@@ -773,21 +774,21 @@ test('PRJ-44 Ctrl+Shift+N opens a window on the next free project, with no tabs;
     await act(page, { type: 'switchProject', project: 'cccccccccccc' })
     await page.locator('#content').click({ position: { x: 40, y: 60 } })
     const opened = launched.app.waitForEvent('window')
-    await page.keyboard.press('Control+Shift+N')
+    await press(page, 'newWindow')
     const third = await opened
     await expect(third.locator('#project-button .project-name')).toHaveText('Third')
     await expect(third.locator('.tab')).toHaveCount(0)
 
     await page.bringToFront()
     await page.locator('#content').click({ position: { x: 40, y: 60 } })
-    await page.keyboard.press('Control+Shift+N')
+    await press(page, 'newWindow')
     await expect(dialog(page).locator('.heading')).toHaveText('New project')
     await dialog(page).locator('input').fill('')
     await dialog(page).locator('button', { hasText: 'Save' }).click()
     await expect(dialog(page).locator('.heading')).toHaveText('No new window')
     await expect(dialog(page).locator('.body')).toHaveText('A project needs a name.')
     await dialog(page).locator('button').first().click()
-    await page.keyboard.press('Control+Shift+N')
+    await press(page, 'newWindow')
     const ops = launched.app.waitForEvent('window')
     await dialog(page).locator('input').fill('Ops')
     await dialog(page).locator('button', { hasText: 'Save' }).click()
@@ -1069,7 +1070,7 @@ test('PRJ-63 (decision 1.25) the quick switcher lists a hidden member, dimmed; o
     await rowMenu(page, CLIENT.long, 'Hide')
     await expect.poll(() => listedRows(page)).toEqual([CLIENT.login, CLIENT.api])
     await page.locator('#session-list').click()
-    await page.keyboard.press('Control+Shift+K')
+    await press(page, 'switcher')
     const entry = page.locator('.jump-row', { hasText: 'abcdefghij' })
     await expect(entry).toHaveClass(/hidden-member/)
     await page.locator('.jump-head input').fill('abcdef')

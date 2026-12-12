@@ -1,4 +1,6 @@
-import type { BrowserWindow, TitleBarOverlay } from 'electron'
+import type { BrowserWindow, MenuItemConstructorOptions, TitleBarOverlay } from 'electron'
+import type { AskingWindow } from './fonts'
+import type { MenuSettings } from './menu'
 
 export interface Process {
   readonly pid: number
@@ -60,4 +62,12 @@ export interface Platform {
   // The window buttons' look when the window is made, and when its theme or size changes.
   titleBarOverlay(bar: TitleBar): TitleBarOverlay
   recolorTitleBar(window: BrowserWindow, bar: TitleBar): void
+  // The application menu; null for none.
+  menu(settings: MenuSettings): MenuItemConstructorOptions[] | null
+  // The sound a blocked and a done session play, and how one is played; `beep` when it cannot be.
+  readonly sounds: Readonly<Record<'blocked' | 'done', string>>
+  playSound(file: string, beep: () => void): void
+  // The installed monospace families, one per line, aliases after commas; `asking` is the window
+  // that wants them.
+  monospaceFonts(asking: AskingWindow): Promise<string>
 }

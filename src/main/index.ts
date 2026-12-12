@@ -3,7 +3,7 @@ import { homedir } from 'node:os'
 import { join, resolve as resolvePath } from 'node:path'
 import { app, type IpcMainEvent, type IpcMainInvokeEvent, ipcMain, Menu } from 'electron'
 import { terminalPathExists } from '../core/files/exists'
-import { catalog, chooseLanguage, setLanguage } from '../core/i18n'
+import { catalog, chooseLanguage, setLanguage, t } from '../core/i18n'
 import { asksVersion, cliArguments, DETACHED, shouldDetach } from '../core/launch'
 import { addSink, log, openFileSink } from '../core/log'
 import { LOGIN_ENV_WAIT_MS, takesLoginEnvironment, withLoginEnvironment } from '../core/loginenv'
@@ -21,6 +21,7 @@ import { startContextReadings } from './context'
 import { startControl, stopControl } from './control'
 import { readLoginEnvironment } from './loginenv'
 import { watchPaneStarts } from './pane-starts'
+import { platform } from './platform'
 import { registerPreferencesIpc, setStartLanguage } from './preferences'
 import { projectsSnapshot, startProjects } from './projects'
 import { allReaped, reaping } from './reap'
@@ -30,6 +31,7 @@ import { currentTasks, startTasks } from './tasks'
 import { userShell } from './terminal'
 import { startTopics } from './topics'
 import { currentMemberships, startUsagePasses } from './usage'
+import { openSettings } from './windows'
 import {
   controlHandlers,
   deliverFiles,
@@ -122,9 +124,6 @@ async function start(): Promise<void> {
     Object.assign(process.env, withLoginEnvironment(process.env, await login))
     startPhase('login shell’s environment')
   }
-  // No application menu anywhere: its bar sat between the frame and the header, and its
-  // accelerators (reload, DevTools, close the window, quit) fired over the terminal's keys.
-  Menu.setApplicationMenu(null)
   // The language setting is read once, before any window opens; a change waits for a restart.
   const startSettings = settingsOf(await loadState())
   setUiZoom(startSettings.ui_scale)
@@ -132,6 +131,8 @@ async function start(): Promise<void> {
   language = chooseLanguage(chosen || undefined, app.getPreferredSystemLanguages())
   setStartLanguage(chosen)
   setLanguage(language)
+  const menu = platform().menu({ label: t('menu.settings'), open: () => openSettings() })
+  Menu.setApplicationMenu(menu ? Menu.buildFromTemplate(menu) : null)
   startPhase('state read')
   try {
     const file = await openFileSink(logFile(), LOG_FILE_MAX_BYTES)

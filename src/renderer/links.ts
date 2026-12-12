@@ -2,8 +2,9 @@ import { WebLinksAddon } from '@xterm/addon-web-links'
 import type { IBufferLine, ILink, ILinkProvider, Terminal } from '@xterm/xterm'
 import { now } from '../core/clock'
 import { findPaths, linkUrl } from '../core/links'
+import { commandHeld } from '../core/shortcuts'
 
-// Links in a terminal open with Ctrl+click, as in GNOME Terminal: a plain click still selects. A
+// Links in a terminal open with Ctrl+click, as in GNOME Terminal (Cmd+click on a Mac): a plain click still selects. A
 // file the editor opens goes to a file tab, anything else to the system; Ctrl+Shift+click sends a
 // file to the system's app too. Three kinds: an address printed in the output, joined across the
 // rows it wraps over, an OSC 8 hyperlink of any scheme, and a plain path that is on disk. A link is underlined on hover; the hand shows only while Ctrl is
@@ -11,7 +12,7 @@ import { findPaths, linkUrl } from '../core/links'
 // rest of the window is never restyled for a Ctrl press.
 
 function open(event: MouseEvent, uri: string): void {
-  if (!event.ctrlKey) return
+  if (!commandHeld(event, window.menkar.system)) return
   const url = linkUrl(uri)
   if (url) void window.menkar.window.act({ type: 'openExternal', url, system: event.shiftKey })
 }
@@ -20,7 +21,7 @@ let over: HTMLElement | null = null
 
 function hover(term: Terminal, event: MouseEvent): void {
   over = term.element ?? null
-  over?.classList.toggle('ctrl-held', event.ctrlKey)
+  over?.classList.toggle('ctrl-held', commandHeld(event, window.menkar.system))
 }
 
 function leave(): void {
@@ -29,8 +30,9 @@ function leave(): void {
 }
 
 function held(event: KeyboardEvent): void {
-  if (over && over.classList.contains('ctrl-held') !== event.ctrlKey)
-    over.classList.toggle('ctrl-held', event.ctrlKey)
+  const down = commandHeld(event, window.menkar.system)
+  if (over && over.classList.contains('ctrl-held') !== down)
+    over.classList.toggle('ctrl-held', down)
 }
 
 // Whether a path is on disk, asked of main once per path for a few seconds: xterm asks for a row's
@@ -91,7 +93,7 @@ function pathLinks(term: Terminal): ILinkProvider {
               },
               text: f.path,
               activate: (event) => {
-                if (event.ctrlKey)
+                if (commandHeld(event, window.menkar.system))
                   void window.menkar.window.act({
                     type: 'openTerminalPath',
                     path: f.path,

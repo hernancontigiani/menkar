@@ -302,6 +302,13 @@ ends a turn. The skills that teach agents to use these tools ship with Menkar as
     - A parent whose tab's agent has no waker (`mainKit.waker`: Claude's posts to the socket,
       Codex's runs `codex queue`, `docs/agents.md`), or no entry in the registry, is logged and not
       woken. `wakeSession` returns what the post did.
+    - A post accepted while the orchestrator's pane is blocked waits behind its card, held by pane
+      (decision 1.242, `docs/orchestration.md`).
+    - A waker that ends an idle session and resumes it with the wake (Cursor's, `docs/agents.md`)
+      first looks for the session in the list; one not there yet is looked for once more, the
+      agents' folders read again (`knownAfterRescan`, `src/main/known.ts`), since a folder's watch
+      can miss a new transcript (macOS's do) and the list's own reread is a minute away. Still
+      missing, it is not restarted, and the wake stays held for its next turn end.
   - Nothing is typed into a terminal.
 - **The orchestrator's wakes and its inbox** (decision 1.178, 2026-11-18), in a project with the mode
   on whose orchestrator's kit has an inbox:

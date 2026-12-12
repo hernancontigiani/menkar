@@ -82,7 +82,7 @@ function row(
 }
 
 function toggle(
-  key: 'show_folder_path' | 'notify_idle' | 'notify_sound' | 'reopen_tabs',
+  key: 'show_folder_path' | 'notify_idle' | 'notify_sound' | 'option_as_alt' | 'reopen_tabs',
 ): HTMLElement {
   const input = el('input', { type: 'checkbox', role: 'switch', 'data-key': key })
   input.checked = settings[key]
@@ -401,7 +401,14 @@ function languageSection(): HTMLElement {
 // shown, the rest is built once.
 const SECTIONS: Record<SettingsSection, () => HTMLElement | Promise<HTMLElement>> = {
   appearance: appearanceSection,
-  terminal: () => group(null, [scrollbackRow()]),
+  // Option is a Mac's key alone: elsewhere the row would offer nothing.
+  terminal: () =>
+    group(null, [
+      scrollbackRow(),
+      ...(window.menkar.system === 'mac'
+        ? [row(t('prefs.optionAsAlt'), t('prefs.optionAsAltSubtitle'), toggle('option_as_alt'))]
+        : []),
+    ]),
   sessions: () =>
     el(
       'div',

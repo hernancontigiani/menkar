@@ -162,3 +162,9 @@ Cursor) takes the newest session of that folder modified since the tab started, 
 
 > Left on 2026-12-12: GitHub's Mac did not show the typed line (plan 49, block 3's run).
   **On macOS what is typed is `. '<file>'`** (2026-12-11): the terminal there holds at most 1,024 bytes
+
+> Left on 2026-12-12: a Mac has its menu bar of roles; Linux keeps none.
+- **No application menu** (`Menu.setApplicationMenu(null)`): its bar was a third one between the
+  frame and the header, and its accelerators (reload, DevTools, close the window, quit) fired over
+  the terminal's keys. No key of Menkar's came from it; copy and paste are Chromium's own in fields
+  and the editor, and the terminal's `Ctrl+Shift+C` / `Ctrl+Shift+V`.

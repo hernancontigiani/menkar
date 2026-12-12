@@ -125,11 +125,17 @@ are shaped this way.
 - **Windows of their own, not dialogs inside the main window**: a page of their own keeps Settings
   and Usage out of the main window's renderer, which another session builds, and gives the
   Usage window the size and life of its own the spec asks for.
-- **The Font row lists the installed monospace families (`fc-list`) with a size**: Electron has no
-  system font chooser. The setting's form is `"Family Size"`, which the terminals read. A size with the default family is stored as `monospace <size>` (2026-11-10), the alias
-  the terminals fall back to, and the row shows it as the default again. It used to store nothing,
-  so a size change with the default family was lost. The default family at 10 pt stays the empty
-  setting.
+- **The Font row lists the installed monospace families with a size**: Electron has no system font
+  chooser. On Linux they are `fc-list`'s; on a Mac, `queryLocalFonts()` run in the Settings window
+  that asks (a file page is a secure context, and Chromium asks the person nothing), keeping the
+  families whose i and W are as wide, with a 5 s limit. Both lists drop emoji, symbol and dingbat
+  fonts by name (Wingdings 2 draws pictures of one width), and the list is read once a run. The
+  setting's form is `"Family Size"`, which the terminals read. A size with the default family is
+  stored as `monospace <size>` (2026-11-10), the alias the terminals fall back to, and the row
+  shows it as the default again. It used to store nothing, so a size change with the default family
+  was lost. The default family at 10 pt stays the empty setting.
+- **Use Option as Alt** (Settings → Terminal, a Mac only; off): Option types its characters, @ or [
+  on several layouts, unless the person makes it the agents' Alt (Option+P in Claude Code).
 - **The earlier-turns dialog uses the system's date picker** instead of an always-open month
   calendar. It picks the same day, today minus seven by default.
 - **The usage passes get the current projects' memberships** (`currentMemberships()`). They were

@@ -3,7 +3,7 @@ import { SearchAddon } from '@xterm/addon-search'
 import { type ITheme, Terminal } from '@xterm/xterm'
 import { OutputJoin } from '../core/output'
 import type { Settings } from '../core/settings'
-import { matchShortcut, type ShortcutOf } from '../core/shortcuts'
+import { matchShortcut, type ShortcutOf, shortcutLabel } from '../core/shortcuts'
 import type { Look } from '../core/theme'
 import type { PaneView } from '../shared/workspace'
 import { el, icon } from './dom'
@@ -125,6 +125,7 @@ export function applyTerminalLook(settings: Settings, look: Look): void {
     view.term.options.fontFamily = font.family
     view.term.options.fontSize = font.size
     view.term.options.scrollback = settings.scrollback
+    view.term.options.macOptionIsMeta = settings.option_as_alt
     refit(view)
   }
 }
@@ -167,7 +168,7 @@ function toggleFind(view: View): void {
     findClose: () => closeFind(view),
   }
   input.addEventListener('keydown', (event) => {
-    const id = matchShortcut('find', event)
+    const id = matchShortcut('find', event, window.menkar.system)
     if (!id) return
     findActions[id]()
     event.preventDefault()
@@ -198,6 +199,7 @@ function create(pane: PaneView, label?: string): View {
     fontFamily: font.family,
     fontSize: font.size,
     scrollback: lastSettings?.scrollback ?? 10_000,
+    macOptionIsMeta: lastSettings?.option_as_alt ?? false,
     theme: themeOf(lastLook),
     allowProposedApi: true,
     scrollOnUserInput: true,
@@ -219,7 +221,11 @@ function create(pane: PaneView, label?: string): View {
   // view stays where the reader left it.
   const jump = el(
     'button',
-    { class: 'jump-bottom', title: t('terminal.jumpBottom'), hidden: '' },
+    {
+      class: 'jump-bottom',
+      title: t('terminal.jumpBottom', { key: shortcutLabel('bottom', window.menkar.system) }),
+      hidden: '',
+    },
     icon('down'),
   )
   frame.append(jump)
@@ -272,7 +278,7 @@ function create(pane: PaneView, label?: string): View {
   term.attachCustomKeyEventHandler((event) => {
     if (isAppKey(event)) return false
     // Every other modified End is the agent's (xterm sends it on); only the table's is the view's.
-    const id = matchShortcut('terminal', event)
+    const id = matchShortcut('terminal', event, window.menkar.system)
     // A read-only pane keeps the view's keys (copy, find, the end) and drops the rest, for keydown
     // and keypress alike; Chromium must not type it into xterm's textarea either.
     if (!id && readOnlyPanes.has(pane.id)) {
@@ -296,7 +302,7 @@ function create(pane: PaneView, label?: string): View {
       [
         {
           label: t('terminal.copy'),
-          shortcut: 'Ctrl+Shift+C',
+          shortcut: shortcutLabel('copy', window.menkar.system),
           disabled: !term.hasSelection(),
           run: () => {
             void window.menkar.window.act({ type: 'copyText', text: selection })
@@ -305,7 +311,7 @@ function create(pane: PaneView, label?: string): View {
         },
         {
           label: t('terminal.paste'),
-          shortcut: 'Ctrl+Shift+V',
+          shortcut: shortcutLabel('paste', window.menkar.system),
           disabled: readOnlyPanes.has(pane.id),
           run: () => {
             pasteClipboard()
@@ -321,7 +327,7 @@ function create(pane: PaneView, label?: string): View {
         },
         {
           label: t('terminal.find'),
-          shortcut: 'Ctrl+Shift+G',
+          shortcut: shortcutLabel('find', window.menkar.system),
           run: () => {
             if (!view.findBar) toggleFind(view)
             else view.findBar.querySelector('input')?.focus()
@@ -377,6 +383,13 @@ export function setPaneBanner(paneId: string, banner: PaneBanner | null, readOnl
       el('span', { class: 'bar-text' }, banner.text),
       button,
     ),
+  )
+}
+
+// The button of a pane's banner, if it shows one.
+export function paneBannerButton(paneId: string): HTMLButtonElement | null {
+  return (
+    views.get(paneId)?.root.querySelector<HTMLButtonElement>(':scope > .pane-banner button') ?? null
   )
 }
 

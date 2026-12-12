@@ -515,7 +515,7 @@ test('decision 1.97: "Move to Trash" on a file open in a file tab trashes it and
     await row('dirty.md').dblclick()
     await expect(tab('dirty.md')).toHaveCount(1)
     await page.locator('.tab-body:not(.hidden) .cm-content').click()
-    await page.keyboard.press('Control+End')
+    await page.keyboard.press('ControlOrMeta+End')
     await page.keyboard.type('edited')
     await trash('dirty.md')
     const question = page.locator('.dialog')
