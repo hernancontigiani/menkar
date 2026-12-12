@@ -368,6 +368,18 @@ describe('the package formats to build', () => {
     expect(() => packageTargets(['--targets', '--flavour'], 'menkar')).toThrow(/missing/)
     expect(() => packageTargets(['--targets', 'deb,rpm'], 'sandbox')).toThrow(/\.deb only/)
   })
+  test('the .dmg is built on a Mac alone, by itself, and a Mac builds it by default', () => {
+    expect(packageTargets([], 'menkar', 'darwin')).toEqual(['dmg'])
+    expect(packageTargets(['--targets', 'dmg'], 'menkar', 'darwin')).toEqual(['dmg'])
+    expect(packageTargets([], 'menkar', 'linux')).toEqual(['deb'])
+    expect(() => packageTargets(['--targets', 'dmg'], 'menkar', 'linux')).toThrow(
+      /\.dmg is built on a Mac/,
+    )
+    expect(() => packageTargets(['--targets', 'deb'], 'menkar', 'darwin')).toThrow(
+      /a Mac builds the \.dmg alone/,
+    )
+    expect(() => packageTargets(['--targets', 'dmg'], 'sandbox', 'darwin')).toThrow(/\.deb only/)
+  })
 })
 
 // `rpm -qp --info`, `--requires` and `--scripts` recorded from a real `--targets deb,rpm` build

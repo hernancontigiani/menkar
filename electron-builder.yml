@@ -16,6 +16,12 @@ linux:
   target:
     - target: deb
       arch: [x64]
+  # /usr/bin/<executable> reaches this script, which runs the commands that print and end as plain
+  # Node before Chromium starts, and the app otherwise (decision 1.220). It is named after the
+  # executable, so each flavour has its own.
+  extraFiles:
+    - from: build/linux/launcher.sh
+      to: bin/${productFilename}
   category: Development
   icon: build/icons
   synopsis: Orchestrate Claude Code, Cursor, Codex and OpenCode, each in a real terminal
@@ -64,9 +70,21 @@ rpm:
 extraResources:
   - from: plugin
     to: plugin
-# /usr/bin/<executable> reaches this script, which runs the commands that print and end as plain
-# Node before Chromium starts, and the app otherwise (decision 1.220). It is named after the
-# executable, so each flavour has its own.
-extraFiles:
-  - from: build/linux/launcher.sh
-    to: bin/${productFilename}
+# Apple silicon alone, signed ad hoc: electron-builder signs ad hoc only when `-` is named here.
+mac:
+  target:
+    - target: dmg
+      arch: [arm64]
+  identity: '-'
+  category: public.app-category.developer-tools
+  icon: build/icons/512x512.png
+  # node-pty ships every platform's prebuilt binaries; the .dmg keeps darwin-arm64's, a fallback to
+  # the rebuilt one, so that it holds nothing a Mac on Apple silicon cannot run.
+  files:
+    - '!node_modules/node-pty/prebuilds/{darwin-x64,win32-*}/**'
+  # A link from the person's PATH reaches this script, as /usr/bin/menkar reaches Linux's.
+  extraResources:
+    - from: build/mac/launcher.sh
+      to: bin/menkar
+dmg:
+  artifactName: Menkar_${version}_${arch}.${ext}

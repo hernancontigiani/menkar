@@ -654,6 +654,8 @@ export const en = {
     "Each piece is added to one of Cursor's files only when you turn it on, and taken out when you turn it off; the rest of the file stays as you had it. A copy of the file is kept before every change.",
   'integrations.agentNotFound':
     '{command} was not found on the PATH: these can be turned on once it is installed.',
+  'integrations.moveToApplications':
+    'Move Menkar to Applications first: from anywhere else its path can change, and these settings would point to a Menkar that is gone.',
   'integrations.agentSandbox':
     "These entries run Menkar Sandbox's own program: turn them off here before uninstalling Menkar Sandbox.",
   'integrations.agentItemUnknown': 'Menkar has no such setting.',

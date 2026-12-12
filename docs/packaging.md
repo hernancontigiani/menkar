@@ -545,6 +545,43 @@ curl -fLO https://github.com/hernancontigiani/menkar/releases/latest/download/me
 sudo dnf install ./menkar.x86_64.rpm
 ```
 
+## The .dmg (macOS, Apple silicon)
+
+`node scripts/package.mjs --targets dmg` builds `Menkar_<version>_arm64.dmg`, on a Mac alone: a Mac
+builds it by default and nothing else, and Linux refuses it with a sentence, since electron-builder
+signs and packs it with the Mac's own tools. CI's `package` job in `checks-macos.yml` builds it on
+every pull request, checks it, and runs the version, terminal, hang-up and integrations specs on the
+app copied out of it (`MENKAR_E2E_EXECUTABLE`); the `.dmg` is that run's artifact `macos-dmg`.
+
+- **Signed ad hoc** (`identity: '-'`), in a pull request's build too: electron-builder skips signing
+  there unless `CSC_FOR_PULL_REQUEST` is set, which the `package` job sets on its build step alone (the
+  identity is ad hoc and the workflow reaches no secret). electron-builder signs ad hoc only when asked
+  by that name. Every
+  binary, `spawn-helper` included, carries the ad-hoc signature with the hardened runtime, and
+  `codesign --verify --deep --strict` passes on the bundle. Gatekeeper still asks the person once,
+  the first time it opens: an ad-hoc signature is not a notarized one.
+- **The bundle's build number (`CFBundleVersion`) is the commit count alone**
+  (`-c.mac.bundleVersion=<count>`): Apple allows at most three numbers joined by dots, and
+  electron-builder's default joins the version and the build number (`1.0.1.638`). The count is the
+  same number the `.deb`'s revision starts with, so the two packages of one commit match. Two builds
+  of one commit, one with uncommitted changes, get the same number, which the `.deb`'s `.dirty.<time>`
+  tells apart and a bundle cannot. `CFBundleShortVersionString` is `package.json`'s version.
+- **The launcher** is `Contents/Resources/bin/menkar` (`build/mac/launcher.sh`), with Linux's three
+  rules; it starts `Contents/MacOS/menkar`. A `.dmg` has no post-install, so the person links it
+  onto their PATH themselves.
+- **node-pty's prebuilt binaries for other platforms are left out of the `.dmg`** (`mac.files`):
+  `darwin-x64` and `win32-*`. `darwin-arm64`'s stay, node-pty's fallback after the rebuilt
+  `build/Release`. The `.deb` and `.rpm` still carry all four.
+- **The integrations that write the app's path** into a person's files (Claude Code's statusline,
+  the agents' items) are refused while the app runs outside Applications
+  (`app.isInApplicationsFolder()`): opened from the `.dmg` or from Downloads, its path changes.
+- **`scripts/check-package-mac.mjs`** mounts the `.dmg` and checks the files a user needs, the
+  programs in `app.asar`, the plugin, `spawn-helper` unpacked and executable, the launcher, arm64
+  alone in every Mach-O file, each one signed, the strict verify, the version and build number, the
+  category, and no update feed. `--record <folder>` writes what it read; its logic is tested on Linux
+  over such a recording in `tests/data/package/mac/`, whose README names the run it came from.
+  Record again from a real build when the package changes, never by hand.
+
 ## Cutting a release
 
 A release is cut by a session, checked by the machine and a release-reviewer, and published by

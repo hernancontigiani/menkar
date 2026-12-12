@@ -89,6 +89,7 @@ export const linux: Platform = {
   // None: its bar sat between the frame and the header, and its accelerators (reload, DevTools,
   // close the window, quit) fired over the terminal's keys.
   menu: () => null,
+  appMovable: false,
   sounds: SOUNDS,
   playSound: soundPlayer({
     start: (file) => spawn('paplay', [file], { stdio: 'ignore', detached: true }),

@@ -1,0 +1,95 @@
+== /var/folders/q2/p1t6rgxj5fj32g1dc7dmd49r0000gn/T/menkar-dmg-huskHV/Menkar.app/Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework
+arm64
+Identifier=com.github.Electron.framework
+CodeDirectory v=20500 size=402782 flags=0x10002(adhoc,runtime) hashes=12580+3 location=embedded
+Signature=adhoc
+== /var/folders/q2/p1t6rgxj5fj32g1dc7dmd49r0000gn/T/menkar-dmg-huskHV/Menkar.app/Contents/Frameworks/Electron Framework.framework/Versions/A/Helpers/app_shim_loader
+arm64
+Identifier=app_shim_loader-555549444c4c441855553144a1dd27562eaadea1
+CodeDirectory v=20500 size=505 flags=0x10002(adhoc,runtime) hashes=4+7 location=embedded
+Signature=adhoc
+== /var/folders/q2/p1t6rgxj5fj32g1dc7dmd49r0000gn/T/menkar-dmg-huskHV/Menkar.app/Contents/Frameworks/Electron Framework.framework/Versions/A/Helpers/chrome_crashpad_handler
+arm64
+Identifier=chrome_crashpad_handler-555549444c4c441255553144a19f3aaf8933fe7e
+CodeDirectory v=20500 size=2753 flags=0x10002(adhoc,runtime) hashes=74+7 location=embedded
+Signature=adhoc
+== /var/folders/q2/p1t6rgxj5fj32g1dc7dmd49r0000gn/T/menkar-dmg-huskHV/Menkar.app/Contents/Frameworks/Electron Framework.framework/Versions/A/Libraries/libffmpeg.dylib
+arm64
+Identifier=libffmpeg-555549444c4c44d055553144a13bb3351ce5fb0a
+CodeDirectory v=20500 size=4659 flags=0x10002(adhoc,runtime) hashes=139+2 location=embedded
+Signature=adhoc
+== /var/folders/q2/p1t6rgxj5fj32g1dc7dmd49r0000gn/T/menkar-dmg-huskHV/Menkar.app/Contents/Frameworks/Electron Framework.framework/Versions/A/Libraries/libvk_swiftshader.dylib
+arm64
+Identifier=libvk_swiftshader-555549444c4c44f855553144a1678be3bca6263a
+CodeDirectory v=20500 size=32155 flags=0x10002(adhoc,runtime) hashes=998+2 location=embedded
+Signature=adhoc
+== /var/folders/q2/p1t6rgxj5fj32g1dc7dmd49r0000gn/T/menkar-dmg-huskHV/Menkar.app/Contents/Frameworks/Mantle.framework/Versions/A/Mantle
+arm64
+Identifier=com.electron.mantle
+CodeDirectory v=20500 size=468 flags=0x10002(adhoc,runtime) hashes=8+3 location=embedded
+Signature=adhoc
+== /var/folders/q2/p1t6rgxj5fj32g1dc7dmd49r0000gn/T/menkar-dmg-huskHV/Menkar.app/Contents/Frameworks/Menkar Helper (GPU).app/Contents/MacOS/Menkar Helper (GPU)
+arm64
+Identifier=io.github.hernancontigiani.Menkar.helper.GPU
+CodeDirectory v=20500 size=813 flags=0x10002(adhoc,runtime) hashes=14+7 location=embedded
+Signature=adhoc
+== /var/folders/q2/p1t6rgxj5fj32g1dc7dmd49r0000gn/T/menkar-dmg-huskHV/Menkar.app/Contents/Frameworks/Menkar Helper (Plugin).app/Contents/MacOS/Menkar Helper (Plugin)
+arm64
+Identifier=io.github.hernancontigiani.Menkar.helper.Plugin
+CodeDirectory v=20500 size=816 flags=0x10002(adhoc,runtime) hashes=14+7 location=embedded
+Signature=adhoc
+== /var/folders/q2/p1t6rgxj5fj32g1dc7dmd49r0000gn/T/menkar-dmg-huskHV/Menkar.app/Contents/Frameworks/Menkar Helper (Renderer).app/Contents/MacOS/Menkar Helper (Renderer)
+arm64
+Identifier=io.github.hernancontigiani.Menkar.helper.Renderer
+CodeDirectory v=20500 size=818 flags=0x10002(adhoc,runtime) hashes=14+7 location=embedded
+Signature=adhoc
+== /var/folders/q2/p1t6rgxj5fj32g1dc7dmd49r0000gn/T/menkar-dmg-huskHV/Menkar.app/Contents/Frameworks/Menkar Helper.app/Contents/MacOS/Menkar Helper
+arm64
+Identifier=io.github.hernancontigiani.Menkar.helper
+CodeDirectory v=20500 size=809 flags=0x10002(adhoc,runtime) hashes=14+7 location=embedded
+Signature=adhoc
+== /var/folders/q2/p1t6rgxj5fj32g1dc7dmd49r0000gn/T/menkar-dmg-huskHV/Menkar.app/Contents/Frameworks/ReactiveObjC.framework/Versions/A/ReactiveObjC
+arm64
+Identifier=com.electron.reactive
+CodeDirectory v=20500 size=918 flags=0x10002(adhoc,runtime) hashes=22+3 location=embedded
+Signature=adhoc
+== /var/folders/q2/p1t6rgxj5fj32g1dc7dmd49r0000gn/T/menkar-dmg-huskHV/Menkar.app/Contents/Frameworks/Squirrel.framework/Versions/A/Resources/ShipIt
+arm64
+Identifier=ShipIt-555549444c4c442f55553144a118b8430bfbbbee
+CodeDirectory v=20500 size=624 flags=0x10002(adhoc,runtime) hashes=8+7 location=embedded
+Signature=adhoc
+== /var/folders/q2/p1t6rgxj5fj32g1dc7dmd49r0000gn/T/menkar-dmg-huskHV/Menkar.app/Contents/Frameworks/Squirrel.framework/Versions/A/Squirrel
+arm64
+Identifier=com.github.Squirrel
+CodeDirectory v=20500 size=660 flags=0x10002(adhoc,runtime) hashes=14+3 location=embedded
+Signature=adhoc
+== /var/folders/q2/p1t6rgxj5fj32g1dc7dmd49r0000gn/T/menkar-dmg-huskHV/Menkar.app/Contents/MacOS/menkar
+arm64
+Identifier=io.github.hernancontigiani.Menkar
+CodeDirectory v=20500 size=450 flags=0x10002(adhoc,runtime) hashes=3+7 location=embedded
+Signature=adhoc
+== /var/folders/q2/p1t6rgxj5fj32g1dc7dmd49r0000gn/T/menkar-dmg-huskHV/Menkar.app/Contents/Resources/app.asar.unpacked/node_modules/node-pty/bin/darwin-arm64-150/node-pty.node
+arm64
+Identifier=node-pty-55554944a0f707417f9e3fc68245b5c6fef55410
+CodeDirectory v=20500 size=402 flags=0x10002(adhoc,runtime) hashes=6+2 location=embedded
+Signature=adhoc
+== /var/folders/q2/p1t6rgxj5fj32g1dc7dmd49r0000gn/T/menkar-dmg-huskHV/Menkar.app/Contents/Resources/app.asar.unpacked/node_modules/node-pty/build/Release/pty.node
+arm64
+Identifier=pty-55554944a0f707417f9e3fc68245b5c6fef55410
+CodeDirectory v=20500 size=397 flags=0x10002(adhoc,runtime) hashes=6+2 location=embedded
+Signature=adhoc
+== /var/folders/q2/p1t6rgxj5fj32g1dc7dmd49r0000gn/T/menkar-dmg-huskHV/Menkar.app/Contents/Resources/app.asar.unpacked/node_modules/node-pty/build/Release/spawn-helper
+arm64
+Identifier=spawn-helper-555549446c041eb8c1f13bb6954dd542125a948f
+CodeDirectory v=20500 size=470 flags=0x10002(adhoc,runtime) hashes=3+7 location=embedded
+Signature=adhoc
+== /var/folders/q2/p1t6rgxj5fj32g1dc7dmd49r0000gn/T/menkar-dmg-huskHV/Menkar.app/Contents/Resources/app.asar.unpacked/node_modules/node-pty/prebuilds/darwin-arm64/pty.node
+arm64
+Identifier=pty-55554944333b9b8f3dbd3733bbb3bc6679a9760c
+CodeDirectory v=20500 size=397 flags=0x10002(adhoc,runtime) hashes=6+2 location=embedded
+Signature=adhoc
+== /var/folders/q2/p1t6rgxj5fj32g1dc7dmd49r0000gn/T/menkar-dmg-huskHV/Menkar.app/Contents/Resources/app.asar.unpacked/node_modules/node-pty/prebuilds/darwin-arm64/spawn-helper
+arm64
+Identifier=spawn-helper-5555494460f211a3506a3f4f8c172e450703d62e
+CodeDirectory v=20500 size=502 flags=0x10002(adhoc,runtime) hashes=4+7 location=embedded
+Signature=adhoc

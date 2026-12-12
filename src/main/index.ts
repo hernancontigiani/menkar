@@ -12,6 +12,7 @@ import { settingsOf } from '../core/settings'
 import { loadState } from '../core/state'
 import type { InvokeChannel, InvokeChannels, SendChannel, SendChannels } from '../shared/ipc'
 import { importActivity, recordPresent, startActivity, writeQuit } from './activity'
+import { setAppPlaced } from './agent-integrations'
 import { startAgentVersions } from './agent-versions'
 import { startAgentState } from './agentstate'
 import { closeAllChats, registerChatIpc } from './chat'
@@ -133,6 +134,8 @@ async function start(): Promise<void> {
   setLanguage(language)
   const menu = platform().menu({ label: t('menu.settings'), open: () => openSettings() })
   Menu.setApplicationMenu(menu ? Menu.buildFromTemplate(menu) : null)
+  // A packaged app alone: one run from the repository's own Electron stays where it is.
+  if (platform().appMovable && app.isPackaged) setAppPlaced(() => app.isInApplicationsFolder())
   startPhase('state read')
   try {
     const file = await openFileSink(logFile(), LOG_FILE_MAX_BYTES)

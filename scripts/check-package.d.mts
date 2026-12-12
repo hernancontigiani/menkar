@@ -34,3 +34,4 @@ export const FLAVOURS: Readonly<
 export function sharedPaths(sandbox: string[], menkar: string[], directories: string[]): string[]
 export const ASAR_HEADER_BYTES: number
 export function asarEntries(bytes: Buffer): string[]
+export const PROGRAMS: readonly string[]

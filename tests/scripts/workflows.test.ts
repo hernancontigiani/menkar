@@ -278,6 +278,41 @@ describe('the workflows', () => {
     expect(JSON.stringify(e2e)).not.toContain('continue-on-error')
   })
 
+  test('the macOS package job builds the .dmg, checks it, runs four specs on the app taken out of it, and keeps the .dmg', () => {
+    const job = parsed('checks-macos.yml').jobs?.package
+    const steps = job?.steps ?? []
+    const runs = steps.map((step) => step.run ?? '')
+    const at = (pattern: RegExp) => runs.findIndex((run) => pattern.test(run))
+    const build = at(/^node scripts\/package\.mjs --targets dmg$/)
+    const check = at(/^node scripts\/check-package-mac\.mjs --record /)
+    const specs = at(
+      /playwright test e2e\/version\.spec\.ts e2e\/terminal\.spec\.ts e2e\/hangup\.spec\.ts e2e\/integrations\.spec\.ts/,
+    )
+    expect([build, check, specs].every((index) => index >= 0)).toBe(true)
+    expect(build < check && check < specs).toBe(true)
+    const suite = steps[specs]
+    expect(suite?.env?.MENKAR_E2E_EXECUTABLE).toMatch(/Menkar\.app\/Contents\/MacOS\/menkar$/)
+    expect(JSON.stringify(steps)).toMatch(/release\/\*\.dmg/)
+    expect(JSON.stringify(job)).not.toContain('continue-on-error')
+  })
+
+  // electron-builder skips signing in a pull request's build unless told; the identity is ad hoc
+  // and the workflow reaches no secret, so the .dmg is signed there too, by that one step alone.
+  test('CSC_FOR_PULL_REQUEST is set on the .dmg build step and nowhere else', () => {
+    const setting = files.flatMap((name) =>
+      Object.entries(parsed(name).jobs ?? {}).flatMap(([id, job]) =>
+        (job.steps ?? [])
+          .filter((step) => JSON.stringify(step.env ?? {}).includes('CSC_FOR_PULL_REQUEST'))
+          .map((step) => `${name} ${id} ${step.run}`),
+      ),
+    )
+    expect(setting).toEqual(['checks-macos.yml package node scripts/package.mjs --targets dmg'])
+    const build = parsed('checks-macos.yml').jobs?.package?.steps?.find(
+      (step) => step.run === 'node scripts/package.mjs --targets dmg',
+    )
+    expect(build?.env).toEqual({ CSC_FOR_PULL_REQUEST: 'true' })
+  })
+
   // The variable says a screen is nobody's: set anywhere else, it would open windows on a person's.
   test('MENKAR_E2E_ISOLATED is set by the macOS e2e job and by nothing else', () => {
     const setting = files.filter((name) =>

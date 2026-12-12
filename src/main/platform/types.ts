@@ -64,6 +64,9 @@ export interface Platform {
   recolorTitleBar(window: BrowserWindow, bar: TitleBar): void
   // The application menu; null for none.
   menu(settings: MenuSettings): MenuItemConstructorOptions[] | null
+  // The app can be run from a place it does not stay (a Mac's .dmg, Downloads): what names its path
+  // in a person's files waits until it is where it stays.
+  readonly appMovable: boolean
   // The sound a blocked and a done session play, and how one is played; `beep` when it cannot be.
   readonly sounds: Readonly<Record<'blocked' | 'done', string>>
   playSound(file: string, beep: () => void): void

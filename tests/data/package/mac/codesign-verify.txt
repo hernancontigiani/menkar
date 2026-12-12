@@ -1,0 +1,23 @@
+--prepared:/private/var/folders/q2/p1t6rgxj5fj32g1dc7dmd49r0000gn/T/menkar-dmg-huskHV/menkar.app/Contents/Frameworks/Electron Framework.framework/Versions/Current/.
+--prepared:/private/var/folders/q2/p1t6rgxj5fj32g1dc7dmd49r0000gn/T/menkar-dmg-huskHV/menkar.app/Contents/Frameworks/Electron Framework.framework/Versions/Current/Helpers/app_shim_loader
+--validated:/private/var/folders/q2/p1t6rgxj5fj32g1dc7dmd49r0000gn/T/menkar-dmg-huskHV/menkar.app/Contents/Frameworks/Electron Framework.framework/Versions/Current/Helpers/app_shim_loader
+--prepared:/private/var/folders/q2/p1t6rgxj5fj32g1dc7dmd49r0000gn/T/menkar-dmg-huskHV/menkar.app/Contents/Frameworks/Electron Framework.framework/Versions/Current/Helpers/chrome_crashpad_handler
+--validated:/private/var/folders/q2/p1t6rgxj5fj32g1dc7dmd49r0000gn/T/menkar-dmg-huskHV/menkar.app/Contents/Frameworks/Electron Framework.framework/Versions/Current/Helpers/chrome_crashpad_handler
+--validated:/private/var/folders/q2/p1t6rgxj5fj32g1dc7dmd49r0000gn/T/menkar-dmg-huskHV/menkar.app/Contents/Frameworks/Electron Framework.framework/Versions/Current/.
+--prepared:/private/var/folders/q2/p1t6rgxj5fj32g1dc7dmd49r0000gn/T/menkar-dmg-huskHV/menkar.app/Contents/Frameworks/Mantle.framework/Versions/Current/.
+--validated:/private/var/folders/q2/p1t6rgxj5fj32g1dc7dmd49r0000gn/T/menkar-dmg-huskHV/menkar.app/Contents/Frameworks/Mantle.framework/Versions/Current/.
+--prepared:/private/var/folders/q2/p1t6rgxj5fj32g1dc7dmd49r0000gn/T/menkar-dmg-huskHV/menkar.app/Contents/Frameworks/Menkar Helper (GPU).app
+--validated:/private/var/folders/q2/p1t6rgxj5fj32g1dc7dmd49r0000gn/T/menkar-dmg-huskHV/menkar.app/Contents/Frameworks/Menkar Helper (GPU).app
+--prepared:/private/var/folders/q2/p1t6rgxj5fj32g1dc7dmd49r0000gn/T/menkar-dmg-huskHV/menkar.app/Contents/Frameworks/Menkar Helper (Plugin).app
+--validated:/private/var/folders/q2/p1t6rgxj5fj32g1dc7dmd49r0000gn/T/menkar-dmg-huskHV/menkar.app/Contents/Frameworks/Menkar Helper (Plugin).app
+--prepared:/private/var/folders/q2/p1t6rgxj5fj32g1dc7dmd49r0000gn/T/menkar-dmg-huskHV/menkar.app/Contents/Frameworks/Menkar Helper (Renderer).app
+--validated:/private/var/folders/q2/p1t6rgxj5fj32g1dc7dmd49r0000gn/T/menkar-dmg-huskHV/menkar.app/Contents/Frameworks/Menkar Helper (Renderer).app
+--prepared:/private/var/folders/q2/p1t6rgxj5fj32g1dc7dmd49r0000gn/T/menkar-dmg-huskHV/menkar.app/Contents/Frameworks/Menkar Helper.app
+--validated:/private/var/folders/q2/p1t6rgxj5fj32g1dc7dmd49r0000gn/T/menkar-dmg-huskHV/menkar.app/Contents/Frameworks/Menkar Helper.app
+--prepared:/private/var/folders/q2/p1t6rgxj5fj32g1dc7dmd49r0000gn/T/menkar-dmg-huskHV/menkar.app/Contents/Frameworks/ReactiveObjC.framework/Versions/Current/.
+--validated:/private/var/folders/q2/p1t6rgxj5fj32g1dc7dmd49r0000gn/T/menkar-dmg-huskHV/menkar.app/Contents/Frameworks/ReactiveObjC.framework/Versions/Current/.
+--prepared:/private/var/folders/q2/p1t6rgxj5fj32g1dc7dmd49r0000gn/T/menkar-dmg-huskHV/menkar.app/Contents/Frameworks/Squirrel.framework/Versions/Current/.
+--validated:/private/var/folders/q2/p1t6rgxj5fj32g1dc7dmd49r0000gn/T/menkar-dmg-huskHV/menkar.app/Contents/Frameworks/Squirrel.framework/Versions/Current/.
+/var/folders/q2/p1t6rgxj5fj32g1dc7dmd49r0000gn/T/menkar-dmg-huskHV/Menkar.app: valid on disk
+/var/folders/q2/p1t6rgxj5fj32g1dc7dmd49r0000gn/T/menkar-dmg-huskHV/Menkar.app: satisfies its Designated Requirement
+exit 0
