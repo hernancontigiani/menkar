@@ -6,6 +6,7 @@ import { terminalPathExists } from '../core/files/exists'
 import { catalog, chooseLanguage, setLanguage } from '../core/i18n'
 import { asksVersion, cliArguments, DETACHED, shouldDetach } from '../core/launch'
 import { addSink, log, openFileSink } from '../core/log'
+import { LOGIN_ENV_WAIT_MS, takesLoginEnvironment, withLoginEnvironment } from '../core/loginenv'
 import { electronUserData, logFile, useProgramsFolder } from '../core/paths'
 import { settingsOf } from '../core/settings'
 import { loadState } from '../core/state'
@@ -18,6 +19,7 @@ import { classifyAfterUsagePass, registerClassifierIpc } from './classifier'
 import { closing } from './closing'
 import { startContextReadings } from './context'
 import { startControl, stopControl } from './control'
+import { readLoginEnvironment } from './loginenv'
 import { watchPaneStarts } from './pane-starts'
 import { registerPreferencesIpc, setStartLanguage } from './preferences'
 import { projectsSnapshot, startProjects } from './projects'
@@ -25,6 +27,7 @@ import { allReaped, reaping } from './reap'
 import { broadcastSessions, sessions, sessionsForWindows } from './sessions'
 import { startPhase } from './startup'
 import { currentTasks, startTasks } from './tasks'
+import { userShell } from './terminal'
 import { startTopics } from './topics'
 import { currentMemberships, startUsagePasses } from './usage'
 import {
@@ -105,8 +108,20 @@ handle('skills:list', (_event, { session }) => roleSkills(session))
 app.setPath('userData', electronUserData())
 
 async function start(): Promise<void> {
+  // Read while Electron gets ready, and in place before anything looks for an agent.
+  const login = takesLoginEnvironment({
+    platform: process.platform,
+    stdoutIsTTY: process.stdout.isTTY === true,
+    env: process.env,
+  })
+    ? readLoginEnvironment(userShell(), LOGIN_ENV_WAIT_MS)
+    : null
   await app.whenReady()
   startPhase('app ready')
+  if (login) {
+    Object.assign(process.env, withLoginEnvironment(process.env, await login))
+    startPhase('login shell’s environment')
+  }
   // No application menu anywhere: its bar sat between the frame and the header, and its
   // accelerators (reload, DevTools, close the window, quit) fired over the terminal's keys.
   Menu.setApplicationMenu(null)

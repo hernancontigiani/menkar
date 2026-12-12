@@ -78,7 +78,7 @@ export class Terminal {
     }
     this.#emit = emit
     for (const message of pre) emit(message)
-    this.#pty = spawn(shell, [], {
+    this.#pty = spawn(shell, [...platform().shellArgs], {
       name: 'xterm-256color',
       cols: options.cols,
       rows: options.rows,

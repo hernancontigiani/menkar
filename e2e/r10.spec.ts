@@ -25,8 +25,9 @@ const REPO = resolve('.')
 const EXPECTED = join(REPO, 'tests', 'core', 'r10', 'e2e')
 const CURSOR = 'c0ffee02'
 const PROJECT = 'aaaaaaaaaaaa'
-// Bash's own bookkeeping in the pane's shell, not Menkar's assembly.
-const SHELL_OWNED = new Set(['PWD', 'OLDPWD', 'SHLVL', '_'])
+// Bash's own bookkeeping in the pane's shell, not Menkar's assembly; and on macOS the PATH, which the
+// pane's login shell takes from the system's /etc/paths.
+const SHELL_OWNED = new Set(['PWD', 'OLDPWD', 'SHLVL', '_', ...(MAC ? ['PATH'] : [])])
 
 // A missing expected file fails, unless MENKAR_R10_WRITE=1 asks for it to be written: R10's
 // files change only on purpose, in the change that alters what a session gets.
