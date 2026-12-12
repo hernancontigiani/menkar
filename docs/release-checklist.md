@@ -14,7 +14,8 @@ keeps the old steps). A release-reviewer session reads the evidence and writes *
 | Then | **The release check** (`release-check.yml`, called as the job `check`): verify, depends, rpm, deb, start, sandboxed, smoke, shots, remove (`docs/packaging.md` "Checks") | a throwaway `ubuntu-24.04` runner VM, and Docker on it | the artifact `release-check-<tag>`, 30 days |
 | Beside it | **The published version's documented install** (`release-check.yml`'s job `documented-install`): the tag's install commands on the version users have today, in fresh Ubuntu and Fedora | Docker on a runner | the artifact `documented-install`, 30 days |
 | Beside it | **The right to upload** (`release.yml`'s job `upload-rights`): `publish.yml`'s sign-in and its two pushes to Cloudsmith, with `--dry-run`, so nothing is uploaded | GitHub's runner | the run's log; a warning on the run when only the API key signs in |
-| Only if all of them are green | The job `draft` makes the draft release with the very files checked | GitHub | the draft |
+| Beside them | **The `.dmg`** (`release.yml`'s job `package-mac`, through `package-macos.yml`): built from the tag, `check-package-mac.mjs`, the version, terminal, hang-up and integrations specs on the app copied into `/Applications`, then `SHA256SUMS-macos` for the `.dmg` and its fixed-name copy `Menkar_arm64.dmg` | a `macos-26` runner | the artifacts `packages-macos-<tag>` (the files) and `package-check-macos-<tag>` (what the check and the specs left, kept when red), 30 days |
+| Only if Linux's are green | The job `draft` makes the draft release with the very files checked. While macOS is experimental, a red `package-mac`, or Mac files that do not match `SHA256SUMS-macos`, leave the `.dmg` out: the draft is made with Linux's files alone, and the run carries the warning "The draft has no .dmg" | GitHub | the draft |
 | Before Publish, started by `set` | **The agent probes** (`release-probes.yml`, with the tag and its `release` run): the real Claude Code, Codex and OpenCode, at the tag's validated versions and on stand-in models, against that run's `.deb` (`docs/agent-versions.md` "On a Menkar release") | GitHub's runner, never the human's PC (decision 1.236) | the artifact `release-probes-<tag>`, 30 days |
 | Before Publish | The release-reviewer: the evidence, the probes' results, the binding of both to the draft's `SHA256SUMS`; a paid probe run only with the human's go | the human's machine | `$MENKAR_FILES/release-<tag>-<sha8>/report.md` |
 | Publish (the human) | `publish.yml`: the upload to Cloudsmith, then `repository` (`main`'s install commands in fresh Ubuntu and Fedora) and `site` (the public site deployed from `main`); `credential` is red when the upload used the API key instead of OIDC, and holds nothing back | GitHub | the artifact `release-check-repo-<tag>`; the reviewer's "After Publish" |
@@ -26,6 +27,9 @@ documented commands. If Cloudsmith was down, re-run it once it answers; if a com
 on `main` and tag again. **A red `upload-rights` is not about the packages either**: Cloudsmith refused
 the sign-in or the right to push, or did not answer, and the job's log has which. Fix it in
 Cloudsmith, then "Re-run failed jobs": nothing is built again.
+**A red `package-mac` is not a red check**: while macOS is experimental, the draft is made without
+the `.dmg`. Publishing it releases Linux alone. A rehearsal
+builds the `.dmg` too (its job `build-mac`), so a red Mac shows before the tag.
 
 **What no rehearsal covers** (learnt at 1.0.0): a rehearsal (`gh workflow run release-check.yml -f
 ref=main`, which `set` may run at any version: decision 1.230) tries the documented install on the
@@ -58,6 +62,9 @@ from the repository and the site's deploy.
 
 ## What no machine covers, said plainly
 
+- **A person's Mac.** The `.dmg` is built and its specs run on GitHub's `macos-26` runner, from
+  the command line. Opening a downloaded `.dmg` (the system's message, Open Anyway), the Dock, the
+  agents logged in and the keyboard are checked by hand on a real Mac, not on every release.
 - **Wayland, and the human's own desktop.** The release check starts the installed app on X11
   only (a virtual display); a Wayland-only break would show after Publish.
 - **GNOME's drawing** of the launcher's icon in the applications grid; the launcher file and icon

@@ -120,6 +120,16 @@ jobs:
           retention-days: 30
           if-no-files-found: error
 
+  # The draft is the only job that waits for it.
+  package-mac:
+    needs: [verify, checks]
+    permissions:
+      contents: read
+    uses: ./.github/workflows/package-macos.yml
+    with:
+      ref: ${{ inputs.tag || github.ref_name }}
+      label: ${{ inputs.tag || github.ref_name }}
+
   check:
     needs: package
     permissions:
@@ -200,8 +210,12 @@ jobs:
           echo "::error::the right to upload to Cloudsmith is what failed, not the packages: the failed step above has the answer. Fix it in Cloudsmith (the sign-in, or Write on menkar-packages), then use \"Re-run failed jobs\" on this run. There is no draft until it passes"
           exit 1
 
+  # A red Mac does not stop it: the draft is then made without the .dmg, and the run says so.
   draft:
-    needs: [package, check, upload-rights]
+    needs: [package, check, upload-rights, package-mac]
+    if: >-
+      ${{ !cancelled() && needs.package.result == 'success' && needs.check.result == 'success' &&
+      needs.upload-rights.result == 'success' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -219,16 +233,37 @@ jobs:
         with:
           name: packages-${{ env.TAG }}
           path: ${{ runner.temp }}/packages
+      - if: needs.package-mac.result == 'success'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: packages-macos-${{ env.TAG }}
+          path: ${{ runner.temp }}/packages-macos
       - name: Notes
         run: node scripts/release-notes.mjs "$VERSION" "$RUNNER_TEMP/notes.md"
       - name: The draft release
         env:
           GH_TOKEN: ${{ github.token }}
+          MAC: ${{ needs.package-mac.result }}
         run: |
           cd "$RUNNER_TEMP/packages"
           sha256sum --check --strict SHA256SUMS
+          mac=()
+          if [ "$MAC" != success ]; then
+            why="the Mac build failed (package-mac)"
+          elif ! (cd "$RUNNER_TEMP/packages-macos" && sha256sum --check --strict SHA256SUMS-macos); then
+            why="the Mac's files do not match SHA256SUMS-macos"
+          else
+            why=""
+            for file in "Menkar_${VERSION}_arm64.dmg" Menkar_arm64.dmg SHA256SUMS-macos; do
+              mac+=("$RUNNER_TEMP/packages-macos/$file")
+            done
+          fi
+          if [ -n "$why" ]; then
+            echo "::warning::The draft has no .dmg: $why"
+            echo "The draft has no .dmg: $why." >> "$GITHUB_STEP_SUMMARY"
+          fi
           gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --draft --verify-tag \
             --title "Menkar $VERSION" \
             --notes-file "$RUNNER_TEMP/notes.md" \
             "menkar_${VERSION}_amd64.deb" "menkar-${VERSION}.x86_64.rpm" \
-            menkar_amd64.deb menkar.x86_64.rpm SHA256SUMS
+            menkar_amd64.deb menkar.x86_64.rpm SHA256SUMS "${mac[@]}"
