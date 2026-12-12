@@ -46,6 +46,10 @@ export const en = {
     'This session was not found: its agent ({agent}) may be uninstalled or its files gone.',
   'terminal.restoreUnsupported':
     "This session's agent ({agent}) is not supported by this version of Menkar.",
+  'terminal.startedAgain':
+    'Menkar closed before this session had started: it was started again with its first prompt.',
+  'terminal.firstPromptLost':
+    'Menkar closed before this session had started, more than a day ago: its first prompt was not sent. It is in {file}',
   'tab.fork': '{name} (fork)',
   'tab.tooltipSession': '{folder} — {id}',
   'tab.tooltipNew': 'new {agent} session — {cwd}',

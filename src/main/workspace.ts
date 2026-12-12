@@ -27,6 +27,13 @@ import {
 } from '../core/control/files'
 import { lastReplyAnswer, sessionOfProject } from '../core/control/lastreply'
 import { readModel } from '../core/control/model'
+import {
+  type PendingStart,
+  pendingStarts,
+  restartOf,
+  withoutPendingStarts,
+  withPendingStart,
+} from '../core/control/pending-starts'
 import { promptText, readPromptFile, savePrompt } from '../core/control/prompt'
 import { type MessageTarget, messageRoute, sendMessageTool } from '../core/control/send'
 import { trashCheck } from '../core/control/trash'
@@ -51,6 +58,7 @@ import {
   presentFolders,
   startFolder,
 } from '../core/orchestration/folders'
+import { HeldWakes } from '../core/orchestration/held-wakes'
 import { mayStart } from '../core/orchestration/mayStart'
 import {
   openPermissionTopic,
@@ -344,6 +352,10 @@ let remoteIds = new Set<string>()
 let mutedIds = new Set<string>()
 // state.json's `session_agents`, kept the same way.
 let savedAgents: Readonly<Record<string, string>> = {}
+// The starts given a first prompt whose session had not taken it yet, as the last run left them.
+let savedPending: Readonly<Record<string, PendingStart>> = {}
+// The sessions this run recorded as pending: a turn clears each once.
+const pendingIds = new Set<string>()
 // state.json's `agent_named`, kept the same way.
 let namedIds = new Set<string>()
 
@@ -660,11 +672,10 @@ function stateFor(windowId: string): WindowState | undefined {
     selectedTab: shownTab(w),
     sessions: shownSessions(sessionList),
     starting: startingSessions(
-      [...panes.values()].flatMap((p) =>
-        p.sessionId && p.agent !== 'shell'
-          ? [{ sessionId: p.sessionId, agent: p.agent, cwd: p.cwd }]
-          : [],
-      ),
+      [...panes.values()].flatMap((p) => {
+        const agent = p.agent !== 'shell' ? p.agent : neverStarted.get(p.sessionId ?? '')
+        return p.sessionId && agent ? [{ sessionId: p.sessionId, agent, cwd: p.cwd }] : []
+      }),
       sessionList,
       sessionName,
     ),
@@ -949,7 +960,7 @@ function startShownTabs(): void {
       holdStart(tab.id)
       void (async () => {
         try {
-          for (const id of tab.panes) await startPane(tab.id, resumeSpec(id))
+          for (const id of tab.panes) await startPane(tab.id, await savedSpec(id))
         } finally {
           releaseStart(tab.id)
         }
@@ -964,7 +975,8 @@ function startShownTabs(): void {
 // started one is the user's.
 function dropUnknownSessions(): void {
   const found = new Map(sessionList.map((s) => [s.id, s.agent]))
-  const kept = (id: string) => restoreOf(found.get(id), savedAgents[id]).kind !== 'unnamed'
+  const kept = (id: string) =>
+    id in savedPending || restoreOf(found.get(id), savedAgents[id]).kind !== 'unnamed'
   layout = {
     windows: layout.windows.map((w) => ({
       ...w,
@@ -991,6 +1003,8 @@ interface PaneSpec {
   readonly promptFile?: string
   // A line of Menkar's above the pane's shell.
   readonly notice?: string
+  // A start the last run left pending, started again: when it was first asked for.
+  readonly pendingSince?: number
 }
 
 // Tabs whose panes are being started: a start awaits before the tab has its panes, and a change
@@ -1123,6 +1137,7 @@ async function startPane(tabId: string, spec: PaneSpec): Promise<void> {
 }
 
 async function startPaneHeld(tabId: string, spec: PaneSpec): Promise<void> {
+  await keepPending(spec)
   // Running implies shown: a hidden member started from anywhere is back in its project's list.
   if (spec.sessionId) {
     // Nor is it an earlier conversation any more: it is a row of the list again.
@@ -1298,6 +1313,7 @@ async function startPaneHeld(tabId: string, spec: PaneSpec): Promise<void> {
   }
   if (spec.sessionId) noteBound(spec.sessionId)
   if (spec.sessionId && spec.start) recordAgent(spec.sessionId, spec.agent)
+  if (spec.sessionId) tellStartedAgain(spec.sessionId)
   const self = pane
   if (spec.agent !== 'shell') {
     self.handle = registerAgentPane(id, spec.agent, size, {
@@ -1423,6 +1439,9 @@ function onPaneExit(paneId: string): void {
   permissions.exited(paneId)
   forgetTeam(paneId)
   inboxes.paneExited(paneId)
+  const unread = heldWakes.exited(paneId)
+  if (unread)
+    for (const entry of unread.entries) inboxes.add(unread.projectId, entry.key, entry.text)
   pane.handle?.close()
   // A pane hung up to renew its session: its tab stays, already re-keyed, for the new one.
   const renewed = renewing.get(paneId)
@@ -1614,6 +1633,130 @@ function probeBinds(list: readonly Pane[]): void {
       })
       .catch((error: unknown) => log.warn('a pane’s session could not be read early', { error }))
   }
+}
+
+// A start given a first prompt is written down before anything is awaited: Menkar may close before
+// the agent has the session, and the next launch starts it again from this. A start of the session
+// without one clears it.
+async function keepPending(spec: PaneSpec): Promise<void> {
+  const id = spec.sessionId
+  const start = spec.start
+  if (!id || isProvisional(id) || spec.agent === 'shell' || !start || start.kind === 'fork') return
+  let entry: PendingStart | null = null
+  if (spec.promptFile) {
+    const prompt = await readFile(spec.promptFile, 'utf8').catch((error: unknown) => {
+      log.warn('a first prompt could not be read to keep it', { session: id, error })
+      return null
+    })
+    if (prompt !== null)
+      entry = {
+        kind: start.kind,
+        agent: spec.agent,
+        cwd: spec.cwd,
+        ...(start.kind === 'new' && start.name ? { name: start.name } : {}),
+        ...(start.kind === 'new' && start.model ? { model: start.model } : {}),
+        prompt,
+        at: spec.pendingSince ?? now(),
+      }
+  }
+  if (entry === null && !pendingIds.has(id)) return
+  if (entry) pendingIds.add(id)
+  else pendingIds.delete(id)
+  await writePending(id, entry)
+}
+
+// The session took a turn: its first prompt reached it.
+function promptReached(sessionId: string): void {
+  if (!pendingIds.delete(sessionId)) return
+  void writePending(sessionId, null)
+}
+
+const writePending = (id: string, entry: PendingStart | null): Promise<void> =>
+  sessions
+    .updateState((state) => withPendingStart(state, id, entry))
+    .then(() => undefined)
+    .catch((error: unknown) => log.error('a pending start could not be written', { error }))
+
+// A pending start whose tab the last run closed is not wanted any more.
+async function forgetPendingWithoutTab(): Promise<void> {
+  const held = new Set(
+    layout.windows.flatMap((w) => w.tabs.flatMap((t) => (t.kind === 'session' ? t.panes : []))),
+  )
+  savedPending = Object.fromEntries(Object.entries(savedPending).filter(([id]) => held.has(id)))
+  await sessions
+    .updateState((state) => withoutPendingStarts(state, (id) => held.has(id)))
+    .catch((error: unknown) => log.error('pending starts could not be pruned', { error }))
+}
+
+// A saved tab's session as the last run left it: resumed, or, when its start had a first prompt
+// the session never took, started again with it within a day, and after that kept with a line
+// that says where the prompt is.
+async function savedSpec(sessionId: string): Promise<PaneSpec> {
+  const pending = savedPending[sessionId]
+  if (!pending) return resumeSpec(sessionId)
+  const { [sessionId]: _taken, ...rest } = savedPending
+  savedPending = rest
+  // Its row reads the name it was started with until its agent's files name it.
+  if (pending.name) startedNames.set(sessionId, pending.name)
+  const known = sessionInfo(sessionId) !== undefined
+  // The agent writes a new session's files once its first prompt is sent: it was taken.
+  if (pending.kind === 'new' && known) {
+    void writePending(sessionId, null)
+    return resumeSpec(sessionId)
+  }
+  const agent = parseAgentId(pending.agent)
+  const promptFile = await savePrompt(randomUUID(), pending.prompt)
+  if (!agent || restartOf(pending, now()) === 'lost') {
+    pendingIds.add(sessionId)
+    const notice = t('terminal.firstPromptLost', { file: promptFile })
+    if (known) return { ...resumeSpec(sessionId), notice }
+    if (agent) neverStarted.set(sessionId, agent)
+    return { agent: 'shell', cwd: pending.cwd, sessionId, notice }
+  }
+  startedAgain.add(sessionId)
+  const notice = t('terminal.startedAgain')
+  if (pending.kind === 'resume')
+    return { ...resumeSpec(sessionId), promptFile, notice, pendingSince: pending.at }
+  const remote =
+    mainKitOf(agent).remote !== null && remoteIds.has(sessionId)
+      ? remoteName(pending.name ?? '', pending.cwd, sessionId)
+      : undefined
+  return {
+    agent,
+    start: {
+      kind: 'new',
+      id: sessionId,
+      ...(pending.name ? { name: pending.name } : {}),
+      ...(pending.model ? { model: pending.model } : {}),
+    },
+    cwd: pending.cwd,
+    sessionId,
+    ...(remote ? { remote } : {}),
+    promptFile,
+    notice,
+    pendingSince: pending.at,
+  }
+}
+
+// A session whose start was lost, kept as a shell: its row still names its agent.
+const neverStarted = new Map<string, AgentId>()
+
+// Started again this launch: its parent hears it once its pane is up.
+const startedAgain = new Set<string>()
+
+function tellStartedAgain(sessionId: string): void {
+  if (!startedAgain.delete(sessionId)) return
+  const project = projectOf(projects, sessionId)
+  const parent = project ? keptParents(project)[sessionId] : undefined
+  if (!project || !parent) return
+  const text = `${sessionName(sessionId)} was started again with its first prompt: Menkar closed before it had started`
+  const toInbox = inboxOrchestrator(project) === parent
+  wakes.wake(
+    toInbox ? `${ORCHESTRATOR_OF}${project.id}` : parent,
+    sessionId,
+    `started-again:${sessionId}`,
+    text,
+  )
 }
 
 // A session of an agent other than the default is recorded with its agent when its pane starts or
@@ -2498,6 +2641,7 @@ function turnEnded(paneId: string, sessionId: string): void {
   firstTurnNames.delete(sessionId)
   if (recheck) nameSession(sessionId, recheck)
   stopRecorded(paneId, sessionId)
+  promptReached(sessionId)
   turnEndedContext(sessionId)
   if (stopRequests.get(paneId)?.sessionId === sessionId) stopNow(paneId)
   const request = renewRequests.get(paneId)
@@ -3007,9 +3151,20 @@ async function sendWake(
     log.info('a wake for an orchestrator no longer in the mode was dropped', { project: projectId })
     return
   }
-  if ((await wakeSession(orchestrator, text)) === 'posted') return
+  const blocked = paneOfSession(orchestrator)
+  const waitsBehind = blocked && paneStateOf(blocked.id) === 'blocked' ? blocked : undefined
+  if ((await wakeSession(orchestrator, text)) === 'posted') {
+    if (waitsBehind && panes.get(waitsBehind.id) === waitsBehind)
+      heldWakes.hold(waitsBehind.id, projectId, entries)
+    return
+  }
   for (const entry of entries) inboxes.add(projectId, entry.key, entry.text)
 }
+
+// Wakes posted to an orchestrator's blocked pane, until a turn starts there.
+const heldWakes = new HeldWakes()
+
+const paneStateOf = (paneId: string) => agentStates().panes.find((p) => p.paneId === paneId)?.state
 
 // The project's orchestrator when the mode is on and its agent can be given an inbox: what it was
 // woken for, other than a review or a question, waits there instead, off the human's screen.
@@ -3240,7 +3395,9 @@ async function wakeTarget(parent: string, text: string, withCounts: boolean): Pr
 }
 
 // A prompt the orchestrator's model got may have carried its inbox: the transcript says so.
-onShownChange((paneId, _sessionId, _previous, next) => {
+onShownChange((paneId, sessionId, _previous, next) => {
+  if (next === 'working') heldWakes.turnStarted(paneId)
+  if (next === 'working' && sessionId) promptReached(sessionId)
   if (next === 'working' || next === 'idle' || next === 'done') inboxes.paneTurned(paneId)
 })
 
@@ -3771,9 +3928,12 @@ export async function startWorkspace(): Promise<void> {
   firstScan = sessions.start().then(
     async () => {
       await reopened
-      savedAgents = sessionAgents(await sessions.currentState())
+      const saved = await sessions.currentState()
+      savedAgents = sessionAgents(saved)
+      savedPending = pendingStarts(saved)
       sessionList = sessions.listNow()
       dropUnknownSessions()
+      await forgetPendingWithoutTab()
       firstScanEnded = true
       firstScanDone(sessionList.length)
       changed()
