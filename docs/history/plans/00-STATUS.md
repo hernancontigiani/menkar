@@ -2943,3 +2943,6 @@ Deviations and what the plan did not anticipate:
 | 1 (1.1) | 49 — Menkar on macOS (1.218) | **Block 1 done** (2026-12-07, PR #47): the app builds on GitHub's Mac and 196 to 197 of 205 test files pass; `macos / unit` is red and not required until block 2. D1–D10 decided (1.233). Block 2 starts after the v1.0.1 tag |
 
 > Last updated: 2026-12-07.
+
+> Replaced 2026-12-12: blocks 2 to 5 merged; block 7 on AWS with the human's credits. It was:
+| 1 (1.1) | 49 — Menkar on macOS (1.218) | **Block 1 done** (2026-12-07, PR #47): the app builds on GitHub's Mac and 196 to 197 of 205 test files pass; `macos / unit` is red and not required until block 2. D1–D10 decided (1.233). v1.0.1 is out, so block 2 is next; the real Mac on EC2 is block 7, its price confirmed with the human before it is reserved |

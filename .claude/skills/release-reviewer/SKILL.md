@@ -63,6 +63,16 @@ What runs where and why: `docs/release-checklist.md`, `docs/packaging.md` "Check
 - **`documented-install/summary.json`**: every check `pass`, its `mode` `published` and its `tag` the
   **previous** release's. It is about what users install today, not about this draft: `--bind` does
   not read it.
+- **The `.dmg`** (macOS, experimental): the run's `package-mac` job (`gh run view <run>`), and
+  the draft's assets (`gh release view <tag> --json assets`). Green, the draft has
+  `Menkar_<version>_arm64.dmg`, `Menkar_arm64.dmg` and `SHA256SUMS-macos`, and no `.blockmap`:
+  `gh release download <tag> -p 'Menkar_*' -p SHA256SUMS-macos -D <tmp>`, then `sha256sum
+  --check --strict SHA256SUMS-macos` there. The artifact `package-check-macos-<tag>` holds what
+  `check-package-mac` read (`package-listing/`) and what the specs left (`test-results/`, present
+  when one failed). The draft's `SHA256SUMS` names no Mac file; a line for one is blocking. A red
+  `package-mac`, or the run's warning "The draft has no .dmg", is a finding, not blocking while
+  macOS is experimental: the draft is Linux's alone, said in the report's first lines. A `.dmg` in
+  the draft beside a red `package-mac` is blocking. Owner: `packager`.
 - **The run's `upload-rights` job** (`gh run view <run>`): a draft means it passed. Its warning "OIDC was
   refused" is a finding for `set`, not blocking: the upload after Publish would use the API key.
 - **The logs**: `evidence/logs/start-menkar.log`: every `ERROR`

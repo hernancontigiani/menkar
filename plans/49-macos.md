@@ -336,6 +336,9 @@ was not found in its documentation. It becomes possible with b.
 - **a. "macOS 26 or later, on Apple silicon"; the word "experimental" goes when the real-Mac check
   passes, as 1.218 says (recommended).** It is what the CI runs. Electron itself starts from macOS 13.
 - b. macOS 15 or later: one more set of jobs, on `macos-15`.
+- **Built from it (decision 1.244, 2026-12-12):** the `.dmg` says so itself, `mac.minimumSystemVersion:
+  '26.0'`; `check-package-mac` asserts `LSMinimumSystemVersion` 26.0, and `tests/data/package/mac/` is
+  recorded again from a real Mac build (`packager`, task 318).
 
 **D8 — Closing the last window** (block 4)
 - **a. Menkar stays in the Dock with no sessions running, as Mac apps do (recommended);** Cmd+Q quits.
@@ -490,14 +493,14 @@ and `package:smoke` are green and the `.deb` lists the same files as before.
 
 Needs **D5 and D6**, and the result of tasks 287 and 289.
 
-- [ ] `package-mac` in `release.yml`, on the tag: build, check, specs, `SHA256SUMS-macos`, artifact.
-- [ ] `draft` attaches the Mac's files after checking their own sums, or does as D6 says.
-- [ ] The `.dmg.blockmap` electron-builder writes beside the `.dmg` stays out of the release: it serves
+- [x] `package-mac` in `release.yml`, on the tag: build, check, specs, `SHA256SUMS-macos`, artifact.
+- [x] `draft` attaches the Mac's files after checking their own sums, or does as D6 says.
+- [x] The `.dmg.blockmap` electron-builder writes beside the `.dmg` stays out of the release: it serves
       updates, and Menkar has none (`packager`, 2026-12-12).
-- [ ] `release-check.yml`'s rehearsal builds it too, so it is tried before a tag.
-- [ ] `tests/scripts/release-workflow.test.ts`: `publish.yml` names no `.dmg`, and `SHA256SUMS` lists
+- [x] `release-check.yml`'s rehearsal builds it too, so it is tried before a tag.
+- [x] `tests/scripts/release-workflow.test.ts`: `publish.yml` names no `.dmg`, and `SHA256SUMS` lists
       only the files it lists today.
-- [ ] The release-reviewer's skill and `docs/release-checklist.md` name the new evidence.
+- [x] The release-reviewer's skill and `docs/release-checklist.md` name the new evidence.
 - [ ] When D5's condition holds, `set` asks the human to add the checks to the ruleset.
 
 **Verification:** a rehearsal run by `set` (1.230) ends green with the `.dmg` and its sums among its
@@ -856,8 +859,8 @@ block's run on, read there 3 times out of 3.
 **3.7, from the facts' probe (run 48982316834, 2026-12-12):**
 - `afplay` played Tink.aiff to its end in 2391 ms, exit 0: it is started and not waited on, one at a time for
   each sound (`src/main/platform/sound.ts`), as `paplay` now is on Linux.
-- The sounds, my choice (`set`, 2026-12-12; the human may pick others): Ping.aiff for a blocked session, a call
-  to look, and Glass.aiff for a done one, a soft close.
+- The sounds: Ping.aiff for a blocked session, a call to look, and Glass.aiff for a done one, a soft close.
+  Proposed as my choice; kept by the human (decision 1.244, 2026-12-12).
 - `queryLocalFonts()` in a window loaded from a file: 528 fonts in 180 families, with no gesture, with one, and
   with a handler, which was asked `check local-fonts` alone: nothing asks a person. The families whose i and W
   are as wide: Andale Mono, Ayuthaya, Courier New, Menlo, Monaco, PT Mono and Wingdings 2. Wingdings 2 draws
@@ -887,6 +890,9 @@ languages, is taken while the view still loads, on main as well: it is not this 
 closed Menkar works on the Mac too. FIL-14, LOOK-13's twin and PRF-7's twin passed. `cursor.spec.ts:570`: 2 of 3.
 Red, for block 7: the five above, and TRM-23/24, whose find bar did not scroll to its match (green in #76).
 
+**#79's run on the Mac (48994829049):** `unit` green (the package targets' default is Linux's). `cursor.spec.ts:570`
+passed: 3 of 3, settled. Red, all of them block 7's list above: TRM-11, LOOK-56, `ui-size`, `work-view` ×2.
+
 ### Block 5 (menkar-t310, 2026-12-12)
 
 - Three probes on `macos-26` (runs 48988613909, 48989481383, 48990564331), each read before the next:
@@ -911,3 +917,24 @@ still runs them.
 Linux's packages with block 5: the release rehearsal 48992347971 built `.deb` 319 entries and `.rpm` 323, as
 main's last rehearsal (48084343016) did; `package:check` passed on both. The `.deb` was also compared file by
 file, modes included, in clean clones: the same.
+
+### Block 6 (menkar-t310, 2026-12-12)
+
+- **One workflow for the `.dmg`, `package-macos.yml`** (`packager` and `set`, 2026-12-12), called by
+  `checks-macos.yml`'s `package`, `release.yml`'s `package-mac` and `release-check.yml`'s `build-mac` (a
+  rehearsal only): the Mac's steps in one place, not three copies that drift. `contents: read`, no secret, no
+  environment, asserted by a test. `CSC_FOR_PULL_REQUEST` only on a pull request's build (`packager`).
+- Its artifacts: `packages-macos-<label>` (`Menkar_<version>_arm64.dmg`, `Menkar_arm64.dmg`, `SHA256SUMS-macos`,
+  each named, so no `.blockmap`) and `package-check-macos-<label>` (`package-listing/`, `test-results/`, also when
+  red); the label is the tag, or the commit's first 8 hex digits. A pull request's run no longer has `macos-dmg`.
+  `SHA256SUMS-macos` is checked on the Mac before the upload, and again in `draft`.
+- **D6a:** `draft` needs `package-mac` and runs when it failed. A red Mac, or Mac files that fail their sums,
+  leave the `.dmg` out, with a warning and a line in the step summary. `release-workflow.test.ts` runs the draft
+  step's own script with a `gh` that records its arguments: a green Mac, a red one, tampered files. Linux's jobs
+  and their names are unchanged; `draft` is the only one that waits for the Mac. `SHA256SUMS` and `publish.yml`
+  name no Mac file.
+- **Missed in block 5:** no check read what the `.dmg`'s `app.asar` holds. `mac.files` held only an exclusion,
+  so electron-builder added `**/*` and the `.dmg` of #78 carried the whole repository (1718 entries). Found by
+  `packager`; its task 318 fixes `mac.files`, adds the `app.asar` rule to `check-package-mac` and records the data
+  again.
+
