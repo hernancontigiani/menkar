@@ -418,4 +418,9 @@ describe('what a pane’s shell is typed', () => {
   test('on Linux the command itself is typed', () => {
     expect(linux.typed(LONG)).toBe(LONG)
   })
+
+  test('the shell is a login shell on macOS, as Terminal opens it, and as it was on Linux', () => {
+    expect(system.shellArgs).toEqual(['-l'])
+    expect(linux.shellArgs).toEqual([])
+  })
 })

@@ -77,11 +77,13 @@ It registers what it needs from a function app calls, such as `buildFrame` (2026
   in the session's folder, or in `HOME` with the app's warning when that folder is gone. The
   agent's command line (`src/core/command.ts`, the spec's table, shell-quoted, ending in
   ` && exit`) is typed into it. A missing agent CLI leaves a plain shell with the app's warning.
-  **On macOS what is typed is `. '<file>'`** (2026-12-11): the terminal there holds at most 1,024 bytes
+  **On macOS the shell is typed `. '<file>'`** (2026-12-11): the terminal there holds at most 1,024 bytes
   in one line until the shell's line editor reads it, and a start is typed before that, so a longer
   command was cut. The file is the pane's own, under the cache's `typed/`, written with mode 0600 since
   it may hold a first prompt; its first line removes it, and a start sweeps what a crash left
   (`src/main/platform/typed.ts`).
+  GitHub's Mac did not show that line in the pane (run 48972285590, TRM-11); why is checked on the real
+  Mac.
   Claude's lines always end with `--settings <sessionSettingsFile()>`; Cursor's never carry it.
 - **What a pane's environment leaves out** (decision 1.75, 2026-11-12): every pty, every chat
   process and Open in Ghostty start from Menkar's environment without the variables that describe a
@@ -248,6 +250,16 @@ session) takes the newest session of that folder modified since the tab started,
 120 tries. It then joins the project the tab was started in (`joinTarget`).
 
 ## The start (plan 25, 2026-11-10)
+
+- **On macOS the user's login shell's environment is read first** (plan 49, 2026-12-11). An app opened
+  from the Dock gets none of what the shell files export: not the PATH where Homebrew puts the agents,
+  nor what moves their files (`CODEX_HOME`, `XDG_DATA_HOME`). With no terminal on stdout and not under
+  the e2e suite, main runs `$SHELL -l -i -c` once, at most 5 s, its input closed, and takes the
+  environment it prints between two markers (`src/core/loginenv.ts`, `src/main/loginenv.ts`). Menkar's
+  own values win for `HOME`, `TMPDIR`, `MENKAR_*` and `ELECTRON_*`; `PWD`, `OLDPWD`, `SHLVL` and `_`
+  are left out. When it fails the log says why, and `~/.local/bin`, `/opt/homebrew/bin` and
+  `/usr/local/bin` go on the PATH. The start timings show it as its own phase; Linux has none.
+  A pane's shell there is a login shell (`-l`, `Platform.shellArgs`), as Terminal opens one.
 
 - **The window does not wait for the first scan** of the agents' folders. The workspace starts
   from `state.json` and `projects.json` alone. The sessions service announces no list until its

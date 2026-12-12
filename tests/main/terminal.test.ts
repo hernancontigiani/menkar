@@ -8,19 +8,23 @@ const fake = vi.hoisted(() => ({
   data: (_: string) => {},
   written: [] as string[],
   resize: (_cols: number, _rows: number) => {},
+  args: [] as readonly string[],
 }))
 
 vi.mock('node-pty', () => ({
-  spawn: () => ({
-    pid: 1,
-    process: 'bash',
-    onData: (listener: (data: string) => void) => {
-      fake.data = listener
-    },
-    onExit: () => {},
-    write: (data: string) => fake.written.push(data),
-    resize: (cols: number, rows: number) => fake.resize(cols, rows),
-  }),
+  spawn: (_shell: string, args: readonly string[]) => {
+    fake.args = args
+    return {
+      pid: 1,
+      process: 'bash',
+      onData: (listener: (data: string) => void) => {
+        fake.data = listener
+      },
+      onExit: () => {},
+      write: (data: string) => fake.written.push(data),
+      resize: (cols: number, rows: number) => fake.resize(cols, rows),
+    }
+  },
 }))
 
 const { Terminal } = await import('../../src/main/terminal')
@@ -90,4 +94,11 @@ test('a resize while the terminal closes, before its exit is reported, is no err
   }
   expect(() => terminal.resize(100, 30)).not.toThrow()
   expect(sizes).toEqual(['100x30'])
+})
+
+test('the shell starts with its system’s arguments: a login shell on macOS, none on Linux', async () => {
+  const { platform } = await import('../../src/main/platform')
+  make()
+  expect(fake.args).toEqual(platform().shellArgs)
+  expect(fake.args).toEqual(process.platform === 'darwin' ? ['-l'] : [])
 })

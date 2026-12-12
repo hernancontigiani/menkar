@@ -101,6 +101,8 @@ export function darwinOver(deps: DarwinDeps): Platform {
       pids.length === 0
         ? []
         : parseOpenFiles(await deps.run('/usr/sbin/lsof', ['-nP', '-w', '-Fn', '-p', pids.join()])),
+    // A login shell, as Terminal opens it: `.zprofile` is where Homebrew puts its PATH.
+    shellArgs: ['-l'],
     typed: typedThroughFile(deps.typedFolder),
     hangUp: (shell) => {
       void heldUntil(

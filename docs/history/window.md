@@ -157,3 +157,8 @@ Cursor) takes the newest session of that folder modified since the tab started, 
   `openExternal` when the link parses as a URL (`linkUrl`, `src/core/links.ts`); a bare string is
   no link. Main checks it again and hands it to the system, as GNOME Terminal does (`linkTarget`):
     chosen because it takes a path and returns that error string.
+
+## Panes and terminals
+
+> Left on 2026-12-12: GitHub's Mac did not show the typed line (plan 49, block 3's run).
+  **On macOS what is typed is `. '<file>'`** (2026-12-11): the terminal there holds at most 1,024 bytes

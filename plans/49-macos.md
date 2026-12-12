@@ -135,12 +135,17 @@ command. Linux keeps its `/proc` reader. macOS runs `/bin/ps` once per reading, 
 
 ### 3.3 The environment a Mac app starts without
 
-On macOS, packaged, and with no terminal on stdout, main runs the user's shell once as a login and
-interactive shell, reads its environment between two markers, and adds it to its own before anything
+On macOS, with no terminal on stdout and not under the e2e suite (`MENKAR_E2E_ISOLATED` unset), main
+runs the user's shell once as a login and interactive shell, reads its environment between two markers, and adds it to its own before anything
 looks for an agent. At most 5 s; input closed. Menkar's own values win for `HOME`, `TMPDIR`, `MENKAR_*`
 and `ELECTRON_*`, and `PWD`, `OLDPWD`, `SHLVL` and `_` are dropped. When it fails, the log says why and
 `~/.local/bin`, `/opt/homebrew/bin` and `/usr/local/bin` are added to `PATH`. The pane's shell starts
 with `-l` on macOS.
+
+*Corrected on 2026-12-11 (`set`):* this said "packaged". The suite runs the app unpackaged, so block 3's spec
+could never have seen the step; the suite's own variable keeps it from the suite's other apps instead,
+whose PATH must stay the test's, and the spec takes that variable out for its one app. A terminal on
+stdout still means the environment is the terminal's.
 
 The whole environment and not `PATH` alone, because `OPENCODE_DB`, `CODEX_HOME` or `XDG_DATA_HOME`
 exported in `.zshrc` moves the files Menkar reads: with `PATH` alone it would show other sessions than
@@ -434,11 +439,11 @@ the block that fixes it. `npm run ui-check` on Linux has the same number of test
 
 ### Block 3 — The agents are found from the Dock
 
-- [ ] The tests of 3.3 first; then the login shell's environment and the `-l`.
-- [ ] A spec, macOS only, that starts the built app with `PATH=/usr/bin:/bin` and a stand-in `claude`
+- [x] The tests of 3.3 first; then the login shell's environment and the `-l` (`Platform.shellArgs`).
+- [x] A spec, macOS only, that starts the built app with `PATH=/usr/bin:/bin` and a stand-in `claude`
       that only the test shell's startup files put on the `PATH`: Add session offers Claude Code and
       its tab starts.
-- [ ] The log's start timings get the phase "login shell's environment".
+- [x] The log's start timings get the phase "login shell's environment".
 
 **Verification:** that spec is green on macOS and fails with the environment step removed. Linux's start
 timings have no new phase.
@@ -543,6 +548,7 @@ the real Mac or on the next one, open the app.
 | The Dock and the menus | Icon, bounce, Quit with a session running, reopening with no window |
 | The keyboard | The table of D2 and Option (D3), with a US and a Spanish layout |
 | Agents running Menkar's programs | No second icon in the Dock when the statusline or the MCP server runs |
+| The typed start (TRM-11) | Whether a pane shows the `. '<file>'` it is typed; GitHub's Mac did not (run 48972285590) |
 | macOS 27, if AWS has it | The same list, the first part at least |
 
 ### The human's steps
@@ -792,4 +798,23 @@ in 14 min, 151 of 158 in 11 min; 30 red, 2 skipped. `macos / unit` green. By cau
 | The test compared with Electron's `getPath('home')`, which on macOS ignores `HOME` | `settings` Files | 2, fixed in the test |
 | A long temporary path wraps the warning over two terminal rows | `terminal` TRM-11 | 2, fixed in the test; reproduced on Linux with a long `TMPDIR` |
 | `running` read right after the tab goes, while macOS's hang-up waits for one reading of the processes | `projects` PRJ-16 | 2, fixed in the test with a poll |
+
+### Block 3 (menkar-t310, 2026-12-11)
+
+- **3.3 corrected:** the step's condition is macOS, no terminal on stdout and not under the e2e suite, not
+  "packaged" (`set`, 2026-12-11), so the block's spec can see it on the app the suite runs. A unit test holds
+  that only those facts decide.
+- The shell gets `-l -i -c` and a script that prints `/usr/bin/env -0` between two random markers; its
+  group is killed at 5 s. Its stand-ins in `tests/main/loginenv.test.ts` run on Linux too.
+- The pane's shell starts with `Platform.shellArgs`: `-l` on macOS, none on Linux.
+- **Not yet on a Mac.** The spec `e2e/login-shell.spec.ts` runs there only.
+
+**Run 48972285590 (PR #74):** `e2e/login-shell.spec.ts` passed on the Mac both ways: found with the step,
+"No sessions found" without it. `macos / unit` green. 13 red in all: the 9 of block 4, as before, and:
+- r10 "startPaneHeld's assembly" (×2): the pane's login shell takes its PATH from macOS's `/etc/paths`, so the
+  recorded environment shows a PATH Menkar did not set. On macOS the PATH is now the shell's, as `PWD` is.
+- scroll TRM-59: a login bash's `/etc/bashrc` sets a prompt of the machine's name and folder. The harness gives
+  the test HOME a `.bash_profile` with bash's own prompt on macOS, as Linux's has.
+- terminal TRM-11: the screen shows no `. '<file>'` on the Mac, also in #72's own run, before the `-l`. Not
+  explained without a Mac: it stays red, logged for block 7 (`set`, 2026-12-12), and section 8 lists it.
 

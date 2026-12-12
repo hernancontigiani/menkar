@@ -73,6 +73,9 @@ export async function launchApp(options: LaunchOptions = {}): Promise<LaunchedAp
   const root = realpathSync(mkdtempSync(join(tmpdir(), 'menkar-e2e-')))
   const home = join(root, 'home')
   mkdirSync(home)
+  // A pane's shell is a login shell on macOS, whose /etc/bashrc sets a prompt of the machine's name
+  // and the folder; this gives back bash's own, as Linux's has, so a test reads the same prompt.
+  if (MAC) writeFileSync(join(home, '.bash_profile'), "PS1='\\s-\\v\\$ '\n")
   const extraEnv = (await options.prepare?.({ root, home })) ?? {}
   const env: Record<string, string> = {}
   for (const [key, value] of Object.entries(process.env)) {
