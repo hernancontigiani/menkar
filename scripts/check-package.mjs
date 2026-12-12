@@ -68,7 +68,7 @@ export function checkPackage(pkg, flavour = 'menkar') {
 // launcher runs them as plain Node), the programs the agents run as plain Node (Claude Code's
 // statusline and Menkar's MCP server, Codex's notify, Cursor's hooks), and the thread that reads
 // OpenCode's database.
-const PROGRAMS = [
+export const PROGRAMS = [
   'index',
   'cli',
   'statusline',

@@ -492,6 +492,8 @@ Needs **D5 and D6**, and the result of tasks 287 and 289.
 
 - [ ] `package-mac` in `release.yml`, on the tag: build, check, specs, `SHA256SUMS-macos`, artifact.
 - [ ] `draft` attaches the Mac's files after checking their own sums, or does as D6 says.
+- [ ] The `.dmg.blockmap` electron-builder writes beside the `.dmg` stays out of the release: it serves
+      updates, and Menkar has none (`packager`, 2026-12-12).
 - [ ] `release-check.yml`'s rehearsal builds it too, so it is tried before a tag.
 - [ ] `tests/scripts/release-workflow.test.ts`: `publish.yml` names no `.dmg`, and `SHA256SUMS` lists
       only the files it lists today.
@@ -511,6 +513,7 @@ Needs **D10**, and block 6's rehearsal with a `.dmg`. The steps are in section 8
 - [ ] The findings fixed, each with a test that fails without it when a runner can show it.
 - [ ] `docs/agent-versions.md`: each agent's macOS line. D4 goes back to the human with the result on
       notifications.
+- [ ] Remove the `package` job's `--grep-invert "TRM-11|TRM-23"` once both pass on the Mac (`set`, 2026-12-12).
 
 **Verification:** every row of section 8's table has a result. A fix that only a real Mac can confirm is
 written as not confirmed until the next day there.
@@ -879,3 +882,32 @@ languages, is taken while the view still loads, on main as well: it is not this 
   draws and sizes itself; `cursor.spec.ts:355`, restarted where its message was to ride the SLOW turn's end, read as
   the test's race on a slow runner; TRM-59, where macOS bash printed "child setpgid … Operation not permitted" in
   the output.
+
+**#77's run on the Mac (48988319453):** `pending-starts` ×2 passed: the restart of a first prompt lost to a
+closed Menkar works on the Mac too. FIL-14, LOOK-13's twin and PRF-7's twin passed. `cursor.spec.ts:570`: 2 of 3.
+Red, for block 7: the five above, and TRM-23/24, whose find bar did not scroll to its match (green in #76).
+
+### Block 5 (menkar-t310, 2026-12-12)
+
+- Three probes on `macos-26` (runs 48988613909, 48989481383, 48990564331), each read before the next:
+  - the executable is `Contents/MacOS/menkar`, and electron-builder's own `CFBundleVersion` is `1.0.1.638`, not
+    a valid one: the bundle's is the commit count alone (`packager` agreed);
+  - `codesign --verify --deep --strict` passes, every Mach-O file is signed ad hoc with the hardened runtime,
+    `spawn-helper` unpacked and `0755`;
+  - the launcher, through a link, prints `menkar --version` and runs `usage` as plain Node;
+  - node-pty's `darwin-x64` and `win32-*` prebuilds were packaged: `mac.files` leaves them out of the `.dmg`
+    (`packager`'s (b); the `.deb` and `.rpm` are task 318's).
+- `tests/data/package/mac/` is the third probe's own `--record`. The `.deb` lists the same 319 files with the same
+  modes before and after (clean clones of main); the `.rpm` was not built here (no `rpmbuild`).
+- In the third probe's `package` job the four specs ran on the app copied out of the `.dmg`: version and hang-up
+  passed; three integrations specs were refused, correctly, because the copy was outside Applications. The job
+  now copies it into `/Applications`, and the refusal applies to a packaged app alone. TRM-11 is block 7's.
+
+**#78's run on the Mac (48992641923):** with `CSC_FOR_PULL_REQUEST` the pull request's `.dmg` is signed and
+verifies ("1.0.1 (640), 820 entries, arm64, signed ad hoc, verified"); version, hang-up and the three integrations
+specs pass on the app in `/Applications`. TRM-11 and TRM-23/24 (find; red at two different lines in #77 and here)
+fail on the Mac packaged or not: the `package` job leaves them out until block 7 (`set`, 2026-12-12); the e2e job
+still runs them.
+Linux's packages with block 5: the release rehearsal 48992347971 built `.deb` 319 entries and `.rpm` 323, as
+main's last rehearsal (48084343016) did; `package:check` passed on both. The `.deb` was also compared file by
+file, modes included, in clean clones: the same.

@@ -1,7 +1,7 @@
-// Builds the .deb (and with `--targets deb,rpm` the .rpm) with a revision of its own, so `apt
-// install` of a newer build of the same version is an upgrade rather than "0 upgraded": the package
-// is <version>-<revision>. The file name keeps only the app's version. Run after `electron-vite
-// build`.
+// Builds the .deb (and with `--targets deb,rpm` the .rpm; on a Mac the .dmg) with a revision of
+// its own, so `apt install` of a newer build of the same version is an upgrade rather than "0
+// upgraded": the package is <version>-<revision>. The file name keeps only the app's version. Run
+// after `electron-vite build`.
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
@@ -63,27 +63,40 @@ export function packageFlavour(argv, built) {
 }
 
 /**
- * The package formats to build, from `--targets deb,rpm`; `deb` alone when absent, so a local
- * build needs no `rpmbuild`. The sandbox is never released, so it builds the `.deb` alone.
+ * The package formats to build, from `--targets deb,rpm`: on Linux `deb` alone when absent, so a
+ * local build needs no `rpmbuild`; on a Mac the `.dmg`, which only a Mac builds, and by itself. The
+ * sandbox is never released, so it builds the `.deb` alone.
  * @param {string[]} argv
  * @param {'menkar' | 'sandbox'} flavour
- * @returns {Array<'deb' | 'rpm'>}
+ * @param {string} system `process.platform`
+ * @returns {Array<'deb' | 'rpm' | 'dmg'>}
  */
-export function packageTargets(argv, flavour) {
+export function packageTargets(argv, flavour, system = process.platform) {
+  const mac = system === 'darwin'
   const at = argv.indexOf('--targets')
-  if (at === -1) return ['deb']
-  const value = argv[at + 1]
-  if (!value || value.startsWith('--'))
-    throw new Error('--targets is missing its value; it is deb, rpm or deb,rpm')
-  /** @type {Array<'deb' | 'rpm'>} */
+  /** @type {Array<'deb' | 'rpm' | 'dmg'>} */
   const targets = []
-  for (const target of value.split(',')) {
-    if (target !== 'deb' && target !== 'rpm')
-      throw new Error(`--targets names ${target || 'an empty target'}; the targets are deb and rpm`)
-    if (!targets.includes(target)) targets.push(target)
+  if (at === -1) targets.push(mac ? 'dmg' : 'deb')
+  else {
+    const value = argv[at + 1]
+    if (!value || value.startsWith('--'))
+      throw new Error('--targets is missing its value; it is deb, rpm, deb,rpm or dmg')
+    for (const target of value.split(',')) {
+      if (target !== 'deb' && target !== 'rpm' && target !== 'dmg')
+        throw new Error(
+          `--targets names ${target || 'an empty target'}; the targets are deb, rpm and dmg`,
+        )
+      if (!targets.includes(target)) targets.push(target)
+    }
   }
-  if (flavour === 'sandbox' && targets.includes('rpm'))
-    throw new Error('the sandbox is packaged as a .deb only; drop rpm from --targets')
+  if (flavour === 'sandbox' && targets.some((target) => target !== 'deb'))
+    throw new Error('the sandbox is packaged as a .deb only; ask for --targets deb')
+  if (targets.includes('dmg') && !mac)
+    throw new Error(
+      'the .dmg is built on a Mac: electron-builder signs and packs it with its tools',
+    )
+  if (mac && targets.some((target) => target !== 'dmg'))
+    throw new Error('a Mac builds the .dmg alone; the .deb and the .rpm are built on Linux')
   return targets
 }
 
@@ -102,24 +115,27 @@ function main() {
   }
   const flavour = packageFlavour(process.argv.slice(2), built)
   const targets = packageTargets(process.argv.slice(2), flavour)
+  const count = Number(git('rev-list', '--count', 'HEAD'))
   const revision = debianRevision({
-    count: Number(git('rev-list', '--count', 'HEAD')),
+    count,
     hash: git('rev-parse', '--short=8', 'HEAD'),
     dirty: git('status', '--porcelain') !== '',
     now: new Date(),
   })
   const { version } = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'))
   console.log(`package: ${flavour} (${targets.join(', ')}), revision ${revision}`)
+  // A Mac bundle's build number (CFBundleVersion) is numbers and dots only: the commit count, which
+  // only grows. electron-builder would make it the version and the build number joined.
+  const platform = targets.includes('dmg')
+    ? ['--mac', 'dmg', '--arm64', `-c.mac.bundleVersion=${count}`]
+    : ['--linux', ...targets, '--x64', `-c.buildNumber=${revision}`]
   execFileSync(
     'npx',
     [
       'electron-builder',
-      '--linux',
-      ...targets,
-      '--x64',
+      ...platform,
       '--config',
       BUILDER_CONFIG[flavour],
-      `-c.buildNumber=${revision}`,
       `-c.extraMetadata.packageVersion=${packageVersion(version, revision)}`,
     ],
     { cwd: ROOT, stdio: 'inherit' },

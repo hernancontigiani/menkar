@@ -21,7 +21,7 @@ import {
 } from '../core/preferences'
 import { type Settings, settingsOf, withSetting } from '../core/settings'
 import type { InvokeChannel, InvokeChannels, RestartAnswer, RestartUnsaved } from '../shared/ipc'
-import { agentItems, setAgentItem } from './agent-integrations'
+import { agentItems, placeRefusal, setAgentItem } from './agent-integrations'
 import { statuslineCommand } from './context'
 import { saveBuffer } from './files'
 import { platform } from './platform'
@@ -187,6 +187,8 @@ export function registerPreferencesIpc(): void {
   })
   handle('integrations:statusline', async () => ({ on: await statuslineInstalled() }))
   handle('integrations:set-statusline', async ({ on }) => {
+    const refusal = on ? placeRefusal() : null
+    if (refusal) return { on: await statuslineInstalled(), error: refusal }
     try {
       if (on) await installStatusline(statuslineCommand())
       else await removeStatusline(statuslineCommand())

@@ -663,6 +663,8 @@ export const es: Partial<Record<keyof typeof en, string>> = {
     'Cada parte se agrega a uno de los archivos de Cursor solo cuando la activás, y se quita cuando la desactivás; el resto del archivo queda como lo tenías. Antes de cada cambio se guarda una copia del archivo.',
   'integrations.agentNotFound':
     'No se encontró {command} en el PATH: se pueden activar cuando esté instalado.',
+  'integrations.moveToApplications':
+    'Primero mové Menkar a Aplicaciones: desde cualquier otro lugar su ruta puede cambiar, y estos ajustes apuntarían a un Menkar que ya no está.',
   'integrations.agentSandbox':
     'Estas entradas ejecutan el programa propio de Menkar Sandbox: desactivalas acá antes de desinstalar Menkar Sandbox.',
   'integrations.agentItemUnknown': 'Menkar no tiene ese ajuste.',

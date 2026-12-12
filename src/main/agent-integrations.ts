@@ -17,6 +17,19 @@ const context = (): IntegrationContext => ({
   programs: programsFolder(),
 })
 
+// Whether the app runs from where it stays. A Mac app opened from the .dmg or from Downloads runs
+// from a path that changes, and an item turned on there would point to a Menkar that is gone.
+let placed: () => boolean = () => true
+
+export function setAppPlaced(check: () => boolean): void {
+  placed = check
+}
+
+// The line that refuses an item turned on away from Applications, null where it may be.
+export function placeRefusal(): string | null {
+  return placed() ? null : t('integrations.moveToApplications')
+}
+
 const found = async (agent: AgentId) => (await findOnPath(descriptorOf(agent).command)) !== null
 
 export async function agentItems(): Promise<AgentItemsGroup[]> {
@@ -29,6 +42,8 @@ export async function agentItems(): Promise<AgentItemsGroup[]> {
     const notes: string[] = []
     if (!here) notes.push(t('integrations.agentNotFound', { command: descriptor.command }))
     if (flavorFacts().ownsOnly) notes.push(t('integrations.agentSandbox'))
+    const refusal = placeRefusal()
+    if (refusal) notes.push(refusal)
     groups.push({
       agent,
       label: translate(descriptor.label),
@@ -62,6 +77,8 @@ export async function setAgentItem(
       on: await item.on(),
       error: t('integrations.agentNotFound', { command: descriptorOf(agent).command }),
     }
+  const refusal = on ? placeRefusal() : null
+  if (refusal) return { on: await item.on(), error: refusal }
   try {
     await item.set(on, context())
     return { on: await item.on(), error: null }

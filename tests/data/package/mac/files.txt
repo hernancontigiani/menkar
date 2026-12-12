@@ -1,0 +1,821 @@
+drwxr-xr-x 102 .
+drwxr-xr-x 272 ./Contents
+drwxr-xr-x 102 ./Contents/_CodeSignature
+-rw-r--r-- 66056 ./Contents/_CodeSignature/CodeResources
+drwxr-xr-x 340 ./Contents/Frameworks
+drwxr-xr-x 238 ./Contents/Frameworks/Electron Framework.framework
+lrwxr-xr-x 35 ./Contents/Frameworks/Electron Framework.framework/Electron Framework -> Versions/Current/Electron Framework
+lrwxr-xr-x 24 ./Contents/Frameworks/Electron Framework.framework/Helpers -> Versions/Current/Helpers
+lrwxr-xr-x 26 ./Contents/Frameworks/Electron Framework.framework/Libraries -> Versions/Current/Libraries
+lrwxr-xr-x 26 ./Contents/Frameworks/Electron Framework.framework/Resources -> Versions/Current/Resources
+drwxr-xr-x 136 ./Contents/Frameworks/Electron Framework.framework/Versions
+drwxr-xr-x 238 ./Contents/Frameworks/Electron Framework.framework/Versions/A
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/_CodeSignature
+-rw-r--r-- 85493 ./Contents/Frameworks/Electron Framework.framework/Versions/A/_CodeSignature/CodeResources
+-rwxr-xr-x 206516704 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework
+drwxr-xr-x 136 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Helpers
+-rwxr-xr-x 70112 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Helpers/app_shim_loader
+-rwxr-xr-x 1223232 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Helpers/chrome_crashpad_handler
+drwxr-xr-x 170 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Libraries
+-rwxr-xr-x 2290256 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Libraries/libffmpeg.dylib
+-rwxr-xr-x 16397504 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Libraries/libvk_swiftshader.dylib
+-rw-r--r-- 110 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Libraries/vk_swiftshader_icd.json
+drwxr-xr-x 7786 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/af.lproj
+-rw-r--r-- 106530 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/af.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/af_FEMININE.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/af_FEMININE.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/af_MASCULINE.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/af_MASCULINE.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/af_NEUTER.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/af_NEUTER.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/am.lproj
+-rw-r--r-- 168792 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/am.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/am_FEMININE.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/am_FEMININE.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/am_MASCULINE.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/am_MASCULINE.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/am_NEUTER.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/am_NEUTER.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/ar.lproj
+-rw-r--r-- 171229 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/ar.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/ar_FEMININE.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/ar_FEMININE.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/ar_MASCULINE.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/ar_MASCULINE.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/ar_NEUTER.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/ar_NEUTER.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/bg.lproj
+-rw-r--r-- 192663 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/bg.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/bg_FEMININE.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/bg_FEMININE.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/bg_MASCULINE.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/bg_MASCULINE.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/bg_NEUTER.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/bg_NEUTER.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/bn.lproj
+-rw-r--r-- 247462 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/bn.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/bn_FEMININE.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/bn_FEMININE.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/bn_MASCULINE.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/bn_MASCULINE.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/bn_NEUTER.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/bn_NEUTER.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/ca.lproj
+-rw-r--r-- 120080 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/ca.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/ca_FEMININE.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/ca_FEMININE.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/ca_MASCULINE.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/ca_MASCULINE.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/ca_NEUTER.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/ca_NEUTER.lproj/locale.pak
+-rw-r--r-- 511344 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/chrome_100_percent.pak
+-rw-r--r-- 995695 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/chrome_200_percent.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/cs.lproj
+-rw-r--r-- 121340 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/cs.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/cs_FEMININE.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/cs_FEMININE.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/cs_MASCULINE.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/cs_MASCULINE.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/cs_NEUTER.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/cs_NEUTER.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/da.lproj
+-rw-r--r-- 111355 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/da.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/da_FEMININE.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/da_FEMININE.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/da_MASCULINE.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/da_MASCULINE.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/da_NEUTER.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/da_NEUTER.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/de.lproj
+-rw-r--r-- 118968 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/de.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/de_FEMININE.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/de_FEMININE.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/de_MASCULINE.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/de_MASCULINE.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/de_NEUTER.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/de_NEUTER.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/el.lproj
+-rw-r--r-- 210248 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/el.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/el_FEMININE.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/el_FEMININE.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/el_MASCULINE.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/el_MASCULINE.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/el_NEUTER.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/el_NEUTER.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/en.lproj
+-rw-r--r-- 99082 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/en.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/en_FEMININE.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/en_FEMININE.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/en_GB.lproj
+-rw-r--r-- 98705 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/en_GB.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/en_GB_FEMININE.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/en_GB_FEMININE.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/en_GB_MASCULINE.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/en_GB_MASCULINE.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/en_GB_NEUTER.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/en_GB_NEUTER.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/en_MASCULINE.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/en_MASCULINE.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/en_NEUTER.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/en_NEUTER.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/es.lproj
+-rw-r--r-- 118880 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/es.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/es_419.lproj
+-rw-r--r-- 119159 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/es_419.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/es_419_FEMININE.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/es_419_FEMININE.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/es_419_MASCULINE.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/es_419_MASCULINE.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/es_419_NEUTER.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/es_419_NEUTER.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/es_FEMININE.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/es_FEMININE.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/es_MASCULINE.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/es_MASCULINE.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/es_NEUTER.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/es_NEUTER.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/et.lproj
+-rw-r--r-- 107652 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/et.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/et_FEMININE.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/et_FEMININE.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/et_MASCULINE.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/et_MASCULINE.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/et_NEUTER.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/et_NEUTER.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/fa.lproj
+-rw-r--r-- 168124 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/fa.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/fa_FEMININE.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/fa_FEMININE.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/fa_MASCULINE.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/fa_MASCULINE.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/fa_NEUTER.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/fa_NEUTER.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/fi.lproj
+-rw-r--r-- 110909 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/fi.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/fi_FEMININE.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/fi_FEMININE.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/fi_MASCULINE.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/fi_MASCULINE.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/fi_NEUTER.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/fi_NEUTER.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/fil.lproj
+-rw-r--r-- 121246 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/fil.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/fil_FEMININE.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/fil_FEMININE.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/fil_MASCULINE.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/fil_MASCULINE.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/fil_NEUTER.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/fil_NEUTER.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/fr.lproj
+-rw-r--r-- 126232 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/fr.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/fr_FEMININE.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/fr_FEMININE.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/fr_MASCULINE.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/fr_MASCULINE.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/fr_NEUTER.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/fr_NEUTER.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/gu.lproj
+-rw-r--r-- 240063 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/gu.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/gu_FEMININE.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/gu_FEMININE.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/gu_MASCULINE.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/gu_MASCULINE.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/gu_NEUTER.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/gu_NEUTER.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/he.lproj
+-rw-r--r-- 146279 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/he.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/he_FEMININE.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/he_FEMININE.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/he_MASCULINE.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/he_MASCULINE.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/he_NEUTER.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/he_NEUTER.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/hi.lproj
+-rw-r--r-- 256639 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/hi.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/hi_FEMININE.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/hi_FEMININE.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/hi_MASCULINE.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/hi_MASCULINE.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/hi_NEUTER.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/hi_NEUTER.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/hr.lproj
+-rw-r--r-- 116696 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/hr.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/hr_FEMININE.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/hr_FEMININE.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/hr_MASCULINE.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/hr_MASCULINE.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/hr_NEUTER.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/hr_NEUTER.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/hu.lproj
+-rw-r--r-- 128048 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/hu.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/hu_FEMININE.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/hu_FEMININE.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/hu_MASCULINE.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/hu_MASCULINE.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/hu_NEUTER.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/hu_NEUTER.lproj/locale.pak
+-rw-r--r-- 10824576 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/icudtl.dat
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/id.lproj
+-rw-r--r-- 107054 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/id.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/id_FEMININE.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/id_FEMININE.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/id_MASCULINE.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/id_MASCULINE.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/id_NEUTER.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/id_NEUTER.lproj/locale.pak
+-rw-r--r-- 920 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/Info.plist
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/it.lproj
+-rw-r--r-- 117302 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/it.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/it_FEMININE.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/it_FEMININE.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/it_MASCULINE.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/it_MASCULINE.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/it_NEUTER.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/it_NEUTER.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/ja.lproj
+-rw-r--r-- 137653 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/ja.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/ja_FEMININE.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/ja_FEMININE.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/ja_MASCULINE.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/ja_MASCULINE.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/ja_NEUTER.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/ja_NEUTER.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/kn.lproj
+-rw-r--r-- 268552 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/kn.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/kn_FEMININE.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/kn_FEMININE.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/kn_MASCULINE.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/kn_MASCULINE.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/kn_NEUTER.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/kn_NEUTER.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/ko.lproj
+-rw-r--r-- 117812 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/ko.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/ko_FEMININE.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/ko_FEMININE.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/ko_MASCULINE.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/ko_MASCULINE.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/ko_NEUTER.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/ko_NEUTER.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/lt.lproj
+-rw-r--r-- 124123 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/lt.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/lt_FEMININE.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/lt_FEMININE.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/lt_MASCULINE.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/lt_MASCULINE.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/lt_NEUTER.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/lt_NEUTER.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/lv.lproj
+-rw-r--r-- 125075 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/lv.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/lv_FEMININE.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/lv_FEMININE.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/lv_MASCULINE.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/lv_MASCULINE.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/lv_NEUTER.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/lv_NEUTER.lproj/locale.pak
+-rw-r--r-- 2005 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/MainMenu.nib
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/ml.lproj
+-rw-r--r-- 284594 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/ml.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/ml_FEMININE.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/ml_FEMININE.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/ml_MASCULINE.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/ml_MASCULINE.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/ml_NEUTER.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/ml_NEUTER.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/mr.lproj
+-rw-r--r-- 237821 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/mr.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/mr_FEMININE.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/mr_FEMININE.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/mr_MASCULINE.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/mr_MASCULINE.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/mr_NEUTER.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/mr_NEUTER.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/ms.lproj
+-rw-r--r-- 109024 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/ms.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/ms_FEMININE.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/ms_FEMININE.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/ms_MASCULINE.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/ms_MASCULINE.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/ms_NEUTER.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/ms_NEUTER.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/nb.lproj
+-rw-r--r-- 108113 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/nb.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/nb_FEMININE.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/nb_FEMININE.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/nb_MASCULINE.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/nb_MASCULINE.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/nb_NEUTER.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/nb_NEUTER.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/nl.lproj
+-rw-r--r-- 112981 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/nl.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/nl_FEMININE.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/nl_FEMININE.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/nl_MASCULINE.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/nl_MASCULINE.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/nl_NEUTER.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/nl_NEUTER.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/pl.lproj
+-rw-r--r-- 121508 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/pl.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/pl_FEMININE.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/pl_FEMININE.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/pl_MASCULINE.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/pl_MASCULINE.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/pl_NEUTER.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/pl_NEUTER.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/pt_BR.lproj
+-rw-r--r-- 116147 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/pt_BR.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/pt_BR_FEMININE.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/pt_BR_FEMININE.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/pt_BR_MASCULINE.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/pt_BR_MASCULINE.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/pt_BR_NEUTER.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/pt_BR_NEUTER.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/pt_PT.lproj
+-rw-r--r-- 117316 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/pt_PT.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/pt_PT_FEMININE.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/pt_PT_FEMININE.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/pt_PT_MASCULINE.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/pt_PT_MASCULINE.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/pt_PT_NEUTER.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/pt_PT_NEUTER.lproj/locale.pak
+-rw-r--r-- 13336753 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/resources.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/ro.lproj
+-rw-r--r-- 120964 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/ro.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/ro_FEMININE.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/ro_FEMININE.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/ro_MASCULINE.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/ro_MASCULINE.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/ro_NEUTER.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/ro_NEUTER.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/ru.lproj
+-rw-r--r-- 188909 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/ru.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/ru_FEMININE.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/ru_FEMININE.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/ru_MASCULINE.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/ru_MASCULINE.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/ru_NEUTER.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/ru_NEUTER.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/sk.lproj
+-rw-r--r-- 124487 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/sk.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/sk_FEMININE.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/sk_FEMININE.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/sk_MASCULINE.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/sk_MASCULINE.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/sk_NEUTER.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/sk_NEUTER.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/sl.lproj
+-rw-r--r-- 116159 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/sl.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/sl_FEMININE.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/sl_FEMININE.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/sl_MASCULINE.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/sl_MASCULINE.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/sl_NEUTER.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/sl_NEUTER.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/sr.lproj
+-rw-r--r-- 178340 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/sr.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/sr_FEMININE.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/sr_FEMININE.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/sr_MASCULINE.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/sr_MASCULINE.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/sr_NEUTER.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/sr_NEUTER.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/sv.lproj
+-rw-r--r-- 108549 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/sv.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/sv_FEMININE.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/sv_FEMININE.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/sv_MASCULINE.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/sv_MASCULINE.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/sv_NEUTER.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/sv_NEUTER.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/sw.lproj
+-rw-r--r-- 114923 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/sw.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/sw_FEMININE.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/sw_FEMININE.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/sw_MASCULINE.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/sw_MASCULINE.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/sw_NEUTER.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/sw_NEUTER.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/ta.lproj
+-rw-r--r-- 285413 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/ta.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/ta_FEMININE.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/ta_FEMININE.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/ta_MASCULINE.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/ta_MASCULINE.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/ta_NEUTER.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/ta_NEUTER.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/te.lproj
+-rw-r--r-- 264994 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/te.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/te_FEMININE.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/te_FEMININE.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/te_MASCULINE.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/te_MASCULINE.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/te_NEUTER.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/te_NEUTER.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/th.lproj
+-rw-r--r-- 223009 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/th.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/th_FEMININE.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/th_FEMININE.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/th_MASCULINE.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/th_MASCULINE.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/th_NEUTER.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/th_NEUTER.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/tr.lproj
+-rw-r--r-- 115405 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/tr.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/tr_FEMININE.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/tr_FEMININE.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/tr_MASCULINE.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/tr_MASCULINE.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/tr_NEUTER.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/tr_NEUTER.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/uk.lproj
+-rw-r--r-- 190870 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/uk.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/uk_FEMININE.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/uk_FEMININE.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/uk_MASCULINE.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/uk_MASCULINE.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/uk_NEUTER.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/uk_NEUTER.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/ur.lproj
+-rw-r--r-- 172292 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/ur.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/ur_FEMININE.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/ur_FEMININE.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/ur_MASCULINE.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/ur_MASCULINE.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/ur_NEUTER.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/ur_NEUTER.lproj/locale.pak
+-rw-r--r-- 753600 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/v8_context_snapshot.arm64.bin
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/vi.lproj
+-rw-r--r-- 136508 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/vi.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/vi_FEMININE.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/vi_FEMININE.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/vi_MASCULINE.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/vi_MASCULINE.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/vi_NEUTER.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/vi_NEUTER.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/zh_CN.lproj
+-rw-r--r-- 97413 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/zh_CN.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/zh_CN_FEMININE.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/zh_CN_FEMININE.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/zh_CN_MASCULINE.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/zh_CN_MASCULINE.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/zh_CN_NEUTER.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/zh_CN_NEUTER.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/zh_TW.lproj
+-rw-r--r-- 96292 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/zh_TW.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/zh_TW_FEMININE.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/zh_TW_FEMININE.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/zh_TW_MASCULINE.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/zh_TW_MASCULINE.lproj/locale.pak
+drwxr-xr-x 102 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/zh_TW_NEUTER.lproj
+-rw-r--r-- 18 ./Contents/Frameworks/Electron Framework.framework/Versions/A/Resources/zh_TW_NEUTER.lproj/locale.pak
+lrwxr-xr-x 1 ./Contents/Frameworks/Electron Framework.framework/Versions/Current -> A
+drwxr-xr-x 170 ./Contents/Frameworks/Mantle.framework
+lrwxr-xr-x 23 ./Contents/Frameworks/Mantle.framework/Mantle -> Versions/Current/Mantle
+lrwxr-xr-x 26 ./Contents/Frameworks/Mantle.framework/Resources -> Versions/Current/Resources
+drwxr-xr-x 136 ./Contents/Frameworks/Mantle.framework/Versions
+drwxr-xr-x 170 ./Contents/Frameworks/Mantle.framework/Versions/A
+drwxr-xr-x 102 ./Contents/Frameworks/Mantle.framework/Versions/A/_CodeSignature
+-rw-r--r-- 2442 ./Contents/Frameworks/Mantle.framework/Versions/A/_CodeSignature/CodeResources
+-rwxr-xr-x 144064 ./Contents/Frameworks/Mantle.framework/Versions/A/Mantle
+drwxr-xr-x 102 ./Contents/Frameworks/Mantle.framework/Versions/A/Resources
+-rw-r--r-- 1020 ./Contents/Frameworks/Mantle.framework/Versions/A/Resources/Info.plist
+lrwxr-xr-x 1 ./Contents/Frameworks/Mantle.framework/Versions/Current -> A
+drwxr-xr-x 102 ./Contents/Frameworks/Menkar Helper (GPU).app
+drwxr-xr-x 204 ./Contents/Frameworks/Menkar Helper (GPU).app/Contents
+drwxr-xr-x 102 ./Contents/Frameworks/Menkar Helper (GPU).app/Contents/_CodeSignature
+-rw-r--r-- 2200 ./Contents/Frameworks/Menkar Helper (GPU).app/Contents/_CodeSignature/CodeResources
+-rw-r--r-- 1137 ./Contents/Frameworks/Menkar Helper (GPU).app/Contents/Info.plist
+drwxr-xr-x 102 ./Contents/Frameworks/Menkar Helper (GPU).app/Contents/MacOS
+-rwxr-xr-x 237872 ./Contents/Frameworks/Menkar Helper (GPU).app/Contents/MacOS/Menkar Helper (GPU)
+-rw-r--r-- 8 ./Contents/Frameworks/Menkar Helper (GPU).app/Contents/PkgInfo
+drwxr-xr-x 102 ./Contents/Frameworks/Menkar Helper (Plugin).app
+drwxr-xr-x 204 ./Contents/Frameworks/Menkar Helper (Plugin).app/Contents
+drwxr-xr-x 102 ./Contents/Frameworks/Menkar Helper (Plugin).app/Contents/_CodeSignature
+-rw-r--r-- 2200 ./Contents/Frameworks/Menkar Helper (Plugin).app/Contents/_CodeSignature/CodeResources
+-rw-r--r-- 1149 ./Contents/Frameworks/Menkar Helper (Plugin).app/Contents/Info.plist
+drwxr-xr-x 102 ./Contents/Frameworks/Menkar Helper (Plugin).app/Contents/MacOS
+-rwxr-xr-x 237872 ./Contents/Frameworks/Menkar Helper (Plugin).app/Contents/MacOS/Menkar Helper (Plugin)
+-rw-r--r-- 8 ./Contents/Frameworks/Menkar Helper (Plugin).app/Contents/PkgInfo
+drwxr-xr-x 102 ./Contents/Frameworks/Menkar Helper (Renderer).app
+drwxr-xr-x 204 ./Contents/Frameworks/Menkar Helper (Renderer).app/Contents
+drwxr-xr-x 102 ./Contents/Frameworks/Menkar Helper (Renderer).app/Contents/_CodeSignature
+-rw-r--r-- 2200 ./Contents/Frameworks/Menkar Helper (Renderer).app/Contents/_CodeSignature/CodeResources
+-rw-r--r-- 1157 ./Contents/Frameworks/Menkar Helper (Renderer).app/Contents/Info.plist
+drwxr-xr-x 102 ./Contents/Frameworks/Menkar Helper (Renderer).app/Contents/MacOS
+-rwxr-xr-x 237872 ./Contents/Frameworks/Menkar Helper (Renderer).app/Contents/MacOS/Menkar Helper (Renderer)
+-rw-r--r-- 8 ./Contents/Frameworks/Menkar Helper (Renderer).app/Contents/PkgInfo
+drwxr-xr-x 102 ./Contents/Frameworks/Menkar Helper.app
+drwxr-xr-x 204 ./Contents/Frameworks/Menkar Helper.app/Contents
+drwxr-xr-x 102 ./Contents/Frameworks/Menkar Helper.app/Contents/_CodeSignature
+-rw-r--r-- 2200 ./Contents/Frameworks/Menkar Helper.app/Contents/_CodeSignature/CodeResources
+-rw-r--r-- 1115 ./Contents/Frameworks/Menkar Helper.app/Contents/Info.plist
+drwxr-xr-x 102 ./Contents/Frameworks/Menkar Helper.app/Contents/MacOS
+-rwxr-xr-x 237856 ./Contents/Frameworks/Menkar Helper.app/Contents/MacOS/Menkar Helper
+-rw-r--r-- 8 ./Contents/Frameworks/Menkar Helper.app/Contents/PkgInfo
+drwxr-xr-x 170 ./Contents/Frameworks/ReactiveObjC.framework
+lrwxr-xr-x 29 ./Contents/Frameworks/ReactiveObjC.framework/ReactiveObjC -> Versions/Current/ReactiveObjC
+lrwxr-xr-x 26 ./Contents/Frameworks/ReactiveObjC.framework/Resources -> Versions/Current/Resources
+drwxr-xr-x 136 ./Contents/Frameworks/ReactiveObjC.framework/Versions
+drwxr-xr-x 170 ./Contents/Frameworks/ReactiveObjC.framework/Versions/A
+drwxr-xr-x 102 ./Contents/Frameworks/ReactiveObjC.framework/Versions/A/_CodeSignature
+-rw-r--r-- 2442 ./Contents/Frameworks/ReactiveObjC.framework/Versions/A/_CodeSignature/CodeResources
+-rwxr-xr-x 369056 ./Contents/Frameworks/ReactiveObjC.framework/Versions/A/ReactiveObjC
+drwxr-xr-x 102 ./Contents/Frameworks/ReactiveObjC.framework/Versions/A/Resources
+-rw-r--r-- 1138 ./Contents/Frameworks/ReactiveObjC.framework/Versions/A/Resources/Info.plist
+lrwxr-xr-x 1 ./Contents/Frameworks/ReactiveObjC.framework/Versions/Current -> A
+drwxr-xr-x 170 ./Contents/Frameworks/Squirrel.framework
+lrwxr-xr-x 26 ./Contents/Frameworks/Squirrel.framework/Resources -> Versions/Current/Resources
+lrwxr-xr-x 25 ./Contents/Frameworks/Squirrel.framework/Squirrel -> Versions/Current/Squirrel
+drwxr-xr-x 136 ./Contents/Frameworks/Squirrel.framework/Versions
+drwxr-xr-x 170 ./Contents/Frameworks/Squirrel.framework/Versions/A
+drwxr-xr-x 102 ./Contents/Frameworks/Squirrel.framework/Versions/A/_CodeSignature
+-rw-r--r-- 2660 ./Contents/Frameworks/Squirrel.framework/Versions/A/_CodeSignature/CodeResources
+drwxr-xr-x 136 ./Contents/Frameworks/Squirrel.framework/Versions/A/Resources
+-rw-r--r-- 1175 ./Contents/Frameworks/Squirrel.framework/Versions/A/Resources/Info.plist
+-rwxr-xr-x 144160 ./Contents/Frameworks/Squirrel.framework/Versions/A/Resources/ShipIt
+-rwxr-xr-x 233568 ./Contents/Frameworks/Squirrel.framework/Versions/A/Squirrel
+lrwxr-xr-x 1 ./Contents/Frameworks/Squirrel.framework/Versions/Current -> A
+-rw-r--r-- 3845 ./Contents/Info.plist
+drwxr-xr-x 102 ./Contents/MacOS
+-rwxr-xr-x 52816 ./Contents/MacOS/menkar
+-rw-r--r-- 8 ./Contents/PkgInfo
+drwxr-xr-x 2176 ./Contents/Resources
+drwxr-xr-x 68 ./Contents/Resources/af.lproj
+drwxr-xr-x 68 ./Contents/Resources/am.lproj
+-rw-r--r-- 20294832 ./Contents/Resources/app.asar
+drwxr-xr-x 102 ./Contents/Resources/app.asar.unpacked
+drwxr-xr-x 102 ./Contents/Resources/app.asar.unpacked/node_modules
+drwxr-xr-x 408 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty
+drwxr-xr-x 102 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/bin
+drwxr-xr-x 102 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/bin/darwin-arm64-150
+-rwxr-xr-x 108320 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/bin/darwin-arm64-150/node-pty.node
+drwxr-xr-x 102 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/build
+drwxr-xr-x 170 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/build/Release
+drwxr-xr-x 102 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/build/Release/node-addon-api
+-rw-r--r-- 0 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/build/Release/node-addon-api/node_addon_api_except.stamp
+-rwxr-xr-x 108304 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/build/Release/pty.node
+-rwxr-xr-x 52864 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/build/Release/spawn-helper
+drwxr-xr-x 136 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/deps
+-rw-r--r-- 55 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/deps/.editorconfig
+drwxr-xr-x 442 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/deps/winpty
+-rw-r--r-- 439 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/deps/winpty/.drone.yml
+-rw-r--r-- 6478 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/deps/winpty/configure
+-rw-r--r-- 1085 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/deps/winpty/LICENSE
+-rw-r--r-- 4722 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/deps/winpty/Makefile
+drwxr-xr-x 578 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/deps/winpty/misc
+-rw-r--r-- 213 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/deps/winpty/misc/build32.sh
+-rw-r--r-- 217 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/deps/winpty/misc/build64.sh
+-rw-r--r-- 6068 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/deps/winpty/misc/color-test.sh
+-rw-r--r-- 3228 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/deps/winpty/misc/ConinMode.ps1
+-rw-r--r-- 1558 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/deps/winpty/misc/DebugClient.py
+-rw-r--r-- 2396 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/deps/winpty/misc/DebugServer.py
+-rw-r--r-- 97 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/deps/winpty/misc/DumpLines.py
+-rw-r--r-- 1974 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/deps/winpty/misc/EnableExtendedFlags.txt
+-rw-r--r-- 14988 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/deps/winpty/misc/font-notes.txt
+drwxr-xr-x 374 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/deps/winpty/misc/Font-Report-June2016
+-rw-r--r-- 16408 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/deps/winpty/misc/Font-Report-June2016/CP437-Consolas.txt
+-rw-r--r-- 19641 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/deps/winpty/misc/Font-Report-June2016/CP437-Lucida.txt
+-rw-r--r-- 19593 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/deps/winpty/misc/Font-Report-June2016/CP932.txt
+-rw-r--r-- 19650 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/deps/winpty/misc/Font-Report-June2016/CP936.txt
+-rw-r--r-- 19588 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/deps/winpty/misc/Font-Report-June2016/CP949.txt
+-rw-r--r-- 19656 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/deps/winpty/misc/Font-Report-June2016/CP950.txt
+-rw-r--r-- 870 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/deps/winpty/misc/Font-Report-June2016/MinimumWindowWidths.txt
+-rw-r--r-- 147 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/deps/winpty/misc/Font-Report-June2016/Results.txt
+-rw-r--r-- 7851 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/deps/winpty/misc/Font-Report-June2016/Windows10SetFontBugginess.txt
+-rw-r--r-- 529 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/deps/winpty/misc/FormatChar.h
+-rw-r--r-- 1952 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/deps/winpty/misc/IdentifyConsoleWindow.ps1
+-rw-r--r-- 4325 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/deps/winpty/misc/MouseInputNotes.txt
+-rw-r--r-- 9856 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/deps/winpty/misc/Notes.txt
+-rw-r--r-- 65 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/deps/winpty/misc/Spew.py
+-rw-r--r-- 5551 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/deps/winpty/README.md
+-rw-r--r-- 13667 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/deps/winpty/RELEASES.md
+drwxr-xr-x 204 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/deps/winpty/ship
+-rw-r--r-- 1230 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/deps/winpty/ship/build-pty4j-libpty.bat
+-rw-r--r-- 1698 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/deps/winpty/ship/common_ship.py
+-rw-r--r-- 5415 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/deps/winpty/ship/make_msvc_package.py
+-rw-r--r-- 4022 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/deps/winpty/ship/ship.py
+drwxr-xr-x 306 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/deps/winpty/src
+drwxr-xr-x 782 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/deps/winpty/src/agent
+-rw-r--r-- 3520 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/deps/winpty/src/agent/Agent.h
+-rw-r--r-- 1283 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/deps/winpty/src/agent/AgentCreateDesktop.h
+-rw-r--r-- 1266 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/deps/winpty/src/agent/ConsoleFont.h
+-rw-r--r-- 3950 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/deps/winpty/src/agent/ConsoleInput.h
+-rw-r--r-- 1444 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/deps/winpty/src/agent/ConsoleInputReencoding.h
+-rw-r--r-- 1524 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/deps/winpty/src/agent/ConsoleLine.h
+-rw-r--r-- 2204 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/deps/winpty/src/agent/Coord.h
+-rw-r--r-- 1434 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/deps/winpty/src/agent/DebugShowInput.h
+-rw-r--r-- 1271 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/deps/winpty/src/agent/DefaultInputMap.h
+-rw-r--r-- 1242 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/deps/winpty/src/agent/DsrSender.h
+-rw-r--r-- 1603 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/deps/winpty/src/agent/EventLoop.h
+-rw-r--r-- 3369 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/deps/winpty/src/agent/InputMap.h
+-rw-r--r-- 2411 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/deps/winpty/src/agent/LargeConsoleRead.h
+-rw-r--r-- 4130 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/deps/winpty/src/agent/NamedPipe.h
+-rw-r--r-- 3760 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/deps/winpty/src/agent/Scraper.h
+-rw-r--r-- 2365 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/deps/winpty/src/agent/SimplePool.h
+-rw-r--r-- 4437 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/deps/winpty/src/agent/SmallRect.h
+-rw-r--r-- 2262 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/deps/winpty/src/agent/Terminal.h
+-rw-r--r-- 5298 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/deps/winpty/src/agent/UnicodeEncoding.h
+-rw-r--r-- 2347 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/deps/winpty/src/agent/Win32Console.h
+-rw-r--r-- 3244 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/deps/winpty/src/agent/Win32ConsoleBuffer.h
+-rw-r--r-- 2378 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/deps/winpty/src/configurations.gypi
+drwxr-xr-x 136 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/deps/winpty/src/include
+-rw-r--r-- 9420 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/deps/winpty/src/include/winpty.h
+-rw-r--r-- 5697 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/deps/winpty/src/include/winpty_constants.h
+drwxr-xr-x 170 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/deps/winpty/src/libwinpty
+-rw-r--r-- 1278 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/deps/winpty/src/libwinpty/AgentLocation.h
+-rw-r--r-- 1961 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/deps/winpty/src/libwinpty/LibWinptyException.h
+-rw-r--r-- 2379 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/deps/winpty/src/libwinpty/WinptyInternal.h
+drwxr-xr-x 782 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/deps/winpty/src/shared
+-rw-r--r-- 1418 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/deps/winpty/src/shared/AgentMsg.h
+-rw-r--r-- 2836 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/deps/winpty/src/shared/BackgroundDesktop.h
+-rw-r--r-- 3376 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/deps/winpty/src/shared/Buffer.h
+-rw-r--r-- 1696 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/deps/winpty/src/shared/DebugClient.h
+-rw-r--r-- 2015 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/deps/winpty/src/shared/GenRandom.h
+-rw-r--r-- 274 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/deps/winpty/src/shared/GetCommitHash.bat
+-rw-r--r-- 2183 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/deps/winpty/src/shared/Mutex.h
+-rw-r--r-- 2282 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/deps/winpty/src/shared/OsModule.h
+-rw-r--r-- 1870 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/deps/winpty/src/shared/OwnedHandle.h
+-rw-r--r-- 1528 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/deps/winpty/src/shared/PrecompiledHeader.h
+-rw-r--r-- 8506 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/deps/winpty/src/shared/StringBuilder.h
+-rw-r--r-- 2677 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/deps/winpty/src/shared/StringUtil.h
+-rw-r--r-- 2171 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/deps/winpty/src/shared/TimeMeasurement.h
+-rw-r--r-- 2019 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/deps/winpty/src/shared/UnixCtrlChars.h
+-rw-r--r-- 578 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/deps/winpty/src/shared/UpdateGenVersion.bat
+-rw-r--r-- 3465 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/deps/winpty/src/shared/WindowsSecurity.h
+-rw-r--r-- 1345 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/deps/winpty/src/shared/WindowsVersion.h
+-rw-r--r-- 3668 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/deps/winpty/src/shared/winpty_snprintf.h
+-rw-r--r-- 2829 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/deps/winpty/src/shared/WinptyAssert.h
+-rw-r--r-- 1643 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/deps/winpty/src/shared/WinptyException.h
+-rw-r--r-- 1246 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/deps/winpty/src/shared/WinptyVersion.h
+drwxr-xr-x 204 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/deps/winpty/src/unix-adapter
+-rw-r--r-- 2058 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/deps/winpty/src/unix-adapter/InputHandler.h
+-rw-r--r-- 1943 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/deps/winpty/src/unix-adapter/OutputHandler.h
+-rw-r--r-- 1410 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/deps/winpty/src/unix-adapter/Util.h
+-rw-r--r-- 1549 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/deps/winpty/src/unix-adapter/WakeupFd.h
+-rw-r--r-- 8627 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/deps/winpty/src/winpty.gyp
+-rw-r--r-- 2425 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/deps/winpty/vcbuild.bat
+-rw-r--r-- 10 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/deps/winpty/VERSION.txt
+drwxr-xr-x 1292 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/lib
+-rw-r--r-- 721 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/lib/conpty_console_list_agent.js
+-rw-r--r-- 475 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/lib/conpty_console_list_agent.js.map
+-rw-r--r-- 1600 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/lib/eventEmitter2.js
+-rw-r--r-- 1155 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/lib/eventEmitter2.js.map
+-rw-r--r-- 1266 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/lib/eventEmitter2.test.js
+-rw-r--r-- 1396 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/lib/eventEmitter2.test.js.map
+-rw-r--r-- 2008 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/lib/index.js
+-rw-r--r-- 987 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/lib/index.js.map
+-rw-r--r-- 233 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/lib/interfaces.js
+-rw-r--r-- 124 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/lib/interfaces.js.map
+drwxr-xr-x 136 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/lib/shared
+-rw-r--r-- 348 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/lib/shared/conout.js
+-rw-r--r-- 204 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/lib/shared/conout.js.map
+-rw-r--r-- 7454 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/lib/terminal.js
+-rw-r--r-- 5845 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/lib/terminal.js.map
+-rw-r--r-- 6250 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/lib/terminal.test.js
+-rw-r--r-- 4151 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/lib/terminal.test.js.map
+-rw-r--r-- 807 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/lib/testUtils.test.js
+-rw-r--r-- 622 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/lib/testUtils.test.js.map
+-rw-r--r-- 228 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/lib/types.js
+-rw-r--r-- 114 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/lib/types.js.map
+-rw-r--r-- 13372 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/lib/unixTerminal.js
+-rw-r--r-- 9657 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/lib/unixTerminal.js.map
+-rw-r--r-- 19310 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/lib/unixTerminal.test.js
+-rw-r--r-- 11425 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/lib/unixTerminal.test.js.map
+-rw-r--r-- 1548 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/lib/utils.js
+-rw-r--r-- 1142 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/lib/utils.js.map
+-rw-r--r-- 6119 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/lib/windowsConoutConnection.js
+-rw-r--r-- 1660 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/lib/windowsConoutConnection.js.map
+-rw-r--r-- 12388 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/lib/windowsPtyAgent.js
+-rw-r--r-- 9105 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/lib/windowsPtyAgent.js.map
+-rw-r--r-- 4147 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/lib/windowsPtyAgent.test.js
+-rw-r--r-- 2951 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/lib/windowsPtyAgent.test.js.map
+-rw-r--r-- 7852 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/lib/windowsTerminal.js
+-rw-r--r-- 5021 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/lib/windowsTerminal.js.map
+-rw-r--r-- 10760 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/lib/windowsTerminal.test.js
+-rw-r--r-- 8847 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/lib/windowsTerminal.test.js.map
+drwxr-xr-x 136 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/lib/worker
+-rw-r--r-- 848 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/lib/worker/conoutSocketWorker.js
+-rw-r--r-- 635 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/lib/worker/conoutSocketWorker.js.map
+-rw-r--r-- 3326 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/LICENSE
+drwxr-xr-x 102 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/node-addon-api
+-rw-r--r-- 159 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/node-addon-api/node_addon_api.Makefile
+-rw-r--r-- 915 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/package.json
+drwxr-xr-x 102 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/prebuilds
+drwxr-xr-x 136 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/prebuilds/darwin-arm64
+-rw-r--r-- 103152 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/prebuilds/darwin-arm64/pty.node
+-rw-r--r-- 69248 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/prebuilds/darwin-arm64/spawn-helper
+drwxr-xr-x 204 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/scripts
+-rw-r--r-- 260 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/scripts/gen-compile-commands.js
+-rw-r--r-- 2188 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/scripts/increment-version.js
+-rw-r--r-- 2573 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/scripts/post-install.js
+-rw-r--r-- 1172 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/scripts/prebuild.js
+drwxr-xr-x 782 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/src
+-rw-r--r-- 582 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/src/conpty_console_list_agent.ts
+-rw-r--r-- 975 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/src/eventEmitter2.test.ts
+-rw-r--r-- 1111 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/src/eventEmitter2.ts
+-rw-r--r-- 2153 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/src/index.ts
+-rw-r--r-- 2880 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/src/interfaces.ts
+drwxr-xr-x 102 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/src/shared
+-rw-r--r-- 291 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/src/shared/conout.ts
+-rw-r--r-- 4355 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/src/terminal.test.ts
+-rw-r--r-- 6683 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/src/terminal.ts
+-rw-r--r-- 567 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/src/testUtils.test.ts
+-rw-r--r-- 323 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/src/tsconfig.json
+-rw-r--r-- 306 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/src/types.ts
+-rw-r--r-- 13110 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/src/unixTerminal.test.ts
+-rw-r--r-- 10999 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/src/unixTerminal.ts
+-rw-r--r-- 998 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/src/utils.ts
+drwxr-xr-x 136 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/src/win
+-rw-r--r-- 1727 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/src/win/conpty.h
+-rw-r--r-- 695 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/src/win/path_util.h
+-rw-r--r-- 2752 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/src/windowsConoutConnection.ts
+-rw-r--r-- 3419 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/src/windowsPtyAgent.test.ts
+-rw-r--r-- 10378 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/src/windowsPtyAgent.ts
+-rw-r--r-- 8172 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/src/windowsTerminal.test.ts
+-rw-r--r-- 5735 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/src/windowsTerminal.ts
+drwxr-xr-x 102 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/src/worker
+-rw-r--r-- 713 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty/src/worker/conoutSocketWorker.ts
+drwxr-xr-x 68 ./Contents/Resources/ar.lproj
+drwxr-xr-x 68 ./Contents/Resources/bg.lproj
+drwxr-xr-x 102 ./Contents/Resources/bin
+-rwxr-xr-x 1017 ./Contents/Resources/bin/menkar
+drwxr-xr-x 68 ./Contents/Resources/bn.lproj
+drwxr-xr-x 68 ./Contents/Resources/ca.lproj
+drwxr-xr-x 68 ./Contents/Resources/cs.lproj
+drwxr-xr-x 68 ./Contents/Resources/da.lproj
+drwxr-xr-x 68 ./Contents/Resources/de.lproj
+drwxr-xr-x 68 ./Contents/Resources/el.lproj
+drwxr-xr-x 68 ./Contents/Resources/en.lproj
+drwxr-xr-x 68 ./Contents/Resources/en_GB.lproj
+drwxr-xr-x 68 ./Contents/Resources/es.lproj
+drwxr-xr-x 68 ./Contents/Resources/es_419.lproj
+drwxr-xr-x 68 ./Contents/Resources/et.lproj
+drwxr-xr-x 68 ./Contents/Resources/fa.lproj
+drwxr-xr-x 68 ./Contents/Resources/fi.lproj
+drwxr-xr-x 68 ./Contents/Resources/fil.lproj
+drwxr-xr-x 68 ./Contents/Resources/fr.lproj
+drwxr-xr-x 68 ./Contents/Resources/gu.lproj
+drwxr-xr-x 68 ./Contents/Resources/he.lproj
+drwxr-xr-x 68 ./Contents/Resources/hi.lproj
+drwxr-xr-x 68 ./Contents/Resources/hr.lproj
+drwxr-xr-x 68 ./Contents/Resources/hu.lproj
+-rw-r--r-- 57869 ./Contents/Resources/icon.icns
+drwxr-xr-x 68 ./Contents/Resources/id.lproj
+drwxr-xr-x 68 ./Contents/Resources/it.lproj
+drwxr-xr-x 68 ./Contents/Resources/ja.lproj
+drwxr-xr-x 68 ./Contents/Resources/kn.lproj
+drwxr-xr-x 68 ./Contents/Resources/ko.lproj
+-rw-r--r-- 1096 ./Contents/Resources/LICENSE.electron.txt
+-rw-r--r-- 5598206 ./Contents/Resources/LICENSES.chromium.html
+drwxr-xr-x 68 ./Contents/Resources/lt.lproj
+drwxr-xr-x 68 ./Contents/Resources/lv.lproj
+drwxr-xr-x 68 ./Contents/Resources/ml.lproj
+drwxr-xr-x 68 ./Contents/Resources/mr.lproj
+drwxr-xr-x 68 ./Contents/Resources/ms.lproj
+drwxr-xr-x 68 ./Contents/Resources/nb.lproj
+drwxr-xr-x 68 ./Contents/Resources/nl.lproj
+drwxr-xr-x 68 ./Contents/Resources/pl.lproj
+drwxr-xr-x 204 ./Contents/Resources/plugin
+drwxr-xr-x 102 ./Contents/Resources/plugin/.claude-plugin
+-rw-r--r-- 157 ./Contents/Resources/plugin/.claude-plugin/plugin.json
+drwxr-xr-x 102 ./Contents/Resources/plugin/guide
+-rw-r--r-- 23962 ./Contents/Resources/plugin/guide/orchestration-mode.md
+drwxr-xr-x 204 ./Contents/Resources/plugin/skills
+drwxr-xr-x 102 ./Contents/Resources/plugin/skills/distill
+-rw-r--r-- 5027 ./Contents/Resources/plugin/skills/distill/SKILL.md
+drwxr-xr-x 238 ./Contents/Resources/plugin/skills/orchestrator
+-rw-r--r-- 2248 ./Contents/Resources/plugin/skills/orchestrator/closing-a-task.md
+-rw-r--r-- 1854 ./Contents/Resources/plugin/skills/orchestrator/locks-and-environment.md
+-rw-r--r-- 2505 ./Contents/Resources/plugin/skills/orchestrator/setting-up.md
+-rw-r--r-- 13925 ./Contents/Resources/plugin/skills/orchestrator/SKILL.md
+-rw-r--r-- 4170 ./Contents/Resources/plugin/skills/orchestrator/workers.md
+drwxr-xr-x 170 ./Contents/Resources/plugin/skills/specialize
+-rw-r--r-- 2771 ./Contents/Resources/plugin/skills/specialize/role-skill-contents.md
+-rw-r--r-- 6385 ./Contents/Resources/plugin/skills/specialize/SKILL.md
+-rw-r--r-- 2344 ./Contents/Resources/plugin/skills/specialize/where-knowledge-goes.md
+drwxr-xr-x 102 ./Contents/Resources/plugin/skills/worker
+-rw-r--r-- 8531 ./Contents/Resources/plugin/skills/worker/SKILL.md
+drwxr-xr-x 238 ./Contents/Resources/plugin/team
+-rw-r--r-- 151 ./Contents/Resources/plugin/team/claude.md
+-rw-r--r-- 166 ./Contents/Resources/plugin/team/codex.md
+-rw-r--r-- 726 ./Contents/Resources/plugin/team/common.md
+-rw-r--r-- 370 ./Contents/Resources/plugin/team/cursor.md
+-rw-r--r-- 90 ./Contents/Resources/plugin/team/opencode.md
+drwxr-xr-x 68 ./Contents/Resources/pt_BR.lproj
+drwxr-xr-x 68 ./Contents/Resources/pt_PT.lproj
+drwxr-xr-x 68 ./Contents/Resources/ro.lproj
+drwxr-xr-x 68 ./Contents/Resources/ru.lproj
+drwxr-xr-x 68 ./Contents/Resources/sk.lproj
+drwxr-xr-x 68 ./Contents/Resources/sl.lproj
+drwxr-xr-x 68 ./Contents/Resources/sr.lproj
+drwxr-xr-x 68 ./Contents/Resources/sv.lproj
+drwxr-xr-x 68 ./Contents/Resources/sw.lproj
+drwxr-xr-x 68 ./Contents/Resources/ta.lproj
+drwxr-xr-x 68 ./Contents/Resources/te.lproj
+drwxr-xr-x 68 ./Contents/Resources/th.lproj
+drwxr-xr-x 68 ./Contents/Resources/tr.lproj
+drwxr-xr-x 68 ./Contents/Resources/uk.lproj
+drwxr-xr-x 68 ./Contents/Resources/ur.lproj
+drwxr-xr-x 68 ./Contents/Resources/vi.lproj
+drwxr-xr-x 68 ./Contents/Resources/zh_CN.lproj
+drwxr-xr-x 68 ./Contents/Resources/zh_TW.lproj
