@@ -18,11 +18,13 @@ import {
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { ASAR_HEADER_BYTES, asarEntries, PROGRAMS } from './check-package.mjs'
+import { ASAR_HEADER_BYTES, asarEntries, asarStrays, PROGRAMS } from './check-package.mjs'
 
 const ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)))
 const RESOURCES = 'Contents/Resources'
 const UNPACKED = `${RESOURCES}/app.asar.unpacked/node_modules/node-pty/build/Release`
+
+export const MINIMUM_MACOS = '26.0'
 
 export const REQUIRED = [
   'Contents/MacOS/menkar',
@@ -103,6 +105,8 @@ export function checkMac(pkg) {
     if (path.endsWith('/app-update.yml')) problems.push(`an update feed is packaged: ${path}`)
   const asar = new Set(pkg.asar)
   for (const path of PROGRAMS) if (!asar.has(path)) problems.push(`missing from app.asar: ${path}`)
+  for (const path of asarStrays(pkg.asar))
+    problems.push(`app.asar holds a file it should not: ${path}`)
 
   const info = pkg.info
   if (info.CFBundleExecutable !== 'menkar')
@@ -115,6 +119,11 @@ export function checkMac(pkg) {
     problems.push(`Info.plist: the build number is ${info.CFBundleVersion}, not ${pkg.count}`)
   if (info.LSApplicationCategoryType !== 'public.app-category.developer-tools')
     problems.push('Info.plist: the category is not developer tools')
+  // Menkar is validated on macOS 26 alone: an older Mac refuses to open it.
+  if (info.LSMinimumSystemVersion !== MINIMUM_MACOS)
+    problems.push(
+      `Info.plist: the oldest macOS it opens on is ${info.LSMinimumSystemVersion}, not ${MINIMUM_MACOS}`,
+    )
 
   const binaries = new Map(pkg.binaries.map((binary) => [binary.path, binary]))
   for (const path of ['Contents/MacOS/menkar', `${UNPACKED}/pty.node`, `${UNPACKED}/spawn-helper`])

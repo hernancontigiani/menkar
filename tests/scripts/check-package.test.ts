@@ -201,6 +201,44 @@ describe('package:check', () => {
   ])('a package that lost %s fails', (_what, mutate) => {
     expect(checkPackage(mutate(good()))).toHaveLength(1)
   })
+  // A platform's `files` that held only exclusions put the whole repository into app.asar.
+  test('app.asar holding anything beyond out/, node_modules/ and package.json fails', () => {
+    const asar = [...PROGRAMS, '/package.json', '/node_modules/node-pty/lib/index.js']
+    expect(checkPackage({ ...good(), asar })).toEqual([])
+    expect(
+      checkPackage({
+        ...good(),
+        asar: [...asar, '/src/core/clock.ts', '/AGENTS.md', '/outside.js'],
+      }),
+    ).toEqual([
+      'app.asar holds a file it should not: /src/core/clock.ts',
+      'app.asar holds a file it should not: /AGENTS.md',
+      'app.asar holds a file it should not: /outside.js',
+    ])
+  })
+
+  // Linux loads node-pty's rebuilt build/Release: a binary built for macOS or Windows is never run.
+  test("another platform's node-pty binaries fail, one line per platform; Linux's own may stay", () => {
+    const prebuilds = '/opt/Menkar/resources/app.asar.unpacked/node_modules/node-pty/prebuilds'
+    const withPrebuilds = (...names: string[]) => ({
+      ...good(),
+      files: [...good().files, prebuilds, ...names.map((name) => `${prebuilds}/${name}`)],
+    })
+    expect(
+      checkPackage(
+        withPrebuilds(
+          'darwin-x64',
+          'darwin-x64/pty.node',
+          'darwin-x64/spawn-helper',
+          'win32-x64/pty.node',
+        ),
+      ),
+    ).toEqual([
+      "node-pty's prebuilt binaries for darwin-x64 are packaged; Linux runs build/Release",
+      "node-pty's prebuilt binaries for win32-x64 are packaged; Linux runs build/Release",
+    ])
+    expect(checkPackage(withPrebuilds('linux-x64', 'linux-x64/pty.node'))).toEqual([])
+  })
 })
 
 describe('the Debian revision of a build', () => {

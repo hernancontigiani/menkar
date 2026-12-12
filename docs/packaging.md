@@ -9,7 +9,9 @@ is `io.github.hernancontigiani.Menkar`, the product name Menkar, and the executa
 category is Development.
 
 - **Contents:** the app in `/opt/Menkar/`, with `app.asar` and node-pty unpacked beside it; it is
-  rebuilt for Electron during the package build. Also the launcher,
+  rebuilt for Electron during the package build. node-pty's prebuilt binaries for macOS and Windows
+  are left out (`linux.files`, 2026-12-12): Linux runs the rebuilt `build/Release`, so they were
+  never loaded. Also the launcher,
   `/usr/share/applications/menkar.desktop` (`StartupWMClass=menkar`, kept in step with
   `desktopName` in `package.json`), and the icon at
   `/usr/share/icons/hicolor/512x512/apps/menkar.png`.
@@ -172,6 +174,8 @@ modules and for files another program opens itself).
   alternative. An update feed in
   the package also fails it. Vitest runs the same check on the post-install, profile and launcher
   recorded from a real build (`tests/data/package/`), so an upstream template change shows as a red.
+  It fails a package that carries node-pty's prebuilt binaries for another platform, and an
+  `app.asar` that holds anything beyond `out/`, `node_modules/` and `package.json`.
   It also fails a Version that is not the app's plus a build revision.
   **It reads app.asar's header** (the first megabyte of the archive, out of the package, parsed by
   hand: a pickle holding the header's size, then the JSON tree) and fails when one of the programs
@@ -571,7 +575,13 @@ app copied out of it (`MENKAR_E2E_EXECUTABLE`); the `.dmg` is that run's artifac
   onto their PATH themselves.
 - **node-pty's prebuilt binaries for other platforms are left out of the `.dmg`** (`mac.files`):
   `darwin-x64` and `win32-*`. `darwin-arm64`'s stay, node-pty's fallback after the rebuilt
-  `build/Release`. The `.deb` and `.rpm` still carry all four.
+  `build/Release`.
+- **A platform's `files` repeats `out/**` and `package.json`** before its exclusions. With
+  exclusions alone electron-builder adds `**/*`, and the first `.dmg` carried the whole repository
+  in `app.asar`: the sources, tests, docs and plans. Both checks
+  now fail an `app.asar` that holds anything beyond `out/`, `node_modules/` and `package.json`.
+- **It opens on macOS 26 or later** (`mac.minimumSystemVersion`, decision 1.244): an older Mac refuses
+  it, since Menkar is validated on 26 alone. The check holds `LSMinimumSystemVersion` to `26.0`.
 - **The integrations that write the app's path** into a person's files (Claude Code's statusline,
   the agents' items) are refused while the app runs outside Applications
   (`app.isInApplicationsFolder()`): opened from the `.dmg` or from Downloads, its path changes.
