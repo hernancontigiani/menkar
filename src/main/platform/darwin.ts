@@ -1,11 +1,14 @@
 import { execFile } from 'node:child_process'
 import { watch } from 'node:fs'
+import { join } from 'node:path'
 import { setImmediate } from 'node:timers/promises'
 import { log } from '../../core/log'
+import { appDirs } from '../../core/paths'
 import { endSurvivors, heldUntil, send } from '../reap'
 import { Followed } from './followed'
 import { argvOf, parseArgs, parseOpenFiles, parseTable, type Row, TABLE, under } from './ps'
 import { rereading } from './reread'
+import { typedThroughFile } from './typed'
 import type { Platform, Process } from './types'
 
 const RUN_TIMEOUT_MS = 5000
@@ -31,6 +34,8 @@ const run: Run = (command, args) =>
 export interface DarwinDeps {
   readonly run: Run
   readonly kill: (pid: number, signal: NodeJS.Signals) => void
+  // Where the commands typed through a file are written.
+  readonly typedFolder: () => string
 }
 
 export function darwinOver(deps: DarwinDeps): Platform {
@@ -96,6 +101,7 @@ export function darwinOver(deps: DarwinDeps): Platform {
       pids.length === 0
         ? []
         : parseOpenFiles(await deps.run('/usr/sbin/lsof', ['-nP', '-w', '-Fn', '-p', pids.join()])),
+    typed: typedThroughFile(deps.typedFolder),
     hangUp: (shell) => {
       void heldUntil(
         end(shell).catch((error: unknown) =>
@@ -116,4 +122,5 @@ export function darwinOver(deps: DarwinDeps): Platform {
 export const darwin: Platform = darwinOver({
   run,
   kill: (pid, signal) => process.kill(pid, signal),
+  typedFolder: () => join(appDirs().cache, 'typed'),
 })

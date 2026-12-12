@@ -1,17 +1,30 @@
 // macOS has no /proc and tells no session id: what a hung-up terminal leaves is followed from the
 // shell's terminal and each process's start time, read with ps; open files come from lsof. The
 // commands are stand-ins here, with the lines a macOS 26 runner printed, so Linux's CI runs these.
-import { mkdirSync, symlinkSync, writeFileSync } from 'node:fs'
+import { spawnSync } from 'node:child_process'
+import {
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { addSink } from '../../../src/core/log'
 import { liveOn } from '../../../src/main/agents/claude/remote'
 import { heldBy } from '../../../src/main/agents/codex/bind'
 import { darwinOver } from '../../../src/main/platform/darwin'
+import { linux } from '../../../src/main/platform/linux'
 import { argvOf, parseOpenFiles, parseTable } from '../../../src/main/platform/ps'
 import { KILL_AFTER_MS, reaping, TERM_AFTER_MS } from '../../../src/main/reap'
 
 const START = 'Mon Dec  7 15:31:37 2026'
+// A folder of the cache whose path holds a space, a quote and a dollar, as a person's home may.
+const typedFolder = join(process.env.MENKAR_TEST_ROOT ?? '', `it's $HOME's cache`, 'typed')
 
 interface Fake {
   pid: number
@@ -55,6 +68,7 @@ const system = darwinOver({
     sent.push(`${pid} ${signal}`)
     killed(pid, signal)
   },
+  typedFolder: () => typedFolder,
 })
 
 beforeEach(() => {
@@ -365,4 +379,43 @@ test('the window buttons are the system’s: no color is sent', () => {
   expect(system.titleBarOverlay(bar)).toEqual({ height: 40 })
   // Electron's window has no such method there: reaching for it would throw.
   expect(() => system.recolorTitleBar({} as never, bar)).not.toThrow()
+})
+
+// The terminal holds at most 1,024 bytes in one line until the shell reads it raw: a start is typed
+// as a short line that runs the command from a file.
+describe('what a pane’s shell is typed', () => {
+  const shells = ['/bin/bash', '/bin/sh', '/bin/zsh'].filter((shell) => existsSync(shell))
+  const LONG = `printf '%s|' "it's" '$HOME' ${'x'.repeat(4000)} && echo ran\n`
+
+  test.each(shells)('%s runs a 4 KB command through its file, which it removes before', (shell) => {
+    const line = system.typed(LONG)
+    expect(line.length).toBeLessThan(300)
+    expect(line.endsWith('\n')).toBe(true)
+    const file = readdirSync(typedFolder).map((name) => join(typedFolder, name))[0] ?? ''
+    expect(statSync(file).mode & 0o777).toBe(0o600)
+    expect(readFileSync(file, 'utf8').endsWith(LONG)).toBe(true)
+    const ran = spawnSync(shell, ['-c', line], { encoding: 'utf8' })
+    expect(ran.stdout).toBe(`it's|$HOME|${'x'.repeat(4000)}|ran\n`)
+    expect(readdirSync(typedFolder)).toEqual([])
+  })
+
+  test('the files a crash left are removed at the first start; the others are each pane’s own', () => {
+    const left = join(typedFolder, 'left-by-a-crash.sh')
+    mkdirSync(typedFolder, { recursive: true })
+    writeFileSync(left, 'echo old\n')
+    const typed = darwinOver({
+      run: async () => '',
+      kill: () => {},
+      typedFolder: () => typedFolder,
+    }).typed
+    typed('echo one\n')
+    expect(existsSync(left)).toBe(false)
+    typed('echo two\n')
+    expect(readdirSync(typedFolder)).toHaveLength(2)
+    rmSync(typedFolder, { recursive: true, force: true })
+  })
+
+  test('on Linux the command itself is typed', () => {
+    expect(linux.typed(LONG)).toBe(LONG)
+  })
 })

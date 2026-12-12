@@ -172,9 +172,11 @@ test('TRM-11 a session whose folder is gone starts in HOME, the warning first, t
   try {
     const gone = `warning: project dir ${join(home, 'work', 'web')} no longer exists, starting in HOME`
     await expect.poll(() => terminalText(page)).toContain('stand-in claude ready')
-    const text = await terminalText(page)
+    // A long temporary folder, as macOS's, wraps the warning over two rows.
+    const text = (await terminalText(page)).replaceAll('\n', '')
     expect(text.indexOf(gone)).toBeGreaterThanOrEqual(0)
-    expect(text.indexOf(gone)).toBeLessThan(text.indexOf('--resume'))
+    // What is typed: the command, or on macOS the line that runs it from its file.
+    expect(text.indexOf(gone)).toBeLessThan(text.indexOf(MAC ? ". '" : '--resume'))
     const pid = readFileSync(join(home, 'claude-pid.txt'), 'utf8')
     expect(workingFolder(Number(pid))).toBe(home)
   } finally {

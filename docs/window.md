@@ -77,6 +77,11 @@ It registers what it needs from a function app calls, such as `buildFrame` (2026
   in the session's folder, or in `HOME` with the app's warning when that folder is gone. The
   agent's command line (`src/core/command.ts`, the spec's table, shell-quoted, ending in
   ` && exit`) is typed into it. A missing agent CLI leaves a plain shell with the app's warning.
+  **On macOS what is typed is `. '<file>'`** (2026-12-11): the terminal there holds at most 1,024 bytes
+  in one line until the shell's line editor reads it, and a start is typed before that, so a longer
+  command was cut. The file is the pane's own, under the cache's `typed/`, written with mode 0600 since
+  it may hold a first prompt; its first line removes it, and a start sweeps what a crash left
+  (`src/main/platform/typed.ts`).
   Claude's lines always end with `--settings <sessionSettingsFile()>`; Cursor's never carry it.
 - **What a pane's environment leaves out** (decision 1.75, 2026-11-12): every pty, every chat
   process and Open in Ghostty start from Menkar's environment without the variables that describe a

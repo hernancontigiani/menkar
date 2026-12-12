@@ -72,6 +72,7 @@ export const linux: Platform = {
     for (const pid of pids) files.push(...(await openFilesOf(pid)))
     return files
   },
+  typed: (command) => command,
   hangUp: (shell) => {
     const agent = foregroundGroup(shell)
     for (const target of agent === null ? [shell] : [shell, -agent]) hup(target)
