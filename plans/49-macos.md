@@ -777,3 +777,19 @@ service with Node's bare watch, which on macOS can miss a change made right afte
 it `platform().watch`, which reads the folder again then. The test now gets the app's watch. With a watch
 that never tells, it fails the same way on Linux, and passes with the reading again.
 
+### Block 2, the second e2e run on a Mac (menkar-t310, 2026-12-11)
+
+**Run 48861432917 (PR #70, with L11's fix):** each part ran to its end: 141 passed of 159 in 17 min, 152 of 159
+in 14 min, 151 of 158 in 11 min; 30 red, 2 skipped. `macos / unit` green. By cause:
+
+| Cause | Tests | Block |
+|---|---|---|
+| **The command typed into a pane's shell is cut at 1,024 bytes**: the terminal's line buffer before the shell's line editor takes over is that long on macOS (4,096 on Linux), and Codex's command with a macOS temporary path is longer | 17: `codex`, `codex-bind`, `codex-naming`, `codex-team`, `codex-worker`, `orchestration-codex` (4), `send-message` (1); and probably `cursor`'s limit-screen resume (1) | Block 2, built (`set`, 2026-12-11, option a of two): on macOS the command goes into a file of the pane's own and the shell is typed `. '<file>'` |
+| The last window closed, the test waiting for the app to end: D8 keeps it in the Dock | `hangup` (2), `chat` CHT-9 | 4 |
+| The menu bar, the window buttons and the title bar's height | `titlebar` LOOK-55, LOOK-56; `ui-size` | 4 |
+| Ctrl+C / Ctrl+V in a field, Ctrl+click on a link | `titlebar` LOOK-59; `links` | 4 |
+| No font list (L16) | `preferences-rows` PRF-7 | 4 |
+| The test compared with Electron's `getPath('home')`, which on macOS ignores `HOME` | `settings` Files | 2, fixed in the test |
+| A long temporary path wraps the warning over two terminal rows | `terminal` TRM-11 | 2, fixed in the test; reproduced on Linux with a long `TMPDIR` |
+| `running` read right after the tab goes, while macOS's hang-up waits for one reading of the processes | `projects` PRJ-16 | 2, fixed in the test with a poll |
+

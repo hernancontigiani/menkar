@@ -168,6 +168,8 @@ test('PRJ-16 deleting a project with a running member asks, counting it; Delete 
     await dialog(page).locator('button', { hasText: 'Delete' }).click()
     await expect(page.locator('.tab')).toHaveCount(0)
     await expect(page.locator('#project-button .project-name')).toHaveText('Research')
+    // macOS hangs up after one reading of its processes, so the shell ends a moment after its tab.
+    await expect.poll(async () => (await shown(page)).running).toEqual([])
     const after = await shown(page)
     expect(after.projects.map((p) => p.name)).toEqual(['Research'])
     expect(after.projects.flatMap((p) => p.members)).toEqual([])

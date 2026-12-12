@@ -53,6 +53,8 @@ export interface Platform {
   // (src/main/reap.ts) is true from the call itself.
   hangUp(shell: number): void
   readonly watch: WatchFolder
+  // What a pane's shell is typed so that it runs `command`, a whole line.
+  typed(command: string): string
   // The window buttons' look when the window is made, and when its theme or size changes.
   titleBarOverlay(bar: TitleBar): TitleBarOverlay
   recolorTitleBar(window: BrowserWindow, bar: TitleBar): void

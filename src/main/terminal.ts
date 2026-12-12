@@ -104,7 +104,7 @@ export class Terminal {
       this.#exited = true
       sink.exit(exitCode)
     })
-    if (options.command) this.#pty.write(options.command)
+    if (options.command) this.#pty.write(platform().typed(options.command))
   }
 
   get pid(): number {

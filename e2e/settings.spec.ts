@@ -360,7 +360,8 @@ test('Files (decision 1.60): the Menkar folder and the incoming folder show thei
       dialog.showOpenDialog = (async () => ({ canceled: false, filePaths: [path] })) as never
     }, chosen)
     const settings = await openSettings(app, page, { type: 'openSettings', section: 'files' })
-    const home = await app.evaluate(({ app: a }) => a.getPath('home'))
+    // The HOME the app was given: macOS's Electron reads the user's own home from the system instead.
+    const home = await app.evaluate(() => process.env.HOME ?? '')
     await expect(settings.locator('[data-path="files_root"]')).toHaveText(join(home, 'Menkar'))
     await expect(settings.locator('[data-path="files_incoming"]')).toHaveText(
       await app.evaluate(({ app: a }) => a.getPath('downloads')),
