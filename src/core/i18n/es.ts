@@ -48,6 +48,10 @@ export const es: Partial<Record<keyof typeof en, string>> = {
     'No se encontró esta sesión: puede que su agente ({agent}) esté desinstalado o que sus archivos ya no estén.',
   'terminal.restoreUnsupported':
     'Esta versión de Menkar no admite el agente de esta sesión ({agent}).',
+  'terminal.startedAgain':
+    'Menkar se cerró antes de que esta sesión arrancara: se volvió a iniciar con su primer prompt.',
+  'terminal.firstPromptLost':
+    'Menkar se cerró antes de que esta sesión arrancara, hace más de un día: su primer prompt no se envió. Está en {file}',
   'tab.fork': '{name} (fork)',
   'tab.tooltipSession': '{folder} — {id}',
   'tab.tooltipNew': 'nueva sesión de {agent} — {cwd}',

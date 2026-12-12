@@ -200,6 +200,11 @@ the statusline does not show and the posts do. `postCounts` gives them only for 
 a project with the mode on, from the same `workCounts` as the tiles; posts to any other session are
 unchanged.
 
+**A post accepted while the orchestrator's pane is blocked is not yet delivered** (decision 1.242,
+2026-12-12, `src/core/orchestration/held-wakes.ts`): it waits behind the card, and a card whose
+first choice ends the session (another account's) drops it. It is held by pane until a turn starts
+there; if the pane ends first, its lines go to the inbox.
+
 **The team**: `modeRows` (`src/core/orchestration/rows.ts`) orders the rows; `renderSessionList`
 draws them while the shown project's mode is on, and the ordinary list otherwise, through the same
 code as before.

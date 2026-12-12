@@ -677,3 +677,24 @@ a hold before a change is journaled is decided if it is above.
   human's daily build of `main`, the same code but not the same bytes. **Trigger:** a Wayland-only
   start failure reported. Then a compositor with a virtual seat (weston with a test input, or
   `cage`) is tried on the runner.
+
+### A lost first prompt, for an agent that picks its own session id
+
+A start given a first prompt is kept in `state.json` until its session takes a turn, and started
+again with it at the next launch (decision 1.242, 2026-12-12), but only when Menkar chose the
+session's id. Codex, and Cursor before it took an id, pick their own: Menkar holds a provisional id
+until the first turn ends, so the window is the whole first turn, and the agent may already have
+made the session under an id Menkar never learnt. Starting it again could make a second session
+with the same prompt. The provisional member is dropped at the next launch, as before.
+
+**Trigger:** a worker of such an agent lost to a restart. First question: can the agent's own data
+tell, at the next launch, which session that start made (the folder, the time, the first message)?
+
+### A lost first prompt, for the first-time card's orchestrator
+
+The first-time card starts the orchestrator in a transient tab, which is never saved, so a pending
+start has no tab to be started again in (decision 1.242, 2026-12-12). The orchestrator mark stays
+on an id that never had a session, as before. The card's start is one the human is watching.
+
+**Trigger:** the human closes Menkar while the card's orchestrator starts and loses it. First
+question: should the card's start get a saved tab at once, as `start_session`'s sessions do?

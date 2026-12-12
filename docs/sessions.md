@@ -168,6 +168,19 @@ named through their agent's own call — the Codex sessions `start_session` star
 one of them, whose new session is named too, after a restart as well. Written once a naming
 succeeds; a session not listed is never named after its start (`docs/agents.md`, "Codex: naming").
 
+`pending_starts` (decision 1.242, 2026-12-12, `src/core/control/pending-starts.ts`): by session
+id, a start given a first prompt — `start_session`, a renew, `resume_session` or a wake that resumes
+— whose session has not taken a turn yet: its kind (`new` or `resume`), agent, folder, name, model,
+the prompt's text and when it was asked for. Written before the start awaits anything, cleared when
+the session shows working or ends a turn, or is started without a prompt. Only for an id Menkar
+chose (`docs/NOT_BUILT_YET.md`). At the next launch, after the first scan, an entry whose session is
+in no saved tab is dropped; a saved tab keeps its session even when no agent has it. A `new` start
+whose session its agent now has is resumed as any other. Otherwise, within a day of its asking, the
+session is started again with the same id and prompt, a line of Menkar's above its pane
+(`terminal.startedAgain`) and its parent told; after a day its pane is a shell with a line naming a
+fresh copy of the prompt's file (`terminal.firstPromptLost`), its row kept, and the entry kept as
+long as the tab is.
+
 ## Formats
 
 `src/core/format.ts`: sizes (`B`, then `KB`/`MB`/`GB` in 1024 steps with one decimal, GB the
