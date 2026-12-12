@@ -78,6 +78,19 @@ export const PROGRAMS = [
   'opencode-db',
 ].map((name) => `/out/main/${name}.js`)
 
+/**
+ * The files app.asar holds that the app does not need: anything beyond the build, its dependencies
+ * and package.json. A platform's `files` that holds exclusions alone once took the whole repository.
+ * @param {string[]} entries absolute inside the archive, `/out/main/index.js`
+ * @returns {string[]}
+ */
+export function asarStrays(entries) {
+  return entries.filter(
+    (path) =>
+      path !== '/package.json' && !path.startsWith('/out/') && !path.startsWith('/node_modules/'),
+  )
+}
+
 // How many bytes of app.asar are read for its header.
 export const ASAR_HEADER_BYTES = 1024 * 1024
 
@@ -150,10 +163,25 @@ function checkContents(pkg, flavour) {
   for (const path of files) {
     if (path.endsWith('/app-update.yml')) problems.push(`an update feed is packaged: ${path}`)
   }
+  // Linux loads node-pty's rebuilt build/Release; a binary node-pty prebuilt for another platform
+  // never runs here.
+  const prebuilds = `${APP}/resources/app.asar.unpacked/node_modules/node-pty/prebuilds/`
+  const platforms = new Set(
+    [...files]
+      .filter((path) => path.startsWith(prebuilds))
+      .map((path) => path.slice(prebuilds.length).split('/')[0] ?? '')
+      .filter((platform) => !platform.startsWith('linux-')),
+  )
+  for (const platform of platforms)
+    problems.push(
+      `node-pty's prebuilt binaries for ${platform} are packaged; Linux runs build/Release`,
+    )
   const asar = new Set(pkg.asar)
   for (const path of PROGRAMS) {
     if (!asar.has(path)) problems.push(`missing from app.asar: ${path}`)
   }
+  for (const path of asarStrays(pkg.asar))
+    problems.push(`app.asar holds a file it should not: ${path}`)
 
   /** @type {Array<[RegExp, string]>} */
   const postinst = [

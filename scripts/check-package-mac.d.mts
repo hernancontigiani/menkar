@@ -1,3 +1,4 @@
+export const MINIMUM_MACOS: string
 export const REQUIRED: readonly string[]
 export interface MacPackage {
   files: { mode: string; path: string }[]
