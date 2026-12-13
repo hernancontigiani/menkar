@@ -364,6 +364,18 @@ ends a turn. The skills that teach agents to use these tools ship with Menkar as
       `review:‹task›`, `ask:‹session›:‹n›`. A new entry with a pending key replaces it and goes last.
     - Taken back unread: `turn:‹child›` when that child calls `task_review` or `ask`; `presence`
       when the orchestrator itself sets away or back.
+    - `context:‹session›` (decision 1.247; `ContextCrossings`,
+      `src/core/orchestration/context-crossings.ts`, run by main wherever the snapshots are
+      republished): a running session whose parent is the orchestrator, or the orchestrator itself,
+      whose statusline reading passes yellow (`context_level` `warn`) or red (`full` or `over`),
+      once per crossing; the red line replaces an unread yellow one. Re-armed by a new id, or by a
+      fall of `REARM_MARGIN` (10) points below yellow, which also takes the line back. Taken back
+      too when the session stops, is parked or hidden, leaves the project, or its task closes (then
+      it stays told until re-armed). Never added to a full inbox (`Inboxes.addUnlessFull`): logged,
+      and counted as told; a red line in place of its own yellow one still goes in. What was told is
+      in memory only: empty at start, so a running session already past yellow is told again after
+      a restart, and emptied when the mark moves. An estimate raises no line; an orchestrator
+      without an inbox gets none.
     - At most `INBOX_MAX` (30) entries; past it the oldest goes and is counted, "(N earlier events
       dropped)" on the text's first line.
     - It reaches the orchestrator off the human's screen, with its next prompt of any kind (the
@@ -456,6 +468,10 @@ ends a turn. The skills that teach agents to use these tools ship with Menkar as
   - The orchestrator's `workers.md` (decisions 1.118–1.120, 1.123): a worker per task, parking and
     resuming, the cap, experts with several tasks; the worker's skill: an expert's skill it loads
     is read only, its lesson goes in the report (one maintainer per skill, 1.119).
+  - The orchestrator's `context.md` (decision 1.247): renewing by the colour of a session's
+    context, which it reads from `list_sessions`' `context_level` and its inbox's crossing lines,
+    with no percent in its text; its own context. `workers.md` gains that a worker past the floor
+    renews, its task in the handoff, before it is parked (1.248).
   - **distill:** keeping a specialist's skill current when its task is closed, then renewing.
   - **specialize:** turning what a session knows into a role with a skill of its own.
 - **How a session gets it:** every Claude command Menkar builds carries `--plugin-dir <plugin>`

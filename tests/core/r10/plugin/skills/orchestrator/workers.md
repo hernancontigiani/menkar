@@ -26,6 +26,8 @@ Read this when you hand out work, when a task will wait long, and when a task cl
 - **When a task will wait long** (a PR under review, an answer that takes days), have its worker
   report it waiting (`task_progress` with `waiting_on`), then `park_session` it: Menkar hangs it up
   after its turn, keeping its transcript. It shows under "Parked" in the sidebar.
+- **Before you park a worker past the floor**, have it renew with its task in the handoff: resuming
+  brings its whole context back cold, which costs far more than a fresh start.
 - **A task done but waiting on a PR**: the worker hands it to review with `task_review`,
   `waiting_on` `pr-approval` (or `pr-merge` once approved) and the PR's number as its note
   (waiting_note). After your own review, change it with `task_review` on that task as the PR

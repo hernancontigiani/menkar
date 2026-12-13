@@ -5,6 +5,7 @@ import { join } from 'node:path'
 import { describe, expect, test } from 'vitest'
 import { INBOX_KEYS } from '../../src/core/context/statusline'
 import { controlPaths } from '../../src/core/control/files'
+import { INBOX_MAX } from '../../src/core/orchestration/inbox'
 import { inbox as claudeInbox } from '../../src/main/agents/claude/inbox'
 import { Inboxes, type OrchestratorPane } from '../../src/main/inbox'
 import { assistant, hookContext, jsonl, sendMessage } from '../factories/transcript'
@@ -151,5 +152,43 @@ describe('the sends line', () => {
     inboxes.sync()
     await flush()
     expect(existsSync(fileOf('s3p'))).toBe(false)
+  })
+})
+
+// Decision 1.247: a context crossing never pushes a task to review out of a full inbox; it may
+// still take the place of its own pending line (red over an unread yellow).
+describe('a line that waits for room', () => {
+  function setup(pane: string) {
+    const transcript = join(process.env.MENKAR_TEST_ROOT ?? '', `${pane}.jsonl`)
+    writeFileSync(transcript, '')
+    const where: OrchestratorPane = { pane, sessionId: 's1', transcript, kit: claudeInbox }
+    const inboxes = new Inboxes(() => new Map([['p1', where]]))
+    return { inboxes, flush: () => inboxes.read('p1', () => null) }
+  }
+
+  test('an inbox of 30 reviews: the crossing is refused and every review kept', async () => {
+    const { inboxes, flush } = setup('r1')
+    for (let n = 1; n <= INBOX_MAX; n += 1)
+      inboxes.add('p1', `review:${n}`, `Task ${n} is to review`)
+    expect(inboxes.addUnlessFull('p1', 'context:w1', 'yellow')).toBe(false)
+    await flush()
+    const keys = read('r1').entries.map((x: { text: string }) => x.text)
+    expect(keys).toHaveLength(INBOX_MAX)
+    expect(keys[0]).toBe('Task 1 is to review')
+    expect(keys).not.toContain('yellow')
+  })
+
+  test('with room it goes in; full, it still replaces its own pending line', async () => {
+    const { inboxes, flush } = setup('r2')
+    expect(inboxes.addUnlessFull('p1', 'context:w1', 'yellow')).toBe(true)
+    for (let n = 1; n < INBOX_MAX; n += 1)
+      inboxes.add('p1', `review:${n}`, `Task ${n} is to review`)
+    expect(inboxes.addUnlessFull('p1', 'context:w1', 'red')).toBe(true)
+    await flush()
+    const texts = read('r2').entries.map((x: { text: string }) => x.text)
+    expect(texts).toHaveLength(INBOX_MAX)
+    expect(texts).toContain('red')
+    expect(texts).not.toContain('yellow')
+    expect(texts[0]).toBe('Task 1 is to review')
   })
 })

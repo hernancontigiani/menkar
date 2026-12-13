@@ -270,6 +270,35 @@ describe("Menkar's skills plugin", () => {
     )
   })
 
+  // Decision 1.247: the orchestrator renews by the ring's colours, which `list_sessions` names, so
+  // its rule carries no percent: the thresholds stay the human's, in Menkar's settings.
+  test('the orchestrator renews by the colours: context.md maps them, never stops for context, lets a last step finish', () => {
+    const context = normalized(
+      readFileSync(join(PLUGIN, 'skills', 'orchestrator', 'context.md'), 'utf8'),
+    )
+    expect(context).toMatch(/`warn` is yellow/)
+    expect(context).toMatch(/`full` and `over` are red/)
+    expect(context).toMatch(/[Nn]ever a stop for context alone/)
+    expect(context).toMatch(/[Ee]xcept a worker in its task's last step/)
+    expect(context).toMatch(/[Pp]ast yellow[^.]*first natural break/)
+    expect(context).toMatch(/[Pp]ast red[^.]*as soon as possible/)
+    expect(context).not.toMatch(/\d+ ?%|percent/)
+    const body = normalized(skill('orchestrator').body)
+    expect(body).toContain('`context.md`')
+    expect(body).toMatch(/holds only the tasks to review and the sessions past yellow/)
+  })
+
+  // Decision 1.248 (D24): a parked worker resumes its whole context cold; one past the floor renews
+  // first, its task in the handoff.
+  test('a worker renews before it is parked', () => {
+    const workers = normalized(
+      readFileSync(join(PLUGIN, 'skills', 'orchestrator', 'workers.md'), 'utf8'),
+    )
+    expect(workers).toMatch(
+      /[Bb]efore you park a worker past the floor[^.]*renew with its task in the handoff/,
+    )
+  })
+
   test('no skill and not the guide says "keeper"; the guide gives consultants tasks', () => {
     const guide = readFileSync(join(PLUGIN, 'guide', 'orchestration-mode.md'), 'utf8')
     for (const text of [guide, ...SKILLS.flatMap((n) => [skill(n).body, ...references(n)])])
