@@ -1,5 +1,6 @@
 // What Preferences may write, and how a value from the page is made valid before it is saved. No
 // Node import: the page shares these lists.
+import { contextMaxOf } from './context/levels'
 import { FILES_BRING, type Settings, TERMINAL_COLORS, UI_SCALES, validTrashDays } from './settings'
 import { knownTheme, THEME_NAMES } from './theme'
 
@@ -22,6 +23,7 @@ export const PREFERENCE_KEYS = [
   'reopen_tabs',
   'ring_warn',
   'ring_full',
+  'context_max',
   'ui_scale',
   'terminal_colors',
   'files_root',
@@ -58,6 +60,8 @@ export function validSetting(key: string, value: unknown): string | number | boo
       return Number.isInteger(value) && (value as number) >= 1 && (value as number) <= 100
         ? (value as number)
         : null
+    case 'context_max':
+      return contextMaxOf(value)
     case 'ui_scale':
       return (UI_SCALES as readonly unknown[]).includes(value) ? (value as number) : null
     case 'terminal_colors':

@@ -401,3 +401,14 @@ word (2026-11-10).
 
 > Left on 2026-12-11: red from 80 by default instead of 90 (the human, amends decision 1.22).
   ("full"). Both edges are inclusive. Defaults: yellow from 60, red from 90. Both are set in
+
+## The context ring (F35)
+
+> Left on 2026-12-13: the ring's fill and tooltip under a maximum context wanted (plan 50, decisions 1.246 and 1.248).
+  - estimate: `"~{pct}% of {window} (estimate)"` — e.g. "~31% of 200k (estimate)".
+  0–100 (a reading above 100 draws a full ring, the tooltip still says the real figure).
+
+## The statusline bar
+
+> Left on 2026-12-13: the bar's percentage counts against the maximum context wanted (plan 50, decision 1.248).
+name, the percentage and the cost since the last compaction, as in `set · 22% · $12.40`; no

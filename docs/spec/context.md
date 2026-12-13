@@ -28,12 +28,17 @@ belongs to this area; the Integrations page is reached through Preferences (M5, 
   Preferences → Context ring: whole numbers from 1 to 100, yellow below red; an edit that breaks
   that is refused with our sentence and the last valid values stay.
 - **Fill.** The ring fills clockwise from 12 o'clock in proportion to the percentage, clamped to
-  0–100 (a reading above 100 draws a full ring, the tooltip still says the real figure).
+  0–100 (a reading above 100 draws a full ring, the tooltip still says the real figure). The
+  percentage is of the maximum context wanted when one is set below the model's window
+  (Settings → Context, 2026-12-13), else of the window; past the maximum the ring is full and red.
 - **Exact vs estimate.** A statusline reading is drawn opaque; an estimate is drawn faint (see
   Look) and its tooltip says so.
 - **Tooltip** (the exact figure, rounded to a whole percent; the window as `200k` or `1M`):
   - statusline: `"{pct}% of {window}"` — e.g. "47% of 200k";
-  - estimate: `"~{pct}% of {window} (estimate)"` — e.g. "~31% of 200k (estimate)".
+  - estimate: `"~{pct}% of {window} (estimate)"` — e.g. "~31% of 200k (estimate)";
+  - under a maximum: `"{pct}% of {max} (your maximum) · the model compacts at {window}"` — e.g.
+    "62% of 400k (your maximum) · the model compacts at 1M"; an estimate starts with `~` and says
+    "(your maximum, estimate)".
   The window label is the whole number of millions followed by `M` when the window is 1,000,000
   tokens or more, otherwise the whole number of thousands followed by `k` (integer division:
   1,500,000 → "1M", 200,000 → "200k").
@@ -105,7 +110,8 @@ letter by letter — the real dialog lays out the row on one line). Light copies
 The colors do not follow the color theme: the same three in every theme, light and dark.
 
 **The statusline bar** is plain text in Claude Code's own UI, its parts separated by ` · `: the
-name, the percentage and the cost since the last compaction, as in `set · 22% · $12.40`; no
+name, the percentage (of the maximum context wanted when one applies, as the ring's) and the cost
+since the last compaction, as in `set · 22% · $12.40`; no
 all-time total. While the cost since the last compaction is not known (a session first seen with a
 cost, before it compacts again), the total shows in its place (2026-11-12).
 

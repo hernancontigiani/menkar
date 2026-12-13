@@ -84,8 +84,8 @@ Integrations page are still `docs/spec/context.md` until they are built.
     outside Menkar, and those whose last compaction came before this.
   - **What it misses.** The baseline is the total at the first statusline run after the
     compaction, so the cost of that first turn falls before it.
-  - **The bar has no words.** It is not translated: the statusline runs inside Claude Code, and
-    reads none of the app's settings.
+  - **The bar has no words.** It is not translated: the statusline runs inside Claude Code. Of
+    the app's settings it reads one, the maximum context wanted (below).
 - **The reading** (`reading.ts`, `tracker.ts`): the session file when it is newer than the
   transcript's last assistant message, otherwise an estimate from that message. At most one read is
   in flight per session, plus one re-read. Main watches the sessions folder and sends every window
@@ -176,7 +176,35 @@ Integrations page are still `docs/spec/context.md` until they are built.
   else is both defaults, but for a yellow of 80 to 89 saved with no red: it was saved when red was
   90 by default, and reads with that red. Editing that yellow in Settings saves the red with it, so
   the red shown does not move. The window redraws its rings from the settings it is pushed, so a
-  change in Settings shows at once.
+  change in Settings shows at once. The thresholds are percentages of what the ring fills against:
+  the maximum context wanted when one applies, else the window (1.22 amended, 2026-12-13).
+- **The maximum context wanted** (`context_max`, the human, 2026-12-13, decisions 1.246 and 1.248):
+  one global setting in tokens, 0 for none, else 100,000 to 2,000,000 (`contextMaxOf`, the range a
+  test asserts); a value out of range in `state.json` reads as none. `againstMax(reading, max)` in
+  `levels.ts` gives what every percentage Menkar shows counts against — the ring, a tab's and a
+  group's fullest (`fullestOf`), the tooltip, the snapshot's `context` and `contextLevel` — and a
+  test reads the source with the compiler so that no other module reads a `Reading`'s own
+  `percentage` (`levels.ts`, `reading.ts` and the agents' readers may).
+  - **No maximum, one at or above the window, or a reading without tokens:** the reading's own
+    percentage, unchanged, and not over: nothing moves for a user who never sets it, an unclamped
+    estimate past 100 included.
+  - **A maximum below the window:** `round(100 × (tokens − baseline) / (max − baseline))`, not
+    clamped (`list_sessions`' 120 is 20% past it, D12), and `over` when the tokens pass the
+    maximum; the baseline keeps Codex's figure its footer's. **Only `over` sets the level `over`**
+    (`levelOf`), never a percentage past 100, which an estimate reaches with no maximum. The ring
+    draws `over` as the whole red arc of `full` for now; the tooltip names both figures, "62% of
+    400k (your maximum) · the model compacts at 1M".
+  - **It runs where its reader is:** main for the snapshot (`contextFields`), the window for the
+    ring, both from the same settings; a change of `context_max` republishes every snapshot with the
+    thresholds (`levelsMayChange`) and is pushed to the windows, which redraw.
+  - **Menkar's statusline bar counts against it as the ring does** (D20 (b), 1.248): at each run
+    the statusline reads `settings.context_max` from the app's `state.json` (`appStateFile`), with
+    the key and range held equal to the app's by a test, since it imports neither. With the maximum
+    below `context_window_size` and `total_input_tokens` known, the bar's percent is
+    `100 × total_input_tokens / max`, not clamped; otherwise Claude Code's `used_percentage`. A
+    missing, unreadable or malformed `state.json` gives that bar. The session file keeps Claude
+    Code's own `percentage`: the reader applies the maximum once, itself. Nothing is written for
+    Claude Code, and its auto-compact is not changed.
 - **The integrations** (`integrations.ts`): turning the statusline on or off in
   `~/.claude/settings.json` keeps a byte copy of the file first and records what was installed and
   what it replaced in `<data>/integrations.json`. It refuses to remove a statusline the user changed

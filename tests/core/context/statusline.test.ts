@@ -12,11 +12,14 @@ import {
 } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { describe, expect, test, vi } from 'vitest'
+import { CONTEXT_MAX_MAX, CONTEXT_MAX_MIN } from '../../../src/core/context/levels'
 import { CONTEXT_READ_KEYS } from '../../../src/core/context/reading'
 import { sessionStartHooks } from '../../../src/core/context/settings'
 import {
   BASELINE_KEYS,
   CHAINED_TIMEOUT_MS,
+  CONTEXT_MAX_KEY,
+  CONTEXT_MAX_RANGE,
   inboxDir,
   PANE_ENV,
   PRE_COMPACT_ARG,
@@ -32,6 +35,7 @@ import {
   USAGE_KEYS,
 } from '../../../src/core/context/statusline'
 import { controlPaths } from '../../../src/core/control/files'
+import { DEFAULT_SETTINGS } from '../../../src/core/settings'
 import { STATUSLINE_READ_KEYS } from '../../../src/core/usage/statusline'
 
 const SCRIPT = resolve('src/core/context/statusline.ts')
@@ -102,6 +106,54 @@ test.each([
   expect(run(d, JSON.stringify(payload))).toMatchObject({ out: 'n\n', code: 0 })
   const session = JSON.parse(readFileSync(join(d.cache, 'sessions', 's1.json'), 'utf8'))
   expect(session).toMatchObject({ cache_ttl: ttl, cache_expires_at: expires })
+})
+
+// Menkar's bar counts against the maximum context wanted, as the ring does, from Menkar's own
+// settings; the session file keeps Claude Code's own percentage, and nothing breaks the bar.
+describe('the bar under the maximum context wanted', () => {
+  const stdin = (tokens: number) =>
+    JSON.stringify({
+      session_id: 's1',
+      session_name: 'n',
+      context_window: {
+        used_percentage: 25,
+        context_window_size: 1_000_000,
+        total_input_tokens: tokens,
+      },
+    })
+  const withState = (text: string | null) => {
+    const d = dirs()
+    if (text !== null) {
+      mkdirSync(d.config, { recursive: true })
+      writeFileSync(join(d.config, 'state.json'), text)
+    }
+    return d
+  }
+  const maximum = (max: unknown) => JSON.stringify({ settings: { [CONTEXT_MAX_KEY]: max } })
+
+  test.each([
+    [maximum(400_000), 248_000, 'n · 62%\n'],
+    [maximum(400_000), 480_000, 'n · 120%\n'],
+    [maximum(0), 248_000, 'n · 25%\n'],
+    [maximum(50_000), 248_000, 'n · 25%\n'],
+    [maximum(1_000_000), 248_000, 'n · 25%\n'],
+    [maximum(2_000_000), 248_000, 'n · 25%\n'],
+    [maximum('400000'), 248_000, 'n · 25%\n'],
+    [null, 248_000, 'n · 25%\n'],
+    ['{not json', 248_000, 'n · 25%\n'],
+    ['[1,2]', 248_000, 'n · 25%\n'],
+    [JSON.stringify({ settings: 'x' }), 248_000, 'n · 25%\n'],
+  ])('state %s, %i tokens → %j', (state, tokens, bar) => {
+    const d = withState(state)
+    expect(run(d, stdin(tokens))).toMatchObject({ out: bar, code: 0 })
+    const session = JSON.parse(readFileSync(join(d.cache, 'sessions', 's1.json'), 'utf8'))
+    expect(session.percentage).toBe(25)
+  })
+
+  test("its key and range are the app's own setting's", () => {
+    expect(Object.keys(DEFAULT_SETTINGS)).toContain(CONTEXT_MAX_KEY)
+    expect(CONTEXT_MAX_RANGE).toEqual([CONTEXT_MAX_MIN, CONTEXT_MAX_MAX])
+  })
 })
 
 test('CTX-18 with no name the bar is the first 8 characters of the id', () => {

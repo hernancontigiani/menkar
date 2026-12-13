@@ -53,3 +53,31 @@ describe('the context ring', () => {
     expect(ringOf(reading(25, 'statusline', 258_600)).title.values.window).toBe('259k')
   })
 })
+
+describe('the ring under a maximum context wanted', () => {
+  const withTokens = (tokens: number, source: 'statusline' | 'estimate' = 'statusline') => ({
+    ...reading((100 * tokens) / 1_000_000, source, 1_000_000),
+    tokens,
+  })
+
+  it('fills against the maximum: 400K of a 400K maximum on a 1M window is a whole arc', () => {
+    expect(ringOf(withTokens(400_000), undefined, 400_000).fraction).toBe(1)
+    expect(ringOf(withTokens(248_000), undefined, 400_000).color).toBe(RING_COLORS.warn)
+  })
+
+  it('past the maximum the arc stays whole and red, the look block 10 changes', () => {
+    const r = ringOf(withTokens(480_000), undefined, 400_000)
+    expect([r.fraction, r.color]).toEqual([1, RING_COLORS.full])
+  })
+
+  it('the tooltip names the maximum and the window the model compacts at', () => {
+    expect(ringOf(withTokens(248_000), undefined, 400_000).title).toEqual({
+      key: 'ring.max',
+      values: { pct: '62', max: '400k', window: '1M' },
+    })
+    expect(ringOf(withTokens(248_000, 'estimate'), undefined, 400_000).title.key).toBe(
+      'ring.maxEstimate',
+    )
+    expect(ringOf(withTokens(248_000), undefined, 0).title.key).toBe('ring.reported')
+  })
+})

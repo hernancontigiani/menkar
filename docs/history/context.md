@@ -94,3 +94,12 @@
     shows once the server starts again.
     started (a session stopped or parked since before a restart has a null `context` in
     `list_sessions`, unless an open one shares its folder; a tab whose server cannot start has no
+
+## The shape
+
+> Left on 2026-12-13: the statusline reads the maximum context wanted from the app's settings (plan 50, decision 1.248).
+  - **The bar has no words.** It is not translated: the statusline runs inside Claude Code, and
+    reads none of the app's settings.
+
+> Left on 2026-12-13: the ring's thresholds are percentages of what it fills against (plan 50, 1.22 amended).
+  change in Settings shows at once.

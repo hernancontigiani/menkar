@@ -1,5 +1,10 @@
 import './windows.css'
-import { thresholdsOf } from '../core/context/levels'
+import {
+  CONTEXT_MAX_MAX,
+  CONTEXT_MAX_MIN,
+  contextMaxOf,
+  thresholdsOf,
+} from '../core/context/levels'
 import {
   parseFont,
   SCROLLBACK_MAX,
@@ -200,6 +205,42 @@ function fontRow(): HTMLElement {
   return row(t('prefs.font'), t('prefs.fontSubtitle'), family, size, reset)
 }
 
+// The maximum context wanted, in thousands of tokens; empty is none. A value out of range is refused
+// with our sentence, and the last valid one comes back.
+function contextMaxRow(): HTMLElement[] {
+  const K = 1000
+  const shown = () => (settings.context_max === 0 ? '' : String(settings.context_max / K))
+  const field = el('input', {
+    type: 'number',
+    min: String(CONTEXT_MAX_MIN / K),
+    max: String(CONTEXT_MAX_MAX / K),
+    step: '1',
+    'data-key': 'context_max',
+  })
+  field.value = shown()
+  const error = el('div', {
+    class: 'row-subtitle dim',
+    'data-key': 'context-max-error',
+    hidden: '',
+  })
+  field.addEventListener('change', () => {
+    const text = field.value.trim()
+    const thousands = text === '' ? 0 : Number(text)
+    const tokens = Number.isInteger(thousands) ? contextMaxOf(thousands * K) : null
+    if (tokens === null) {
+      error.textContent = t('prefs.contextMaxInvalid')
+      error.hidden = false
+      field.value = shown()
+      return
+    }
+    error.hidden = true
+    void set('context_max', tokens).then(() => {
+      field.value = shown()
+    })
+  })
+  return [row(t('prefs.contextMax'), t('prefs.contextMaxSubtitle'), field), error]
+}
+
 // The ring's two edges: yellow from, red from. A pair that is not whole numbers from 1 to 100 with
 // yellow below red is refused with our sentence, and the last valid values come back.
 function ringGroup(): HTMLElement {
@@ -228,6 +269,7 @@ function ringGroup(): HTMLElement {
   warn.addEventListener('change', () => void edit('ring_warn', warn))
   full.addEventListener('change', () => void edit('ring_full', full))
   return group(t('prefs.ring'), [
+    ...contextMaxRow(),
     row(t('prefs.ringWarn'), t('prefs.ringGreen'), warn),
     row(t('prefs.ringFull'), null, full),
     error,

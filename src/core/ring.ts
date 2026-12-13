@@ -1,4 +1,4 @@
-import { DEFAULT_THRESHOLDS, level, type Thresholds } from './context/levels'
+import { againstMax, DEFAULT_THRESHOLDS, levelOf, type Thresholds } from './context/levels'
 import type { Reading } from './context/types'
 import type { Key } from './i18n'
 
@@ -30,17 +30,30 @@ export function windowLabel(window: number): string {
     : `${Math.round(window / 1000)}k`
 }
 
-export function ringOf(reading: Reading, thresholds: Thresholds = DEFAULT_THRESHOLDS): Ring {
-  const color = RING_COLORS[level(reading.percentage, thresholds)]
-  const scale = reading.source === 'estimate' ? ESTIMATE_SCALE : 1
+// Under a maximum context wanted the ring fills against it; past it the arc stays whole, drawn red.
+export function ringOf(
+  reading: Reading,
+  thresholds: Thresholds = DEFAULT_THRESHOLDS,
+  max = 0,
+): Ring {
+  const against = againstMax(reading, max)
+  const shown = levelOf(against, thresholds)
+  const color = RING_COLORS[shown === 'over' ? 'full' : shown]
+  const estimate = reading.source === 'estimate'
+  const scale = estimate ? ESTIMATE_SCALE : 1
+  const pct = String(Math.round(against.percentage))
+  const window = windowLabel(reading.window)
   return {
     color,
     trackOpacity: TRACK_OPACITY * scale,
     arcOpacity: scale,
-    fraction: Math.max(0, Math.min(100, reading.percentage)) / 100,
-    title: {
-      key: reading.source === 'estimate' ? 'ring.estimate' : 'ring.reported',
-      values: { pct: String(Math.round(reading.percentage)), window: windowLabel(reading.window) },
-    },
+    fraction: against.over ? 1 : Math.max(0, Math.min(100, against.percentage)) / 100,
+    title:
+      against.max === null
+        ? { key: estimate ? 'ring.estimate' : 'ring.reported', values: { pct, window } }
+        : {
+            key: estimate ? 'ring.maxEstimate' : 'ring.max',
+            values: { pct, max: windowLabel(against.max), window },
+          },
   }
 }

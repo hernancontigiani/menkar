@@ -524,3 +524,69 @@ test('PRF-5 (2026-11-10) a tab hidden while the size changes shows it, refitted,
     await launched.close()
   }
 })
+
+test('plan 50, D10: the maximum context wanted, in K tokens, fills the open ring against it; out of range is refused; empty is none', async () => {
+  let root = ''
+  const launched = await launchApp({
+    prepare: (dirs) => {
+      root = dirs.root
+      return clientWork(dirs, { tabs: [['login']] })
+    },
+  })
+  const { app, window: page } = launched
+  try {
+    await expect(page.locator('.tab')).toHaveCount(1)
+    const pane = await page.evaluate(() =>
+      (
+        globalThis as unknown as {
+          menkar: { window: { state(): Promise<{ tabs: { panes: { sessionId: string }[] }[] }> } }
+        }
+      ).menkar.window
+        .state()
+        .then((s) => s.tabs[0]?.panes[0]),
+    )
+    // 248K tokens on a 1M window, where Claude Code says 25%.
+    await app.evaluate(({ BrowserWindow }, sessionId) => {
+      BrowserWindow.getAllWindows()[0]?.webContents.send('context:reading', {
+        sessionId,
+        reading: { percentage: 25, window: 1_000_000, source: 'statusline', tokens: 248_000 },
+      })
+    }, pane?.sessionId)
+    const ring = page.locator('.tab .ring').first()
+    const stroke = () => ring.locator('circle').first().getAttribute('stroke')
+    await expect.poll(stroke).toBe('rgb(102,191,115)')
+    await expect(ring).toHaveAttribute('title', '25% of 1M')
+
+    const prefs = await openPreferences(app, page, 'context')
+    const field = prefs.locator('[data-key="context_max"]')
+    await expect(field).toHaveValue('')
+    await expect(prefs.locator('.row-title').first()).toHaveText(en['prefs.contextMax'])
+    await field.fill('400')
+    await field.dispatchEvent('change')
+    await expect.poll(() => saved(root).context_max).toBe(400_000)
+    await expect.poll(stroke).toBe('rgb(242,191,64)')
+    await expect(ring).toHaveAttribute(
+      'title',
+      '62% of 400k (your maximum) · the model compacts at 1M',
+    )
+
+    const before = readFileSync(statePath(root), 'utf8')
+    await field.fill('50')
+    await field.dispatchEvent('change')
+    await expect(prefs.locator('[data-key="context-max-error"]')).toHaveText(
+      en['prefs.contextMaxInvalid'],
+    )
+    await expect(field).toHaveValue('400')
+    await page.waitForTimeout(300)
+    expect(readFileSync(statePath(root), 'utf8')).toBe(before)
+
+    await field.fill('')
+    await field.dispatchEvent('change')
+    await expect.poll(() => saved(root).context_max).toBe(0)
+    await expect(prefs.locator('[data-key="context-max-error"]')).toBeHidden()
+    await expect.poll(stroke).toBe('rgb(102,191,115)')
+    await expect(ring).toHaveAttribute('title', '25% of 1M')
+  } finally {
+    await launched.close()
+  }
+})

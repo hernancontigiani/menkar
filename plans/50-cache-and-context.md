@@ -838,15 +838,15 @@ install.**
 Third, before the colours (D22 (b)): with a maximum set, block 4's yellow and red mean what 1.247
 says.
 
-- [ ] Tests first (§4, block 3 rows).
-- [ ] Setting `context_max` (global, for every project, 1.248); its row as D10 decided.
-- [ ] `againstMax` and the `over` flag and level in `levels.ts`; every consumer of a percentage
+- [x] Tests first (§4, block 3 rows).
+- [x] Setting `context_max` (global, for every project, 1.248); its row as D10 decided.
+- [x] `againstMax` and the `over` flag and level in `levels.ts`; every consumer of a percentage
       goes through it (the source-reading test holds it); the ring fills against the maximum with
       today's three looks (`over` draws as red until block 10).
-- [ ] `snapshotOf` uses it for `context` and `contextLevel`; a change of `context_max` republishes
+- [x] `snapshotOf` uses it for `context` and `contextLevel`; a change of `context_max` republishes
       the snapshots.
-- [ ] Menkar's statusline bar counts against the maximum (D20 (b), §3.6).
-- [ ] `plans/00-STATUS.md`: 1.22 and 1.228 amended as §3.6 words them, old text to history;
+- [x] Menkar's statusline bar counts against the maximum (D20 (b), §3.6).
+- [x] `plans/00-STATUS.md`: 1.22 and 1.228 amended as §3.6 words them, old text to history;
       `docs/context.md` "The levels" and "The window…".
 - Verify: `npm run ci`, `npm run ui-check` with `e2e/preferences-rows.spec.ts` (the row) extended;
   screenshots of the row and the tooltip, both languages.
@@ -1253,3 +1253,47 @@ ring's thresholds republishes the snapshots (`levelsMayChange` in `workspace.ts`
   mine, written in `docs/context.md`.
 - Trap: opening a fixture database in place with `node:sqlite`, even read only, leaves `-shm` and
   `-wal` beside it and breaks `nowrite.test.ts`'s fixture; probes copy the fixture first.
+
+### Block 3 — `menkar-t328` (task 328), 2026-12-13
+
+**Built.** `context_max` (tokens, 0 = none, 100,000–2,000,000, `contextMaxOf` in `levels.ts`, read
+by `parseSettings`, `validSetting` and the Settings row); its row first in Settings › Context, in
+thousands, empty for none, an entry out of range refused with our sentence and the last value put
+back (as the ring's pair is). `againstMax`, `Against { percentage, over, max }`, `levelOf` (the
+level `over` only from the flag) and `fullestOf` in `levels.ts`; `ringOf(reading, thresholds, max)`
+fills against it, draws `over` as today's red with a whole arc, and its title is `ring.max` /
+`ring.maxEstimate` under a maximum ("62% of 400k (your maximum) · the model compacts at 1M");
+the window's tab and group rings take their fullest through `fullestOf`; `contextFields(reading,
+thresholds, max)` gives `context` (unclamped) and `contextLevel` (`over`); `snapshotOf` passes
+`settings.context_max`, and `levelsMayChange` republishes on it. The statusline reads
+`settings.context_max` from `<config>/state.json` at each run (`contextMax`, `appStateFile`), with
+`CONTEXT_MAX_KEY` and `CONTEXT_MAX_RANGE` held equal to the app's by a test; the session file keeps
+Claude Code's own `percentage`. 1.22 and 1.228 amended in `plans/00-STATUS.md`, old rows to its
+history; `docs/context.md` ("The levels", a new "The maximum context wanted", the bar's line),
+`docs/spec/context.md` (fill, tooltip, bar) and `docs/preferences.md` (the Context row, `set`'s
+answer), replaced lines to their histories.
+
+**Deviations and what the plan did not anticipate.**
+- `docs/context.md` has no sections "The levels" and "The window…" (the Exit's names): they are
+  bullets of "The shape"; the maximum got a bullet of its own after "The levels".
+- `docs/preferences.md` and `docs/spec/context.md` were not in the block's list; `set` added them
+  (2026-12-13).
+- The statusline cannot import `levels.ts` (its imports are fixed by a test in
+  `tests/core/orchestration/inbox.test.ts`), so it keeps its own copy of the key **and the range**,
+  both held by the parity test: a `context_max` of 50,000 written by hand reads as none in the app
+  and in the bar alike, rather than the bar counting against it alone.
+- The source-reading test (`tests/core/context/against-max.test.ts`) looks at the type of what is
+  read (the `Reading` interface of `types.ts`, also inside a union), on property reads and
+  destructuring; seen red on exactly the eleven reads it was written for (`files.ts`, `ring.ts`,
+  `app.ts`). `ringOf` and `contextFields` take the maximum as a third argument defaulting to 0, so
+  the existing tests' calls stay as they were.
+- `reading.ts`' `tooltip()` and `fullest()` are called by no module of `src/` (only by tests): they
+  read the raw percentage, which their file may, and are left as they were.
+- My choices: the window labels keep `windowLabel`'s lower-case `k` ("400k"), as every other
+  tooltip; the D10 mock's capital K is not taken. The estimate's tooltip under a maximum reads
+  "~62% of 400k (your maximum, estimate) · the model compacts at 1M". The row's field has the width
+  of the ring's two fields, not the mock's wider one. The Spanish strings follow the mock's draft
+  (`menkar-t325`).
+- Nothing on the site captures the Context section; no capture changed. README's feature line and
+  the site's pages on the ring and Settings wait for PR #83 (held files).
+

@@ -1,6 +1,6 @@
 // No Node import: the renderer reads Settings through the IPC types.
 
-import { DEFAULT_THRESHOLDS, thresholdsOf } from './context/levels'
+import { contextMaxOf, DEFAULT_THRESHOLDS, thresholdsOf } from './context/levels'
 
 interface WithRest {
   readonly rest: Readonly<Record<string, unknown>>
@@ -27,6 +27,9 @@ export interface Settings {
   // The context ring: yellow from, red from (%); green below yellow.
   readonly ring_warn: number
   readonly ring_full: number
+  // The maximum context wanted, in tokens, for every project: what the ring and every context
+  // percentage count against when below the model's window. 0 = none.
+  readonly context_max: number
   // The agent of the last session started from Add session → New; '' before any.
   readonly last_agent: string
   // Menkar's own text and controls, in percent; the terminals keep the Font setting's size.
@@ -65,6 +68,7 @@ export const DEFAULT_SETTINGS: Settings = {
   option_as_alt: false,
   ring_warn: DEFAULT_THRESHOLDS.warn,
   ring_full: DEFAULT_THRESHOLDS.full,
+  context_max: 0,
   last_agent: '',
   ui_scale: 100,
   terminal_colors: 'ubuntu',
@@ -113,6 +117,7 @@ export function parseSettings(value: unknown): Settings {
     option_as_alt: raw.option_as_alt === true,
     ring_warn: ring.warn,
     ring_full: ring.full,
+    context_max: contextMaxOf(raw.context_max) ?? DEFAULT_SETTINGS.context_max,
     last_agent: str('last_agent', DEFAULT_SETTINGS.last_agent),
     ui_scale: (UI_SCALES as readonly unknown[]).includes(raw.ui_scale)
       ? (raw.ui_scale as number)
