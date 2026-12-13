@@ -103,3 +103,9 @@
 
 > Left on 2026-12-13: the ring's thresholds are percentages of what it fills against (plan 50, 1.22 amended).
   change in Settings shows at once.
+
+## The shape
+
+> Left on 2026-12-13: the ring's look past the maximum context wanted (plan 50, D11 (a), 1.248).
+    draws `over` as the whole red arc of `full` for now; the tooltip names both figures, "62% of
+    400k (your maximum) · the model compacts at 1M".

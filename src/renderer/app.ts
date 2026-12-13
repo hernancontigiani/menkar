@@ -145,7 +145,11 @@ function ring(reading: Reading | null): HTMLElement | null {
   const node = el('span', { class: 'ring', title: translate(r.title.key, r.title.values) })
   const circle = (opacity: number, extra: string) =>
     `<circle cx="${c}" cy="${c}" r="${RING_RADIUS}" fill="none" stroke="${r.color}" stroke-width="${RING_STROKE}" opacity="${opacity}"${extra}/>`
-  node.innerHTML = `<svg width="${RING_SIZE}" height="${RING_SIZE}" viewBox="0 0 ${RING_SIZE} ${RING_SIZE}">${circle(r.trackOpacity, '')}${circle(r.arcOpacity, ` stroke-dasharray="${length * r.fraction} ${length}" transform="rotate(-90 ${c} ${c})"`)}</svg>`
+  const centre =
+    r.centre > 0
+      ? `<circle class="ring-centre" cx="${c}" cy="${c}" r="${r.centre}" fill="${r.color}" opacity="${r.arcOpacity}"/>`
+      : ''
+  node.innerHTML = `<svg width="${RING_SIZE}" height="${RING_SIZE}" viewBox="0 0 ${RING_SIZE} ${RING_SIZE}">${circle(r.trackOpacity, '')}${circle(r.arcOpacity, ` stroke-dasharray="${length * r.fraction} ${length}" transform="rotate(-90 ${c} ${c})"`)}${centre}</svg>`
   return node
 }
 

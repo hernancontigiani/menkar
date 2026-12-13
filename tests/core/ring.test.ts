@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { RING_COLORS, RING_RADIUS, RING_SIZE, RING_STROKE, ringOf } from '../../src/core/ring'
+import {
+  RING_CENTRE_RADIUS,
+  RING_COLORS,
+  RING_RADIUS,
+  RING_SIZE,
+  RING_STROKE,
+  ringOf,
+} from '../../src/core/ring'
 
 const reading = (
   percentage: number,
@@ -17,6 +24,7 @@ describe('the context ring', () => {
       ok: 'rgb(102,191,115)',
       warn: 'rgb(242,191,64)',
       full: 'rgb(235,84,84)',
+      over: 'rgb(255,45,45)',
     })
     expect([59, 60, 79, 80, 100, 130].map((p) => ringOf(reading(p)).color)).toEqual([
       RING_COLORS.ok,
@@ -65,9 +73,27 @@ describe('the ring under a maximum context wanted', () => {
     expect(ringOf(withTokens(248_000), undefined, 400_000).color).toBe(RING_COLORS.warn)
   })
 
-  it('past the maximum the arc stays whole and red, the look block 10 changes', () => {
+  it('past the maximum: a whole arc in bright red with a filled centre (D11 (a))', () => {
     const r = ringOf(withTokens(480_000), undefined, 400_000)
-    expect([r.fraction, r.color]).toEqual([1, RING_COLORS.full])
+    expect([r.fraction, r.color, r.centre, r.arcOpacity]).toEqual([
+      1,
+      RING_COLORS.over,
+      RING_CENTRE_RADIUS,
+      1,
+    ])
+    expect(RING_CENTRE_RADIUS).toBe(3)
+  })
+
+  it('an estimate past the maximum is faded as every estimate, its centre too', () => {
+    const r = ringOf(withTokens(480_000, 'estimate'), undefined, 400_000)
+    expect([r.color, r.centre, r.arcOpacity]).toEqual([RING_COLORS.over, RING_CENTRE_RADIUS, 0.45])
+  })
+
+  it('a reading past 100 without the flag keeps the red of full and no centre', () => {
+    for (const r of [ringOf(reading(130)), ringOf(reading(130, 'estimate'))]) {
+      expect([r.color, r.centre, r.fraction]).toEqual([RING_COLORS.full, 0, 1])
+    }
+    expect(ringOf(withTokens(400_000), undefined, 400_000).centre).toBe(0)
   })
 
   it('the tooltip names the maximum and the window the model compacts at', () => {

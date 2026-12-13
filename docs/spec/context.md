@@ -30,7 +30,8 @@ belongs to this area; the Integrations page is reached through Preferences (M5, 
 - **Fill.** The ring fills clockwise from 12 o'clock in proportion to the percentage, clamped to
   0–100 (a reading above 100 draws a full ring, the tooltip still says the real figure). The
   percentage is of the maximum context wanted when one is set below the model's window
-  (Settings → Context, 2026-12-13), else of the window; past the maximum the ring is full and red.
+  (Settings → Context, 2026-12-13), else of the window; past the maximum the ring is full, in a
+  brighter red, with a filled centre (2026-12-13).
 - **Exact vs estimate.** A statusline reading is drawn opaque; an estimate is drawn faint (see
   Look) and its tooltip says so.
 - **Tooltip** (the exact figure, rounded to a whole percent; the window as `200k` or `1M`):
@@ -103,11 +104,12 @@ letter by letter — the real dialog lays out the row on one line). Light copies
 | Stroke | 2.5 px; radius = half the smaller side − 1.5 px (5.5 px) |
 | Track | the full circle in the level's color at 25 % of the ring's opacity |
 | Arc | from 12 o'clock clockwise, length = percentage (clamped 0–100) of the circle |
-| Colors (both themes) | ok `#66BF73` (0.40, 0.75, 0.45); warn `#F2BF40` (0.95, 0.75, 0.25); full `#EB5454` (0.92, 0.33, 0.33) |
+| Colors (both themes) | ok `#66BF73` (0.40, 0.75, 0.45); warn `#F2BF40` (0.95, 0.75, 0.25); full `#EB5454` (0.92, 0.33, 0.33); over `#FF2D2D` (1.00, 0.18, 0.18) |
+| Past the maximum | the whole arc in over's color, and a disc of radius 3 px filled at the centre in the same color, at the arc's opacity |
 | Opacity | statusline 1.0 (track 0.25); estimate 0.45 (track 0.1125) |
 | Hidden | when there is no reading |
 
-The colors do not follow the color theme: the same three in every theme, light and dark.
+The colors do not follow the color theme: the same four in every theme, light and dark.
 
 **The statusline bar** is plain text in Claude Code's own UI, its parts separated by ` · `: the
 name, the percentage (of the maximum context wanted when one applies, as the ring's) and the cost

@@ -192,8 +192,10 @@ Integrations page are still `docs/spec/context.md` until they are built.
     clamped (`list_sessions`' 120 is 20% past it, D12), and `over` when the tokens pass the
     maximum; the baseline keeps Codex's figure its footer's. **Only `over` sets the level `over`**
     (`levelOf`), never a percentage past 100, which an estimate reaches with no maximum. The ring
-    draws `over` as the whole red arc of `full` for now; the tooltip names both figures, "62% of
-    400k (your maximum) · the model compacts at 1M".
+    draws `over` as a whole arc in a brighter red than `full`'s with a filled centre (D11 (a),
+    1.248, from screenshots): no motion in a list of many rings, and the centre reads at 14 px; an
+    estimate past it is faded like every estimate, its centre too. The tooltip names both figures,
+    "62% of 400k (your maximum) · the model compacts at 1M".
   - **It runs where its reader is:** main for the snapshot (`contextFields`), the window for the
     ring, both from the same settings; a change of `context_max` republishes every snapshot with the
     thresholds (`levelsMayChange`) and is pushed to the windows, which redraw.

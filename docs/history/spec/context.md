@@ -412,3 +412,14 @@ word (2026-11-10).
 
 > Left on 2026-12-13: the bar's percentage counts against the maximum context wanted (plan 50, decision 1.248).
 name, the percentage and the cost since the last compaction, as in `set · 22% · $12.40`; no
+
+## The context ring (F35)
+
+> Left on 2026-12-13: the ring's look past the maximum context wanted (plan 50, D11 (a), 1.248).
+  (Settings → Context, 2026-12-13), else of the window; past the maximum the ring is full and red.
+
+## Look
+
+> Left on 2026-12-13: a fourth color, past the maximum context wanted (plan 50, D11 (a), 1.248).
+| Colors (both themes) | ok `#66BF73` (0.40, 0.75, 0.45); warn `#F2BF40` (0.95, 0.75, 0.25); full `#EB5454` (0.92, 0.33, 0.33) |
+The colors do not follow the color theme: the same three in every theme, light and dark.
