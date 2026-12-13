@@ -30,6 +30,16 @@ const printed = (pane: Locator, after = '') =>
     useInnerText: true,
   })
 
+// What reached the agent, one read per hex line; empty until the agent has read anything.
+const received = (input: string) =>
+  existsSync(input)
+    ? readFileSync(input, 'utf8')
+        .trim()
+        .split('\n')
+        .map((line) => Buffer.from(line, 'hex').toString())
+        .join('')
+    : ''
+
 async function scrollUp(pane: Locator, page: Page): Promise<void> {
   const b = await box(pane.locator('.xterm'))
   await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2)
@@ -68,7 +78,8 @@ test('TRM-58 (plan 23) scrolled up, an agent pane shows a jump button left of it
     await expect(jump).toBeHidden()
     // The stand-in prints a line each time the typed text ends with ASK: enough to scroll.
     await pane.locator('.xterm').click()
-    await page.keyboard.type('ASK'.repeat(80))
+    const typed = 'ASK'.repeat(80)
+    await page.keyboard.type(typed)
     await expect.poll(() => pane.locator('.scrollbar.vertical .slider').count()).toBe(1)
     await expect(jump).toBeHidden()
     expect(await atBottom(pane)).toBe(true)
@@ -90,6 +101,8 @@ test('TRM-58 (plan 23) scrolled up, an agent pane shows a jump button left of it
     await scrollUp(pane, page)
     await expect(jump).toBeVisible()
     const input = join(home, 'claude-input.txt')
+    // What was typed reaches the agent after the keys were pressed: all of it, before it is the base.
+    await expect.poll(() => received(input)).toContain(typed)
     const before = existsSync(input) ? readFileSync(input, 'utf8') : ''
     await press(page, 'bottom')
     await expect.poll(() => atBottom(pane)).toBe(true)
