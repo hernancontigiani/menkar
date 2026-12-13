@@ -11,7 +11,7 @@ import {
   holdVersion,
   type LaunchedApp,
   launchApp,
-  panesOutput,
+  paneOutput,
   WINDOW_SWITCHES,
 } from './app'
 import { prepare, SESSION } from './fixtures'
@@ -122,13 +122,14 @@ function relaunch(launched: LaunchedApp): Promise<ElectronApplication> {
   )
 }
 
+// The pane is found by its session in the same reading of the state its id comes from: at a start
+// a tab that had no pane yet gets one, and two readings would no longer line up.
 const workerOutput = async (page: Page, worker: string): Promise<string> => {
-  const ids = await page.evaluate(async () => {
+  const pane = await page.evaluate(async (session) => {
     const s = await (globalThis as unknown as { menkar: MenkarApi }).menkar.window.state()
-    return s?.tabs.flatMap((t) => t.panes.map((p) => p.sessionId)) ?? []
-  })
-  const outputs = await panesOutput(page)
-  return outputs[ids.indexOf(worker)] ?? ''
+    return s?.tabs.flatMap((t) => t.panes).find((p) => p.sessionId === session)?.id
+  }, worker)
+  return pane ? paneOutput(page, pane) : ''
 }
 
 // The worker shown in its project's peek tab, into the project's files folder when the run has one.

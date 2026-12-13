@@ -1,6 +1,7 @@
 import { chmodSync, existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, type Page, test } from '@playwright/test'
+import type { MenkarApi } from '../src/shared/ipc'
 import { launchApp, savedState } from './app'
 import { CLIENT, clientWork, prepare, SESSION } from './fixtures'
 
@@ -207,6 +208,14 @@ function withCursor(dirs: { readonly root: string }) {
   chmodSync(join(dirs.root, 'bin', 'cursor-agent'), 0o755)
 }
 
+// A saved tab is drawn before its panes have started, one by one: its menu counts the sessions it
+// holds now.
+const sessionsIn = (page: Page, nth: number) =>
+  page.evaluate(async (i) => {
+    const s = await (globalThis as unknown as { menkar: MenkarApi }).menkar.window.state()
+    return s?.tabs[i]?.panes.filter((p) => p.sessionId !== null).length ?? 0
+  }, nth)
+
 const tabMenu = async (page: Page, nth = 0) => {
   await page.locator('.tab').nth(nth).click({ button: 'right' })
   const items = (await page.locator('.menu-item').allTextContents()).map((x) => x.trim())
@@ -296,6 +305,8 @@ test('RC-14 the tab menu’s Remote control: one session yes; two sessions no; a
   const page = launched.window
   try {
     await expect(page.locator('.tab')).toHaveCount(2)
+    await expect.poll(() => sessionsIn(page, 0)).toBe(1)
+    await expect.poll(() => sessionsIn(page, 1)).toBe(2)
     expect(await tabMenu(page, 0)).toContain('Remote control')
     expect(await tabMenu(page, 1)).not.toContain('Remote control')
     await page.locator('.tab').first().click()
