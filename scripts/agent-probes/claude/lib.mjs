@@ -53,8 +53,8 @@ export function makeRun(name, { trusted = [] } = {}) {
   return { dir, home, work }
 }
 
-// A stand-in for the Messages API. `answer(body)` returns the content blocks of the reply; requests
-// are kept in order for the checks to read.
+// A stand-in for the Messages API. `answer(body)` returns the content blocks of the reply, and may
+// give the reply's `usage`; requests are kept in order, with their headers, for the checks to read.
 export async function startApi(answer) {
   const requests = []
   const server = createServer((req, res) => {
@@ -67,14 +67,14 @@ export async function startApi(answer) {
       } catch {
         // A request with no JSON body (a probe of the endpoint) is answered like any other.
       }
-      requests.push({ path: req.url, body })
+      requests.push({ path: req.url, headers: req.headers, body })
       if (!req.url.startsWith('/v1/messages') || req.url.includes('count_tokens')) {
         res.writeHead(200, { 'content-type': 'application/json' })
         res.end('{"input_tokens":100}')
         return
       }
-      const { blocks, stop } = answer(body, requests.length)
-      reply(res, body, blocks, stop)
+      const { blocks, stop, usage } = answer(body, requests.length)
+      reply(res, body, blocks, stop, usage)
     })
   })
   await new Promise((done) => server.listen(0, '127.0.0.1', done))
@@ -85,7 +85,7 @@ export async function startApi(answer) {
   }
 }
 
-function reply(res, body, blocks, stop) {
+function reply(res, body, blocks, stop, usage = { input_tokens: 10, output_tokens: 1 }) {
   const message = {
     // One id per reply: Claude Code merges replies that share an id into one assistant message.
     id: `msg_${randomUUID()}`,
@@ -95,7 +95,7 @@ function reply(res, body, blocks, stop) {
     content: [],
     stop_reason: null,
     stop_sequence: null,
-    usage: { input_tokens: 10, output_tokens: 1 },
+    usage,
   }
   if (!body.stream) {
     res.writeHead(200, { 'content-type': 'application/json' })

@@ -619,6 +619,17 @@ are saved in the scratchpad at `probe/log/screen-*.txt`.
     - **Other children:** MCP servers and the code-mode host get a process group of their own in the
       same session; shell-tool commands call `setsid()`. The parent-death signal that ends commands on
       Linux is a no-op elsewhere (`utils/pty/src/process_group.rs:22-46`).
+34. **Codex 0.169.0 on macOS arm64** (2026-12-13, task 310; nothing run on a Mac).
+    - **Package** (m, GitHub): `codex-package-aarch64-apple-darwin.tar.gz`, 172,466,618 bytes,
+      sha256 `8a232260df7a12c5e83e0b4b7659e1c8d9259b41942517bc0068d8ab55c36461`, the same in
+      `codex-package_SHA256SUMS` and in GitHub's digest. No `.sigstore` asset for macOS.
+    - **npm** (m, registry): `@openai/codex@0.169.0` is a JS launcher (`bin/codex.js`). The binary
+      is the optional `@openai/codex@0.169.0-darwin-arm64`, with signatures and attestations.
+    - **install.sh** (r): `CODEX_RELEASE=0.169.0 CODEX_NON_INTERACTIVE=1` pins it.
+      - Releases go to `$CODEX_HOME/packages/standalone/releases/`, linked from `~/.local/bin/codex`
+        (`CODEX_INSTALL_DIR`).
+      - A marked PATH block goes into `~/.zprofile` or `~/.bash_profile`.
+      - It downloads from releases.openai.com before GitHub (`CODEX_INSTALLER_USE_RELEASES_OPENAI_COM=0`).
 
 ## 1. The five facts
 

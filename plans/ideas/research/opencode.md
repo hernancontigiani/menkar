@@ -826,6 +826,13 @@ are relative to `packages/`.
     `process-daemon/SPEC.md`). It ends when its server goes, also after a SIGKILL, and a running
     shell command with it. A background process of a finished command (`sleep 301 &`) is no longer
     under the server; it outlives the server on 2.5.1 and ended with the daemon on 2.3.0.
+108. **Installing 2.x on macOS arm64** (read and checked from Linux, 2026-12-13; nothing run on a
+    Mac). `https://opencode.ai/install` installs only OpenCode 1 and refuses `--version 2.x`,
+    pointing to `https://opencode.ai/v2/install`, which fetches npm's `@opencode/cli-<target>` into
+    `~/.opencode/bin` (plus an `opencode2` wrapper) and checks no hash. The GitHub release's
+    `opencode-darwin-arm64.zip` holds the bare `opencode`, listed in the release's `SHA256SUMS`;
+    `gh attestation verify` answers 404 for it. Its binary is byte-identical to npm's
+    `@opencode/cli-darwin-arm64` 2.5.1.
 
 ## 1. The five facts
 
