@@ -235,6 +235,7 @@ export async function skillFile(pane: string, name: string): Promise<string | nu
 
 export function forgetTeam(pane: string): void {
   held.delete(pane)
+  ownPosted.delete(pane)
   settle.forget(pane)
 }
 
@@ -359,11 +360,26 @@ async function heldDelivered(
   if (session && kitOf(session.agent).team?.records) await record(h, session.sessionId)
 }
 
-// Whether the pane was delivered a team post since its last turn end; the turn end clears it.
+// Panes Menkar posted a cache post to since their last turn end: their turn end is read as a team
+// update's is.
+const ownPosted = new Set<string>()
+
+export function ownPostDelivered(pane: string): void {
+  ownPosted.add(pane)
+}
+
+// Whether the pane was delivered one of Menkar's own posts since its last turn end, without
+// clearing it.
+export function postedSinceTurnEnd(pane: string): boolean {
+  return ownPosted.has(pane) || held.get(pane)?.posted === true
+}
+
+// Whether the pane was delivered one of Menkar's own posts since its last turn end; the turn end
+// clears it.
 export function teamTurnEnded(pane: string): boolean {
+  const posted = postedSinceTurnEnd(pane)
+  ownPosted.delete(pane)
   const h = held.get(pane)
-  if (!h) return false
-  const posted = h.posted
-  h.posted = false
+  if (h) h.posted = false
   return posted
 }

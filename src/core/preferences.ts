@@ -1,7 +1,14 @@
 // What Preferences may write, and how a value from the page is made valid before it is saved. No
 // Node import: the page shares these lists.
 import { contextMaxOf } from './context/levels'
-import { FILES_BRING, type Settings, TERMINAL_COLORS, UI_SCALES, validTrashDays } from './settings'
+import {
+  FILES_BRING,
+  nudgeFloorOf,
+  type Settings,
+  TERMINAL_COLORS,
+  UI_SCALES,
+  validTrashDays,
+} from './settings'
 import { knownTheme, THEME_NAMES } from './theme'
 
 export const SCROLLBACK_MIN = 1000
@@ -24,6 +31,7 @@ export const PREFERENCE_KEYS = [
   'ring_warn',
   'ring_full',
   'context_max',
+  'nudge_floor',
   'ui_scale',
   'terminal_colors',
   'files_root',
@@ -62,6 +70,8 @@ export function validSetting(key: string, value: unknown): string | number | boo
         : null
     case 'context_max':
       return contextMaxOf(value)
+    case 'nudge_floor':
+      return nudgeFloorOf(value)
     case 'ui_scale':
       return (UI_SCALES as readonly unknown[]).includes(value) ? (value as number) : null
     case 'terminal_colors':

@@ -59,7 +59,7 @@ const EXPERT_FACTS = `# Your team in Menkar
 You are \`packager\`, a session of the Menkar project "menkar", in orchestration mode. Your role: "Packaging". Your parent is \`set\`, the orchestrator.
 Skills to have loaded (any not loaded yet you load with the Skill tool, by name, even if not in your listing yet): \`packager\`, which you maintain (only you change it, with \`menkar:distill\`); \`claude-cli\`, read only (\`claude-cli\` maintains it).
 When a session hands you a task, load \`menkar:worker\` first, with the Skill tool, by name, even if not in your listing yet.
-Your parent decides when you renew; when your context (your row in \`list_sessions\`) passes 90%, tell it by name.`
+Your parent decides when you renew, unless Menkar's cache line asks you; when your context (your row in \`list_sessions\`) passes 90%, tell it by name.`
 
 describe('the facts', () => {
   test("the expert's facts, to the byte", () => {
@@ -206,14 +206,14 @@ describe('the facts', () => {
     [
       'a parent',
       {},
-      'Your parent decides when you renew; when your context (your row in `list_sessions`) passes 90%, tell it by name.',
-      'Your parent decides when you renew; when your context (your row in `list_sessions`) passes 80%, tell it by name.',
+      "Your parent decides when you renew, unless Menkar's cache line asks you; when your context (your row in `list_sessions`) passes 90%, tell it by name.",
+      "Your parent decides when you renew, unless Menkar's cache line asks you; when your context (your row in `list_sessions`) passes 80%, tell it by name.",
     ],
     [
       'loose, a role, maintaining a skill',
       { parent: undefined, role: 'Packaging', skills: MAINTAINED },
-      'You decide when you renew: when a consultation closes and your context (your row in `list_sessions`) is past 60%, run `menkar:distill`, then renew; prefer that to a compaction.',
-      'You decide when you renew: when a consultation closes and your context (your row in `list_sessions`) is past 50%, run `menkar:distill`, then renew; prefer that to a compaction.',
+      "You decide when you renew: when a consultation closes and your context (your row in `list_sessions`) is past 60%, run `menkar:distill`, then renew, also when Menkar's cache line asks you; prefer that to a compaction.",
+      "You decide when you renew: when a consultation closes and your context (your row in `list_sessions`) is past 50%, run `menkar:distill`, then renew, also when Menkar's cache line asks you; prefer that to a compaction.",
     ],
     [
       'loose, a role, maintaining none',

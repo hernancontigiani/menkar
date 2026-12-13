@@ -3,13 +3,20 @@
 // are not read, so a Cursor worker wakes no parent, as before.
 import { describe, expect, test } from 'vitest'
 import { kitOf } from '../../../../src/core/agents/registry'
-import { onlyTeamUpdates, reportClosedTurn } from '../../../../src/core/sessions/lastreply'
+import {
+  lastTurnRewrote,
+  onlyOwnPosts,
+  reportClosedTurn,
+  stretchNudged,
+} from '../../../../src/core/sessions/lastreply'
 
 describe("a worker's closed turn", () => {
   test("Claude's catalog reads it with the last-reply reader", () => {
     expect(kitOf('claude').catalog.turnEnd).toEqual({
-      onlyTeamUpdates,
+      onlyOwnPosts,
       reportedTo: reportClosedTurn,
+      stretchNudged,
+      lastTurnRewrote,
     })
   })
 

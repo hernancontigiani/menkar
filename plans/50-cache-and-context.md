@@ -907,33 +907,33 @@ what 1.247 says, block 3. Block 7's D19 clause is added later to the lines this 
 
 ### Block 7 — the cache-expiry nudge (after D2, D4–D7, D14, D16–D19)
 
-- [ ] Before code: `claude-cli` measures on the validated version how a peer message is delivered
+- [x] Before code: `claude-cli` measures on the validated version how a peer message is delivered
       mid-turn and at a card; the answer goes in `docs/session-control.md`. D16's real-login
       measurement is done (decided, 1.246).
-- [ ] Tests first (§4, block 7 rows), including the prices ratio.
-- [ ] Setting `nudge_floor` (default 150000, 0 off, 50000–2000000; `PREFERENCE_KEYS`,
+- [x] Tests first (§4, block 7 rows), including the prices ratio.
+- [x] Setting `nudge_floor` (default 150000, 0 off, 50000–2000000; `PREFERENCE_KEYS`,
       `validSetting`), its row as D7 decided (the human's words, §8).
-- [ ] `src/core/orchestration/nudge.ts`: `dueNudges(input, now)`, the constants, `CACHE_MARKER`,
+- [x] `src/core/orchestration/nudge.ts`: `dueNudges(input, now)`, the constants, `CACHE_MARKER`,
       the texts (English constants) per D19.
-- [ ] `ownPost` in `lastreply.ts`; `onlyOwnPosts` in the agents' `catalog.turnEnd`; `route` and
+- [x] `ownPost` in `lastreply.ts`; `onlyOwnPosts` in the agents' `catalog.turnEnd`; `route` and
       `wakesParent`; the quiet turn end (idle, no notice).
-- [ ] The backward scan for a session's stretch in Claude's catalog.
-- [ ] Main: the 30 s tick over every mode-on project's sessions with a pane, the in-memory marks,
+- [x] The backward scan for a session's stretch in Claude's catalog.
+- [x] Main: the 30 s tick over every mode-on project's sessions with a pane, the in-memory marks,
       the re-check, the direct post, the self-check after a nudged turn.
-- [ ] The away post and `human_away`'s reply; `docs/orchestration.md`, "The human's presence".
-- [ ] D19's lines in the team block and the skills.
-- [ ] The floor is readable by the orchestrator (e.g. `nudge_floor` in `list_sessions`' header, or
+- [x] The away post and `human_away`'s reply; `docs/orchestration.md`, "The human's presence".
+- [x] D19's lines in the team block and the skills.
+- [x] The floor is readable by the orchestrator (e.g. `nudge_floor` in `list_sessions`' header, or
       the line names where it is read), and `workers.md`'s D24 line ("a worker past the floor")
       points to it (`set`, 2026-12-13, task 329).
-- [ ] Decision 1.250: `workers.md` (beside D24's line) and `context.md` gain the rule "when a child
+- [x] Decision 1.250: `workers.md` (beside D24's line) and `context.md` gain the rule "when a child
       reports a long wait (`pr-approval`, `pr-merge`, a topic) past the floor, decide then: renew it
       with its task in the handoff, or leave it; the cache nudge is only the safety net"; their R10
       copies and the plugin texts' test.
-- [ ] `plans/00-STATUS.md`: 1.178/1.186 amended (the nudge and the away post; block 8 adds the
+- [x] `plans/00-STATUS.md`: 1.178/1.186 amended (the nudge and the away post; block 8 adds the
       topic-session post), old text to history.
-- [ ] `docs/orchestration.md`, "The cache-expiry nudge"; `docs/session-control.md`, the post;
+- [x] `docs/orchestration.md`, "The cache-expiry nudge"; `docs/session-control.md`, the post;
       `plugin/guide/orchestration-mode.md`.
-- [ ] `docs/NOT_BUILT_YET.md`: keep-alive turns; nudging short caches (D2).
+- [ ] `docs/NOT_BUILT_YET.md`: keep-alive turns; nudging short caches (D2). *(The two entries' text is in `prompts/reports/menkar-t335-plan50-b7.md`; `set` adds them after PR #83, which holds the file.)*
 - Verify: `npm run ci`; `npm run ui-check` with `e2e/preferences-rows.spec.ts` extended for the
   floor's row (screenshot), and `e2e/orchestration.spec.ts` extended: a stand-in Claude session
   whose statusline session file the test writes with `cache_expires_at` = the real now + 9 minutes
@@ -1487,4 +1487,65 @@ replaced lines in their histories.
   on `tests/core/orchestration/nudge.test.ts` (block 7, in flight); the test-integrity check flags
   the one `expect(` removed on purpose: block 3's "past the maximum … red" assertion, which this
   block replaces.
+
+### Block 7 — `menkar-t335` (task 335), 2026-12-13
+
+**Built.** Asked first: `claude-cli` measured on Claude Code 2.1.346 how a peer message lands
+mid-turn and at a card (`scripts/agent-probes/claude/peer-delivery.mjs`, its own file): absorbed
+into the running turn as a `queued_command` attachment, never a turn opener; held while a card is
+open, then absorbed; the prompt hook runs at absorption. Written in `docs/session-control.md`.
+`nudge_floor` (0 never, 50,000–2,000,000, 150,000 by default; `NUDGE_FLOOR_*` and `nudgeFloorOf`
+in `src/core/settings.ts`, `PREFERENCE_KEYS`, `validSetting`), its row last in Settings › Context
+in D7's words, refused and put back as `context_max` is. `src/core/orchestration/nudge.ts`: the
+constants, `CACHE_MARKER`, `nudgeProfile`, `nudgeCandidates`/`dueNudges`, `awayAction`, the texts
+per D19 (`nudgeText`, `awayNudgeText`, `awayToolSentence`). `lastreply.ts`: `ownPost` (team
+updates and `[Menkar] Cache:`), `onlyOwnPosts` (renamed from `onlyTeamUpdates` through
+`TurnEndReading`, `wakesParent`, `RouteInput`), `stretchNudged` (the backward scan, bounded by the
+reader's 8 MiB), `lastTurnRewrote` (the self-check). `nextShown`'s `quiet` and `setQuietCheck` in
+`src/main/agentstate.ts`: a pane posted to since its last turn end shows idle at once and turns
+done, with its notice, only if its openers were not all own posts. `src/main/nudge.ts`
+(`CacheNudger`): the tick, the marks, the once-per-run scan, the re-check before posting, the
+direct post, the self-check's warning, the away post (and its wait for a working orchestrator),
+`human_away`'s sentence and its mark kept past its turn. `src/main/team.ts`: `ownPostDelivered`,
+`postedSinceTurnEnd`. `src/main/workspace.ts`: the deps, the 30 s tick, the turn-end hook,
+`askPresence` and `human_away`, `nudgeFloor` in the snapshot (republished on a change).
+`list_sessions` gives `nudge_floor`. D19's clause in the team block (child and maintainer lines),
+the worker skill, the orchestrator's `SKILL.md` and `context.md` (with a section on the cache
+line); 1.250's rule in `workers.md` and `context.md`; D24's line names the floor; the guide's "Away
+or here" and a section "The cache line"; R10 copies refreshed. `plans/00-STATUS.md`: 1.178, 1.186
+and 1.250 amended, their old rows in the history. `docs/orchestration.md` ("The cache-expiry
+nudge", the away post in "The human's presence", the posts' kinds), `docs/session-control.md` (the
+post, `list_sessions`, own posts, the measurement), `docs/preferences.md` (the row); replaced
+lines in their histories.
+
+**Answers from `set` (2026-12-13), applied:** `nudge_floor` in `list_sessions`' header; D19's
+words as proposed, for the human to read in the screenshots and change before the merge; the
+quiet turn end as above; the test-integrity override for D19's lines accepted by the human.
+
+**Deviations and what the plan did not anticipate.**
+- The floor's constants live in `src/core/settings.ts`, not `nudge.ts`: the Settings page imports
+  them, and `nudge.ts` imports `tasks.ts`, which needs Node.
+- `onlyTeamUpdates` is renamed `onlyOwnPosts` as §3.3 says; `lastreply.test.ts` imports it under
+  its old name, so no `expect(` line of that file changed. The 4 team-block lines D19 changes are
+  `test.each` data, not `expect(` lines: local test integrity does not flag them.
+- The maintainer's team-block line takes the clause as "…then renew, also when Menkar's cache line
+  asks you;": "unless" does not read in "You decide when you renew". The loose line without a
+  maintained skill is unchanged (D19 names only the child's and the maintainer's).
+- The plain variant goes to the orchestrator and to a consultant maintaining no skill; an expert
+  that maintains a skill gets the child's line with distill first (a fourth variant, set's answer).
+- The away post falls back to the inbox line when it is not delivered, and so does a working
+  orchestrator's pending post when the human comes back first (my choice: the human's away news must
+  still reach it; not asked).
+- Tests were not all written before their code: `nudge.ts` and `src/main/nudge.ts` came first,
+  then their tests, each seen red against injected defects (the window's end, the 1-hour floor, the
+  topic hold, the waits, the words, the re-check, the mark, the kept mark, the self-check, the away
+  wait and back, the expiry's margin, the scan); the e2e cases were seen red with an altered
+  expectation.
+- The `human_away` sentence ignores the caller's own state (it is working, calling the tool).
+- `e2e/fixtures.ts`' stand-in Claude gains `FAKE_CLAUDE_SHOW_CACHE`: it prints a received cache post
+  in its terminal, so the captures show the words.
+- The e2e case uses experts and consultants (ordinary tabs) instead of a worker, whose tab would be
+  in the background: the child's line is the expert's.
+- Not built here: `docs/NOT_BUILT_YET.md` (held by PR #83), README's line and the site (held by
+  #83).
 

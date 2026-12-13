@@ -2,6 +2,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { type ElectronApplication, expect, type Page, test } from '@playwright/test'
 import { en } from '../src/core/i18n/en'
+import { es } from '../src/core/i18n/es'
 import { PALETTES } from '../src/core/theme'
 import { launchApp, savedCursorTab, savedState } from './app'
 import { clientWork, prepare } from './fixtures'
@@ -589,4 +590,56 @@ test('plan 50, D10: the maximum context wanted, in K tokens, fills the open ring
   } finally {
     await launched.close()
   }
+})
+
+// Plan 50, block 7 (D7): the floor of the cache line, in K tokens, last in the Context group; 0 is
+// never, out of range is refused. Each language saves a screenshot of the row for the human.
+test.describe('plan 50, D7: the cache line floor', () => {
+  for (const [language, catalog] of [
+    ['en', en],
+    ['es', es],
+  ] as const)
+    test(`the floor's row in ${language}: 150 by default, saved in tokens, 0 never, 49 refused`, async () => {
+      let root = ''
+      const launched = await launchApp({
+        prepare: (dirs) => {
+          root = dirs.root
+          mkdirSync(join(dirs.root, 'config', 'menkar'), { recursive: true })
+          writeFileSync(statePath(dirs.root), JSON.stringify({ settings: { language } }))
+          return undefined
+        },
+      })
+      try {
+        const prefs = await openPreferences(launched.app, launched.window, 'context')
+        const field = prefs.locator('[data-key="nudge_floor"]')
+        await expect(field).toHaveValue('150')
+        const titles = prefs.locator('.row-title')
+        await expect(titles.last()).toHaveText(catalog['prefs.nudgeFloor'] ?? 'missing')
+        await expect(prefs.locator('[data-key="nudge-floor-error"]')).toBeHidden()
+        await expect(
+          prefs.getByText(catalog['prefs.nudgeFloorSubtitle'] ?? 'missing'),
+        ).toBeVisible()
+        await prefs.setViewportSize({ width: 860, height: 640 })
+        await prefs.screenshot({ path: `test-results/preferences/nudge-floor-${language}.png` })
+
+        await field.fill('300')
+        await field.dispatchEvent('change')
+        await expect.poll(() => saved(root).nudge_floor).toBe(300_000)
+        await field.fill('0')
+        await field.dispatchEvent('change')
+        await expect.poll(() => saved(root).nudge_floor).toBe(0)
+
+        const before = readFileSync(statePath(root), 'utf8')
+        await field.fill('49')
+        await field.dispatchEvent('change')
+        await expect(prefs.locator('[data-key="nudge-floor-error"]')).toHaveText(
+          catalog['prefs.nudgeFloorInvalid'] ?? 'missing',
+        )
+        await expect(field).toHaveValue('0')
+        await prefs.waitForTimeout(300)
+        expect(readFileSync(statePath(root), 'utf8')).toBe(before)
+      } finally {
+        await launched.close()
+      }
+    })
 })

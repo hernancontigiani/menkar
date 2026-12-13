@@ -23,8 +23,15 @@ export interface AgentStates {
 }
 
 // A raw state arriving for a pane: idle after working or done while unseen is done; otherwise the
-// raw state. (Blocked → idle while unseen is idle; a done pane that turns working is working.)
-export function nextShown(previous: ShownState, raw: RawState, seen: boolean): ShownState {
+// raw state. (Blocked → idle while unseen is idle; a done pane that turns working is working.) A
+// quiet turn end, one Menkar's own post may have opened, stays idle until its openers are read.
+export function nextShown(
+  previous: ShownState,
+  raw: RawState,
+  seen: boolean,
+  quiet = false,
+): ShownState {
+  if (quiet && raw === 'idle' && previous === 'working') return 'idle'
   if (raw === 'idle' && !seen && (previous === 'working' || previous === 'done')) return 'done'
   return raw
 }

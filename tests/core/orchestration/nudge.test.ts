@@ -1,0 +1,266 @@
+// The cache-expiry nudge (plan 50, decision 1.245): who is asked to renew before the prompt cache
+// expires, when, and in which words.
+import { describe, expect, test } from 'vitest'
+import {
+  awayAction,
+  awayNudgeText,
+  awayToolSentence,
+  CACHE_MARKER,
+  dueNudges,
+  type NudgeInput,
+  type NudgeProject,
+  type NudgeSession,
+  nudgeText,
+} from '../../../src/core/orchestration/nudge'
+import type { ReviewWaiter } from '../../../src/core/orchestration/taskState'
+import type { Task } from '../../../src/core/orchestration/tasks'
+import type { Topic } from '../../../src/core/orchestration/topics'
+import { nudgeFloorOf } from '../../../src/core/settings'
+
+const UNTIL = 1_800_000_000
+const IN_WINDOW = UNTIL - 600
+
+// O the orchestrator, E an expert, C a consultant, W a worker, H a session the human started.
+const TEAM = {
+  orchestrator: 'O',
+  parents: { E: 'O', W: 'O' } as Record<string, string>,
+  roles: { E: 'Packaging', C: 'Claude Code' } as Record<string, string>,
+}
+
+const session = (id: string, over: Partial<NudgeSession> = {}): NudgeSession => ({
+  id,
+  wakeable: true,
+  state: 'idle',
+  tokens: 212_000,
+  cache: { until: UNTIL, ttl: 3600 },
+  marked: false,
+  ...over,
+})
+
+const task = (over: Partial<Task>): Task => ({
+  number: 7,
+  title: 'A task',
+  assignee: 'W',
+  star: false,
+  state: 'waiting',
+  steps: ['one'],
+  step: 1,
+  note: '',
+  waitingOn: 'ci',
+  created: '2026-12-13T10:00:00Z',
+  updated: '2026-12-13T10:00:00Z',
+  ...over,
+})
+
+// A task with no wait of its own: in progress, or in review waiting on someone.
+function inProgress(): Task {
+  const { waitingOn: _none, ...rest } = task({ state: 'in progress' })
+  return rest
+}
+const review = (on: ReviewWaiter): Task => ({
+  ...inProgress(),
+  state: 'to review',
+  reviewWait: { on, note: '' },
+})
+
+const topic = (over: Partial<Topic>): Topic => ({
+  number: 3,
+  title: 'A topic',
+  context: '',
+  from: 'E',
+  blocking: false,
+  status: 'discussing',
+  created: '2026-12-13T10:00:00Z',
+  updated: '2026-12-13T10:00:00Z',
+  ...over,
+})
+
+function input(
+  sessions: NudgeSession[],
+  over: Partial<NudgeProject> = {},
+  top: Partial<Omit<NudgeInput, 'projects'>> = {},
+): NudgeInput {
+  return {
+    away: false,
+    floor: 150_000,
+    ...top,
+    projects: [
+      { on: true, team: TEAM, withYou: [], topics: [], tasks: [task({})], sessions, ...over },
+    ],
+  }
+}
+
+const due = (i: NudgeInput, now = IN_WINDOW) => dueNudges(i, now).map((d) => d.session)
+
+describe('never nudged', () => {
+  test.each<[string, NudgeInput]>([
+    ['working', input([session('E', { state: 'working' })])],
+    ['blocked', input([session('E', { state: 'blocked' })])],
+    ['with you', input([session('E')], { withYou: ['E'] })],
+    [
+      'held by its discussing topic while the human is here',
+      input([session('E')], { topics: [topic({})] }),
+    ],
+    [
+      "held by its task's discussing topic",
+      input([session('W')], { topics: [topic({ from: 'X', task: 7 })] }),
+    ],
+    ['the orchestrator while the human is here', input([session('O')])],
+    ['a consultant while the human is here', input([session('C')])],
+    [
+      'the orchestrator while any topic is discussing, the human here',
+      input([session('O')], { topics: [topic({ from: 'X' })] }),
+    ],
+    ['under the floor', input([session('E', { tokens: 149_999 })])],
+    ['the floor at 0', input([session('E')], {}, { floor: 0 })],
+    ['no tokens known', input([session('E', { tokens: null })])],
+    ['cold (no cache)', input([session('E', { cache: null })])],
+    ['a 5-minute cache', input([session('E', { cache: { until: UNTIL, ttl: 300 } })])],
+    ['no waker', input([session('E', { wakeable: false })])],
+    ['the mode off', input([session('E')], { on: false })],
+    ['a session the human started', input([session('H')])],
+    ['already nudged this stretch', input([session('E', { marked: true })])],
+  ])('%s', (_name, i) => {
+    expect(due(i)).toEqual([])
+  })
+
+  test('inside 300 s of the end, and after it', () => {
+    const i = input([session('E')])
+    expect(due(i, UNTIL - 299)).toEqual([])
+    expect(due(i, UNTIL)).toEqual([])
+    expect(due(i, UNTIL + 30)).toEqual([])
+  })
+
+  test('a clock jump from before the window to past the end nudges nothing', () => {
+    const i = input([session('E')])
+    expect(due(i, UNTIL - 900)).toEqual([])
+    expect(due(i, UNTIL + 30)).toEqual([])
+  })
+
+  test('a discussing topic holds nothing once the human is away', () => {
+    expect(due(input([session('E')], { topics: [topic({})] }, { away: true }))).toEqual(['E'])
+  })
+})
+
+describe('nudged, each profile, in the window', () => {
+  test.each<[string, NudgeInput, string]>([
+    ['the orchestrator, the human away', input([session('O')], {}, { away: true }), 'O'],
+    ['an expert', input([session('E')]), 'E'],
+    ['a consultant, the human away', input([session('C')], {}, { away: true }), 'C'],
+    ['a worker waiting on ci', input([session('W')]), 'W'],
+    [
+      'a worker in review waiting on pr-approval',
+      input([session('W')], {
+        tasks: [review('pr-approval')],
+      }),
+      'W',
+    ],
+    [
+      'a worker in review waiting on pr-merge',
+      input([session('W')], {
+        tasks: [review('pr-merge')],
+      }),
+      'W',
+    ],
+    [
+      'a worker waiting on topic 3',
+      input([session('W')], { tasks: [task({ waitingOn: 'topic 3' })] }),
+      'W',
+    ],
+    [
+      'a worker waiting on a session',
+      input([session('W')], { tasks: [task({ waitingOn: 'claude-cli' })] }),
+      'W',
+    ],
+  ])('%s → nudged at until − 600 s', (_name, i, id) => {
+    expect(due(i)).toEqual([id])
+    expect(due(i, UNTIL - 299)).toEqual([])
+  })
+
+  test.each(['build', 'release', 'other'])('a worker waiting on %s is not', (on) => {
+    expect(due(input([session('W')], { tasks: [task({ waitingOn: on })] }))).toEqual([])
+  })
+
+  test('a worker in progress, or in review waiting on the orchestrator, is not', () => {
+    expect(due(input([session('W')], { tasks: [inProgress()] }))).toEqual([])
+    expect(
+      due(
+        input([session('W')], {
+          tasks: [review('orchestrator')],
+        }),
+      ),
+    ).toEqual([])
+  })
+
+  test('done counts as idle', () => {
+    expect(due(input([session('E', { state: 'done' })]))).toEqual(['E'])
+  })
+})
+
+describe('the away post', () => {
+  const NOW = UNTIL - 40 * 60
+  test.each<[string, Partial<NudgeSession>, number, string]>([
+    ['warm at 212K with 40 minutes left', {}, NOW, 'post'],
+    ['with 4 minutes left', {}, UNTIL - 240, 'inbox'],
+    ['cold', { cache: null }, NOW, 'inbox'],
+    ['warm at 90K', { tokens: 90_000 }, NOW, 'inbox'],
+    ['working', { state: 'working' }, NOW, 'wait'],
+    ['blocked', { state: 'blocked' }, NOW, 'inbox'],
+    ['a 5-minute cache', { cache: { until: UNTIL, ttl: 300 } }, NOW, 'inbox'],
+  ])('%s → %s', (_name, over, now, action) => {
+    expect(awayAction(session('O', over), 150_000, now)).toBe(action)
+  })
+  test('the floor at 0 never posts', () => {
+    expect(awayAction(session('O'), 0, NOW)).toBe('inbox')
+  })
+})
+
+describe('the texts', () => {
+  test('the plain line, as the plan words it', () => {
+    expect(nudgeText('15:05', 212_000, { child: false, distill: null })).toBe(
+      'Cache: your prompt cache expires at about 15:05; your context is 212K tokens. If nothing you hold needs this conversation, renew now with a handoff prompt (renew); otherwise answer "stay".',
+    )
+  })
+  test("a child's line carries its task and its parent's agreement", () => {
+    expect(nudgeText('15:05', 212_000, { child: true, distill: null })).toBe(
+      'Cache: your prompt cache expires at about 15:05; your context is 212K tokens. If nothing you hold needs this conversation, renew now with a handoff that carries your task (renew); your parent agreed to this. Otherwise answer "stay".',
+    )
+  })
+  test("a maintainer's line distills first", () => {
+    expect(nudgeText('15:05', 212_000, { child: false, distill: '`menkar:distill`' })).toBe(
+      'Cache: your prompt cache expires at about 15:05; your context is 212K tokens. If nothing you hold needs this conversation, run `menkar:distill`, then renew with a handoff (renew); otherwise answer "stay".',
+    )
+  })
+  test("a child maintainer's line does both", () => {
+    expect(nudgeText('15:05', 212_000, { child: true, distill: '`menkar:distill`' })).toBe(
+      'Cache: your prompt cache expires at about 15:05; your context is 212K tokens. If nothing you hold needs this conversation, run `menkar:distill`, then renew with a handoff that carries your task (renew); your parent agreed to this. Otherwise answer "stay".',
+    )
+  })
+  test('the away post and its sentence in human_away', () => {
+    expect(awayNudgeText('14:12', 212_000)).toBe(
+      'Cache: the human is away since 14:12; your context is 212K tokens. If nothing you hold needs this conversation, renew now with a handoff prompt (renew); otherwise answer "stay".',
+    )
+    expect(awayToolSentence(212_000)).toBe(
+      'Your context is 212K tokens. If nothing you hold needs this conversation, renew now with a handoff prompt (renew); otherwise answer "stay".',
+    )
+  })
+  test('every text starts with the marker', () => {
+    expect(nudgeText('1', 1, { child: true, distill: null }).startsWith(CACHE_MARKER)).toBe(true)
+    expect(awayNudgeText('1', 1).startsWith(CACHE_MARKER)).toBe(true)
+  })
+})
+
+describe('the floor', () => {
+  test.each<[unknown, number | null]>([
+    [0, 0],
+    [150_000, 150_000],
+    [50_000, 50_000],
+    [2_000_000, 2_000_000],
+    [49_999, null],
+    [2_000_001, null],
+    ['x', null],
+    [150_000.5, null],
+  ])('%s → %s', (value, kept) => {
+    expect(nudgeFloorOf(value)).toBe(kept)
+  })
+})

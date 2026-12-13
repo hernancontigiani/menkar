@@ -194,11 +194,15 @@ export interface SessionCatalog {
   readonly close: (() => void) | null
 }
 
-// A session's last turn, read when it ends: whether it only took team updates, and whether it
-// closed by sending its report to the parent itself.
+// A session's last turn, read when it ends: whether only Menkar's own posts opened it, and whether
+// it closed by sending its report to the parent itself. An agent whose reading gives a cache also
+// says whether its idle stretch was already asked about the cache, and whether a turn's first
+// request rewrote the prompt.
 export interface TurnEndReading {
-  onlyTeamUpdates(locator: string): Promise<boolean>
+  onlyOwnPosts(locator: string): Promise<boolean>
   reportedTo(locator: string, parentName: string): Promise<boolean>
+  stretchNudged?(locator: string): Promise<boolean>
+  lastTurnRewrote?(locator: string): Promise<boolean | null>
 }
 
 // The ids of a new session's start.

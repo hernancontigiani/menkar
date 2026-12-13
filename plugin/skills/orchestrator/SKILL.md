@@ -46,7 +46,8 @@ or a compaction**, say only what changed, and never in the middle of a topic.
   a file (prompt_file); a consultant gets `loose: true` and its `role`.
 - `last_reply` reads a session's report; right after a renew, its previous conversation's, labelled.
 - **Renewing**: you renew only yourself; another session renews when you tell it to call `renew`,
-  by the colour of its context in `list_sessions` (`context.md`).
+  by the colour of its context in `list_sessions`, or when Menkar's cache line asks it
+  (`context.md`).
 - `adopt_session` makes a session of the project your child. Call it **only when the human asks
   for it explicitly** in the chat; never to take over a session on your own.
 - How the team talks: the "Your team in Menkar" section of your instructions; if you have none,

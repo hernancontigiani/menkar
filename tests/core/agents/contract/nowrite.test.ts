@@ -115,8 +115,10 @@ async function readAll(catalog: SessionCatalog, context: ContextSource | null): 
     await catalog.exportMarkdown('A session', item.id, item.locator)
     catalog.location(item.locator)
     catalog.trash?.target(item.locator)
-    await catalog.turnEnd?.onlyTeamUpdates(item.locator)
+    await catalog.turnEnd?.onlyOwnPosts(item.locator)
     await catalog.turnEnd?.reportedTo(item.locator, 'a-parent')
+    await catalog.turnEnd?.stretchNudged?.(item.locator)
+    await catalog.turnEnd?.lastTurnRewrote?.(item.locator)
     await context?.read(item.id, item.locator)
   }
   reader.retain(new Set())

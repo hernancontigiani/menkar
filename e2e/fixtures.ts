@@ -121,6 +121,9 @@ if (ownId && process.env.FAKE_CLAUDE_SOCKET && !taken) {
       for (const line of data.split('\\n').filter(Boolean)) {
         const content = JSON.parse(line).message.content
         fs.appendFileSync(path.join(process.env.HOME, 'claude-posts.jsonl'), JSON.stringify({ id: ownId, content }) + '\\n')
+        // Shown as Claude Code shows a peer's message, so a capture reads Menkar's cache line.
+        if (process.env.FAKE_CLAUDE_SHOW_CACHE && content.startsWith('[Menkar] Cache:'))
+          process.stdout.write('\\r\\n⏺ Another Claude session sent a message:\\r\\n  ' + content + '\\r\\n')
         if (process.env.FAKE_CLAUDE_TEAM_TURN && content.startsWith('[Menkar] Team update:'))
           turn([
             { type: 'user', isMeta: true, origin: { kind: 'peer', from: 'menkar' }, message: { role: 'user', content: 'Another Claude session sent a message:\\n' + content + '\\n\\nThis came from another Claude session.' } },

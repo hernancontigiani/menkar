@@ -125,12 +125,12 @@ export async function wakesParent(
   previous: ShownState,
   next: ShownState,
   postedSinceTurnEnd: boolean,
-  onlyTeamUpdates: () => Promise<boolean>,
+  onlyOwnPosts: () => Promise<boolean>,
   reportClosedTurn: () => Promise<boolean>,
 ): Promise<boolean> {
   const turnEnd = previous === 'working' && (next === 'idle' || next === 'done')
   if (!turnEnd) return true
-  if (postedSinceTurnEnd && (await onlyTeamUpdates())) return false
+  if (postedSinceTurnEnd && (await onlyOwnPosts())) return false
   return !(await reportClosedTurn())
 }
 
@@ -145,7 +145,7 @@ export interface RouteInput {
   readonly reviewPending: boolean
   // Read before any await: a renew in flight for the pane.
   readonly renewing: boolean
-  readonly onlyTeamUpdates: boolean
+  readonly onlyOwnPosts: boolean
   readonly reportedToParent: boolean
 }
 
@@ -157,6 +157,6 @@ export function route(input: RouteInput): Route {
   if (input.event === 'human') return 'inbox'
   if (input.event === 'blocked') return input.parentIsOrchestrator ? 'inbox' : 'none'
   if (input.reviewPending) return 'wake'
-  if (input.renewing || input.onlyTeamUpdates || input.reportedToParent) return 'none'
+  if (input.renewing || input.onlyOwnPosts || input.reportedToParent) return 'none'
   return input.parentIsOrchestrator ? 'inbox' : 'none'
 }

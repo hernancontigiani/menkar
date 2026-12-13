@@ -14,7 +14,13 @@ import {
   type SettingsSection,
   shownTheme,
 } from '../core/preferences'
-import { FILES_TRASH_DAYS_MAX, type Settings, UI_SCALES } from '../core/settings'
+import {
+  FILES_TRASH_DAYS_MAX,
+  NUDGE_FLOOR_MAX,
+  nudgeFloorOf,
+  type Settings,
+  UI_SCALES,
+} from '../core/settings'
 import { PALETTES, THEME_NAMES } from '../core/theme'
 import type { PreferencesInfo } from '../shared/ipc'
 import { aboutSection } from './about'
@@ -241,6 +247,42 @@ function contextMaxRow(): HTMLElement[] {
   return [row(t('prefs.contextMax'), t('prefs.contextMaxSubtitle'), field), error]
 }
 
+// From how many thousand tokens an idle session is asked to renew before its cache expires; 0 never.
+// A value out of range is refused with our sentence, and the last valid one comes back.
+function nudgeFloorRow(): HTMLElement[] {
+  const K = 1000
+  const shown = () => String(settings.nudge_floor / K)
+  const field = el('input', {
+    type: 'number',
+    min: '0',
+    max: String(NUDGE_FLOOR_MAX / K),
+    step: '1',
+    'data-key': 'nudge_floor',
+  })
+  field.value = shown()
+  const error = el('div', {
+    class: 'row-subtitle dim',
+    'data-key': 'nudge-floor-error',
+    hidden: '',
+  })
+  field.addEventListener('change', () => {
+    const thousands = Number(field.value.trim())
+    const tokens =
+      field.value.trim() !== '' && Number.isInteger(thousands) ? nudgeFloorOf(thousands * K) : null
+    if (tokens === null) {
+      error.textContent = t('prefs.nudgeFloorInvalid')
+      error.hidden = false
+      field.value = shown()
+      return
+    }
+    error.hidden = true
+    void set('nudge_floor', tokens).then(() => {
+      field.value = shown()
+    })
+  })
+  return [row(t('prefs.nudgeFloor'), t('prefs.nudgeFloorSubtitle'), field), error]
+}
+
 // The ring's two edges: yellow from, red from. A pair that is not whole numbers from 1 to 100 with
 // yellow below red is refused with our sentence, and the last valid values come back.
 function ringGroup(): HTMLElement {
@@ -273,6 +315,7 @@ function ringGroup(): HTMLElement {
     row(t('prefs.ringWarn'), t('prefs.ringGreen'), warn),
     row(t('prefs.ringFull'), null, full),
     error,
+    ...nudgeFloorRow(),
   ])
 }
 

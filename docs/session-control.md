@@ -119,6 +119,10 @@ ends a turn. The skills that teach agents to use these tools ship with Menkar as
     `cache_ttl` (`"5m"`, `"1h"`, else minutes). The snapshot carries numbers; the MCP server and
     main both word them at the moment of the answer (`listSessionsText`), so no snapshot is
     rewritten when a cache expires. A change of the ring's thresholds republishes the snapshots.
+    The answer also gives `nudge_floor` (plan 50, block 7): the cache line's floor in tokens, 0 for
+    never, so the orchestrator weighs a child's `context_tokens` against it (its skill's
+    `workers.md` and `context.md`); the snapshot carries it as `nudgeFloor`, republished when the
+    setting changes, and a snapshot an older Menkar wrote gives none.
   - **`last_reply { name }`:** the last text a session of the caller's project replied. It is read
     from the end of its transcript (`src/core/sessions/lastreply.ts`, read only, in chunks, never
     the whole file) and cut to its first `REPLY_MAX_CHARS` with a note. When the session has not
@@ -453,6 +457,14 @@ ends a turn. The skills that teach agents to use these tools ship with Menkar as
   before. Team updates stay apart: they have
   their own settle, and a turn they alone opened is recognised by the post starting with "[Menkar]
   Team update:".
+- **The cache line** (plan 50, block 7; `docs/orchestration.md`, "The cache-expiry nudge"): a post
+  "[Menkar] Cache: your prompt cache expires at about HH:MM; your context is 212K tokens. …" to an
+  idle session, and "[Menkar] Cache: the human is away since HH:MM; …" to an orchestrator when the
+  human leaves. Each goes alone, directly through `wakeSession`: not through the batcher, whose
+  "; " join would put another entry before the marker, and not under the `orch:` key, whose
+  fallback would leave a stale expiry in the inbox; not held behind a card. Undelivered, it is
+  logged and dropped (the away post falls back to the inbox line). A turn only own posts opened —
+  team updates and cache posts (`ownPost`) — is passed over by `last_reply` and wakes nobody.
 
 ## The skills plugin
 
@@ -594,11 +606,12 @@ agent writes.
     reply is needed." `held` changes only on `'posted'`; `'no session'` is tried
     `TEAM_POST_TRIES` times `TEAM_POST_GAP_MS` apart; anything else is logged and the next trigger
     tries again.
-- **A post starts a turn.** At a working → idle/done of a pane delivered a team post since its last
-  turn end, main reads its transcript (`onlyTeamUpdates`, beside `lastReply`): when every message
-  that opened the turn is a team update, its parent is not woken (`wakesParent`). A pane delivered
-  no team post reads nothing. A team update is a user line with `origin.kind` `peer` and
-  `origin.from` `menkar` whose delivered text (after the line Claude Code puts before a peer's)
+- **A post starts a turn.** At a working → idle/done of a pane delivered a team post or a cache
+  post since its last turn end, main reads its transcript (`onlyOwnPosts`, beside `lastReply`):
+  when every message that opened the turn is one of Menkar's own posts, its parent is not woken
+  (`wakesParent`), and the pane shows idle with no notice. A pane delivered none reads nothing. A
+  team update is a user line with `origin.kind` `peer` and `origin.from` `menkar` whose delivered
+  text (after the line Claude Code puts before a peer's)
   **starts** with "[Menkar] Team update:", as Claude Code 2.1.325 records it.
 - **A turn opened by a peer message gets no attachments** (measured on Claude Code 2.1.329): the
   skill listing and the deferred tools arrive after its first tool call; Skill and ToolSearch by
@@ -667,6 +680,33 @@ Launcher returns.
     permission prompt".
   - The parent called `renew`. A fresh session started in its tab with the given first prompt, and
     the child's parent moved to the fresh id.
+
+## A peer message mid-turn and at a card (measured on Claude Code 2.1.346, 2026-12-13)
+
+Asked by plan 50's block 7, since the cache line is re-checked against an idle pane but may land
+in the moment after a turn starts. Measured by `claude-cli` with
+`scripts/agent-probes/claude/peer-delivery.mjs`: throwaway homes, a stand-in API, no login,
+Menkar's frame (`from: "menkar"`) to the registry's socket.
+
+- **Mid-turn, it rides inside the running turn.** Posted about 1.5 s into an allowed Bash call,
+  the message is queued (a `queue-operation` enqueue in the transcript) and goes with the next
+  request, beside the tool's result (`queue-operation` remove, `reason: "absorbed_mid_turn"`). The
+  model reads it as a system message ("Another Claude session sent a message while you were
+  working: [Menkar] …"). The transcript records it as an `attachment` of type `queued_command`,
+  `origin: { kind: "peer", from: "menkar" }`, `isMeta: true` — not a `user` line, so not a turn
+  opener: the turn ends once, its opener the human's prompt, and its reply answers both.
+- **At a permission card, it waits.** It neither answers nor dismisses the card: no request goes
+  out until the card is answered, and after Yes it is absorbed into the same turn, as above. Not
+  measured: No or Esc on 2.1.346 (on 2.1.322, Esc interrupted the turn and the message then opened
+  a turn of its own).
+- **Idle, it opens a turn of its own**, as a `user` line with `origin.kind` `peer` (the wake's
+  case).
+- **The prompt hook runs once per message, when it is absorbed** or opens its turn, with the
+  message's text as `prompt`; not when it is queued.
+- **For the cache line:** a nudge that lands just after the human starts a turn is neither lost nor
+  a turn of its own; it reaches the model inside the human's turn, on a warm cache, and that turn
+  is the human's (not passed over by `last_reply`), so its stretch ends there.
+- Not measured: a turn with no tool call while a message is pending; several messages queued.
 
 ## Rejected
 

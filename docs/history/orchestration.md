@@ -480,3 +480,11 @@ the orchestrator ("waiting on PR approval #436 · PR open", decision 1.164). A c
     restarts it, and it asks before each tool not allowed) is said so under what chose it, never
     forbidden: under the choices when it is picked to orchestrate, under "Sessions the
     orchestrator manages" for each checked session of it.
+
+## The sidebar in the mode
+
+> Left on 2026-12-13: the cache line joins the posts to the orchestrator (plan 50, block 7, task 335).
+(08:47:33) · 2 for you · 1 working · 1 waiting`. **They are three kinds only** (decisions 1.178,
+the human, 2026-11-17, and 1.186, the human, 2026-11-19): every post is a line in the human's chat
+with the orchestrator, so it is posted to when a task is set to review, when a session asks it
+something and when the human wants to discuss a topic; everything else — a turn ended without a

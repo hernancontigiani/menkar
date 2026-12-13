@@ -115,10 +115,10 @@ function renewal(input: TeamInput, agent: TeamAgent, role: string): string | nul
   const { warn, full } = input.context
   if (input.orchestrator === 'self') return null
   if (input.parent)
-    return `Your parent decides when you renew; when your context (your row in \`list_sessions\`) passes ${full}%, tell it by name.`
+    return `Your parent decides when you renew, unless Menkar's cache line asks you; when your context (your row in \`list_sessions\`) passes ${full}%, tell it by name.`
   if (!role) return null
   const distill = input.skills.some((skill) => skill.maintainer)
-    ? `run ${agent.own('distill', input.ownSkills)}, then renew`
+    ? `run ${agent.own('distill', input.ownSkills)}, then renew, also when Menkar's cache line asks you`
     : 'renew'
   return `You decide when you renew: when a consultation closes and your context (your row in \`list_sessions\`) is past ${warn}%, ${distill}; prefer that to a compaction.`
 }

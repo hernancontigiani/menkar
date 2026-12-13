@@ -42,6 +42,22 @@ const ask = (sessions: SnapshotSession[], at = NOW, args = { all: false, hidden:
   }
 const only = (sessions: SnapshotSession[], at = NOW) => ask(sessions, at).sessions[0]
 
+describe('the cache nudge floor is in the answer, for the orchestrator to read', () => {
+  test('the floor the snapshot carries; none from an older snapshot', () => {
+    const answer = (nudgeFloor?: number) =>
+      JSON.parse(
+        sessionsAnswer(
+          { ...snapshotOf([]), ...(nudgeFloor === undefined ? {} : { nudgeFloor }) },
+          NOW,
+          { all: false, hidden: false },
+        ),
+      ) as { nudge_floor?: number }
+    expect(answer(150_000).nudge_floor).toBe(150_000)
+    expect(answer(0).nudge_floor).toBe(0)
+    expect(answer().nudge_floor).toBeUndefined()
+  })
+})
+
 describe('the cache is warm or cold at the moment of the answer', () => {
   const until = seconds(local(2026, 12, 13, 15, 4))
   const warm = session('a', { cacheUntil: until, cacheTtl: 3600 })

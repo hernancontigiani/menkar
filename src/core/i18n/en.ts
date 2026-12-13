@@ -622,6 +622,11 @@ export const en = {
   'prefs.contextMaxSubtitle': "The ring is full here; empty for the model's own window",
   'prefs.contextMaxInvalid':
     'Enter a whole number from 100 to 2,000, or leave it empty. The previous value is kept.',
+  'prefs.nudgeFloor': 'Warn idle sessions before their cache expires, from (K tokens)',
+  'prefs.nudgeFloorSubtitle':
+    'With less context it is let go cold: starting again costs little. 0: never warns.',
+  'prefs.nudgeFloorInvalid':
+    'Enter 0 or a whole number from 50 to 2,000. The previous value is kept.',
   'prefs.ring': 'Context ring',
   'prefs.ringWarn': 'Yellow from (%)',
   'prefs.ringFull': 'Red from (%)',

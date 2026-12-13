@@ -328,3 +328,12 @@ A compaction rebuilds what the pane `started` with for both. Codex's details are
 > Left on 2026-11-24: Cursor's teller holds a change, and the tellers moved into the waker files (plan 39 P3.4, task 221).
 | Piece | Member | Claude (`src/core/agents/claude/team.ts`, `src/main/agents/claude/index.ts`) | Codex (`src/core/agents/codex/team.ts`, `src/main/agents/codex/index.ts`) | OpenCode (`src/core/agents/opencode/team.ts`, `src/main/agents/opencode/prepare.ts`) | Cursor (`src/core/agents/cursor/team.ts`) |
 | (3) How a change is told | `tell(session, text, counts, current)` (main) | `postToSession` on Claude's messaging socket | its waker, `codex queue` | the entry replaced by `current`, or removed; `'stored'`, no turn and no post | none yet (`mainKitOf('cursor').team` is P3.4's): what it holds is recorded, nothing is posted |
+
+## The team block
+
+> Left on 2026-12-13: cache posts join team updates as Menkar's own (plan 50, block 7, task 335).
+- **A post starts a turn.** At a working → idle/done of a pane delivered a team post since its last
+turn end, main reads its transcript (`onlyTeamUpdates`, beside `lastReply`): when every message
+that opened the turn is a team update, its parent is not woken (`wakesParent`). A pane delivered
+no team post reads nothing. A team update is a user line with `origin.kind` `peer` and
+`origin.from` `menkar` whose delivered text (after the line Claude Code puts before a peer's)

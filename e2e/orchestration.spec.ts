@@ -1884,3 +1884,197 @@ test('Configure role… in the light scheme, with skills ticked, one maintained 
     await launched.close()
   }
 })
+
+// Plan 50, block 7: the cache line. Stand-in Claude sessions whose statusline files say a 1-hour
+// cache expiring in 9 minutes, at 212K tokens: the orchestrator gets the away post when the human
+// leaves; the experts and consultants get one cache line at the next tick, each in its variant
+// (D19), and the tick after that posts nothing. Each terminal is captured for the human to read.
+const CACHE = {
+  orch: 'c0c0c0c0-0000-4000-8000-0000000000c1',
+  expert: 'c0c0c0c0-0000-4000-8000-0000000000c2',
+  keeper: 'c0c0c0c0-0000-4000-8000-0000000000c3',
+  consultant: 'c0c0c0c0-0000-4000-8000-0000000000c4',
+  advisor: 'c0c0c0c0-0000-4000-8000-0000000000c5',
+} as const
+const CACHE_NAMES: Record<keyof typeof CACHE, string> = {
+  orch: 'orchestrator',
+  expert: 'fabric',
+  keeper: 'packager',
+  consultant: 'claude-cli',
+  advisor: 'reviewer',
+}
+const CACHE_PROJECT = 'eeeeeeeeeeee'
+
+function cacheTeam(dirs: { readonly root: string; readonly home: string }): Record<string, string> {
+  const env = prepare(dirs)
+  const cwd = join(dirs.home, 'work', 'app')
+  mkdirSync(cwd, { recursive: true })
+  const transcripts = join(dirs.home, '.claude', 'projects', cwd.replace(/[^A-Za-z0-9]/g, '-'))
+  mkdirSync(transcripts, { recursive: true })
+  const reports = join(dirs.root, 'cache', 'menkar', 'sessions')
+  mkdirSync(reports, { recursive: true })
+  const expires = Math.floor(Date.now() / 1000) + 9 * 60
+  for (const key of Object.keys(CACHE) as (keyof typeof CACHE)[]) {
+    const id = CACHE[key]
+    writeFileSync(
+      join(transcripts, `${id}.jsonl`),
+      `${[
+        { type: 'custom-title', customTitle: CACHE_NAMES[key] },
+        { type: 'user', cwd, message: { content: `work as ${key}` } },
+      ]
+        .map((l) => JSON.stringify(l))
+        .join('\n')}\n`,
+    )
+    writeFileSync(
+      join(reports, `${id}.json`),
+      JSON.stringify({
+        session_id: id,
+        percentage: 21,
+        window: 1_000_000,
+        input_tokens: 212_000,
+        updated_at: new Date().toISOString(),
+        cache_ttl: 3600,
+        cache_expires_at: expires,
+      }),
+    )
+  }
+  writeFileSync(
+    join(dirs.root, 'config', 'menkar', 'projects.json'),
+    JSON.stringify({
+      version: 1,
+      current: CACHE_PROJECT,
+      projects: [
+        {
+          id: CACHE_PROJECT,
+          name: 'Cache',
+          members: Object.values(CACHE),
+          groups: [],
+          parents: { [CACHE.expert]: CACHE.orch, [CACHE.keeper]: CACHE.orch },
+          orchestration: {
+            on: true,
+            orchestrator: CACHE.orch,
+            roles: {
+              [CACHE.expert]: 'Fabric expert',
+              [CACHE.keeper]: 'Packaging',
+              [CACHE.consultant]: 'Claude Code',
+              [CACHE.advisor]: 'Reviews',
+            },
+            skills: {
+              [CACHE.keeper]: [{ name: 'packager', maintainer: true }],
+              [CACHE.consultant]: [{ name: 'claude-cli', maintainer: true }],
+            },
+          },
+        },
+      ],
+      windows: [
+        {
+          current: CACHE_PROJECT,
+          tabs: {
+            [CACHE_PROJECT]: Object.values(CACHE).map((id) => ({
+              panes: [id],
+              orientation: 'horizontal',
+            })),
+          },
+        },
+      ],
+    }),
+  )
+  return { ...env, FAKE_CLAUDE_SOCKET: '1', FAKE_CLAUDE_SHOW_CACHE: '1' }
+}
+
+test('the cache line: the away post to the orchestrator, one line per expert and consultant in its variant, none at the next tick (screenshots)', async () => {
+  test.setTimeout(150_000)
+  let home = ''
+  let root = ''
+  const launched = await launchApp({
+    prepare: (dirs) => {
+      home = dirs.home
+      root = dirs.root
+      return cacheTeam(dirs)
+    },
+  })
+  const page = launched.window
+  const cachePosts = (id: string) =>
+    postsTo(home, id).filter((p) => p.startsWith('[Menkar] Cache:'))
+  const snapshot = () => {
+    const file = join(root, 'cache', 'menkar', 'control', 'snapshot', `${CACHE_PROJECT}.json`)
+    return existsSync(file)
+      ? (JSON.parse(readFileSync(file, 'utf8')) as {
+          sessions: { id: string; cacheUntil?: number | null; pane: string | null }[]
+        })
+      : { sessions: [] }
+  }
+  const tail =
+    'If nothing you hold needs this conversation, renew now with a handoff prompt (renew); otherwise answer "stay".'
+  try {
+    await expect(page.locator('.tab')).toHaveCount(5)
+    // Every session running and its cache read before the human leaves.
+    await expect
+      .poll(() => snapshot().sessions.filter((s) => s.pane !== null && s.cacheUntil).length, {
+        timeout: 30_000,
+      })
+      .toBe(5)
+    await page.evaluate(() =>
+      (
+        globalThis as unknown as { menkar: { window: { act(x: unknown): Promise<unknown> } } }
+      ).menkar.window.act({ type: 'setPresence', away: true }),
+    )
+    await expect
+      .poll(() => cachePosts(CACHE.orch))
+      .toEqual([
+        expect.stringMatching(
+          /^\[Menkar\] Cache: the human is away since \d\d:\d\d; your context is 212K tokens\. If nothing you hold needs this conversation, renew now with a handoff prompt \(renew\); otherwise answer "stay"\./,
+        ),
+      ])
+    // The next tick, within 30 s.
+    const expires =
+      /^\[Menkar\] Cache: your prompt cache expires at about \d\d:\d\d; your context is 212K tokens\. /
+    await expect
+      .poll(() => cachePosts(CACHE.advisor), { timeout: 45_000 })
+      .toEqual([expect.stringMatching(new RegExp(`${expires.source}${literal(tail)}`))])
+    await expect
+      .poll(() => cachePosts(CACHE.expert))
+      .toEqual([
+        expect.stringMatching(
+          new RegExp(
+            `${expires.source}${literal('If nothing you hold needs this conversation, renew now with a handoff that carries your task (renew); your parent agreed to this. Otherwise answer "stay".')}`,
+          ),
+        ),
+      ])
+    await expect
+      .poll(() => cachePosts(CACHE.keeper))
+      .toEqual([
+        expect.stringMatching(
+          new RegExp(
+            `${expires.source}${literal('If nothing you hold needs this conversation, run `menkar:distill`, then renew with a handoff that carries your task (renew); your parent agreed to this. Otherwise answer "stay".')}`,
+          ),
+        ),
+      ])
+    await expect
+      .poll(() => cachePosts(CACHE.consultant))
+      .toEqual([
+        expect.stringMatching(
+          new RegExp(
+            `${expires.source}${literal('If nothing you hold needs this conversation, run `menkar:distill`, then renew with a handoff (renew); otherwise answer "stay".')}`,
+          ),
+        ),
+      ])
+    // Once per stretch: the orchestrator's away post counted, and the tick after posts nothing.
+    await page.waitForTimeout(35_000)
+    for (const id of Object.values(CACHE)) expect(cachePosts(id)).toHaveLength(1)
+
+    mkdirSync('test-results/orchestration', { recursive: true })
+    for (const key of Object.keys(CACHE) as (keyof typeof CACHE)[]) {
+      await page.locator('.tab', { hasText: CACHE_NAMES[key] }).click()
+      await expect(page.locator('.tab.selected')).toContainText(CACHE_NAMES[key])
+      await expect(page.locator('.tab-body:not(.hidden) .xterm-rows').first()).toContainText(
+        '[Menkar] Cache:',
+      )
+      await page.screenshot({ path: `test-results/orchestration/cache-line-${key}.png` })
+    }
+  } finally {
+    await launched.close()
+  }
+})
+
+const literal = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')

@@ -9,10 +9,10 @@ import { descriptorOf, paneAgentLabel } from '../core/agents/descriptors'
 import { AGENT_IDS, type AgentId, DEFAULT_AGENT, parseAgentId } from '../core/agents/ids'
 import { IdRefusal } from '../core/agents/refusal'
 import { isDefault, kitOf } from '../core/agents/registry'
-import type { FollowKind } from '../core/agents/types'
+import type { FollowKind, TurnEndReading } from '../core/agents/types'
 import { readingOf } from '../core/agentstate/detect'
 import { backgroundToastShown, markBackgroundToast } from '../core/background-toast'
-import { now } from '../core/clock'
+import { now, timeOfDay } from '../core/clock'
 import { commandLine, mcpConfig, type Start } from '../core/command'
 import { againstMax, levelOf } from '../core/context/levels'
 import { PANE_ENV, type PaneStartSource } from '../core/context/statusline'
@@ -63,6 +63,7 @@ import {
 } from '../core/orchestration/folders'
 import { HeldWakes } from '../core/orchestration/held-wakes'
 import { mayStart } from '../core/orchestration/mayStart'
+import { NUDGE_TICK_MS, type NudgeProject, type NudgeSession } from '../core/orchestration/nudge'
 import {
   openPermissionTopic,
   PERMISSION_ANSWERED,
@@ -118,6 +119,7 @@ import {
 } from '../core/orchestration/workers'
 import { agentPaths } from '../core/paths'
 import {
+  AWAY_POST,
   awayTool,
   backTool,
   HERE,
@@ -253,6 +255,7 @@ import {
   onShownChange,
   paneShown,
   refreshAgentStates,
+  setQuietCheck,
   syncTopicNotices,
 } from './agentstate'
 import { closeChat, ghosttyInstalled, openInGhostty, startChat } from './chat'
@@ -279,6 +282,7 @@ import {
 } from './files'
 import { Inboxes, type OrchestratorPane } from './inbox'
 import { knownAfterRescan } from './known'
+import { type AwayTarget, CacheNudger } from './nudge'
 import { agentPanes, notifySeen, type PaneHandle, registerAgentPane } from './panes'
 import { platform } from './platform'
 import {
@@ -311,6 +315,8 @@ import {
   type FoundFiles,
   forgetSessionTeam,
   forgetTeam,
+  ownPostDelivered,
+  postedSinceTurnEnd,
   setTeamSource,
   skillFile,
   startTeam,
@@ -1030,10 +1036,16 @@ const teamContext = () => ({ warn: settings.ring_warn, full: settings.ring_full 
 // putting a post off.
 let teamFactsKey = ''
 // A session's percentage and level in the snapshots are read against the maximum context wanted and
-// the ring's thresholds: a change of them republishes every snapshot.
+// the ring's thresholds, and the snapshot carries the nudge's floor: a change of them republishes
+// every snapshot.
 let levelsKey = ''
 function levelsMayChange(): void {
-  const key = JSON.stringify([settings.ring_warn, settings.ring_full, settings.context_max])
+  const key = JSON.stringify([
+    settings.ring_warn,
+    settings.ring_full,
+    settings.context_max,
+    settings.nudge_floor,
+  ])
   if (key === levelsKey) return
   levelsKey = key
   publishSnapshots()
@@ -2072,7 +2084,9 @@ async function handleControl(request: ControlRequest): Promise<ControlAnswer> {
     case 'human_away': {
       const result = awayTool(workerTeam(project).orchestrator, sessionId, presence)
       if (result.set) askPresence(true, sessionId)
-      return { ok: result.ok, text: result.text }
+      const caller = result.set ? nudgeSession(sessionId) : null
+      const cache = caller ? nudger.awayTool(caller, unixNow()) : null
+      return { ok: result.ok, text: cache ? `${result.text} ${cache}` : result.text }
     }
     case 'park_session':
       return parkFor(project, sessionId, request.args.name)
@@ -2353,16 +2367,26 @@ function askPresence(away: boolean, clearedBy?: string): void {
   presence = presenceAsked(presence, away, now(), modesOn())
   const text = presencePost(before, presence)
   if (text) {
-    // An orchestrator with an inbox reads it there; one without is woken as before.
+    if (!presence.away) nudger.back()
+    const posted: AwayTarget[] = []
+    // An orchestrator with an inbox reads it there, or is asked about its cache when the human
+    // leaves; one without is woken as before.
     const woken = projects.projects.flatMap((p) => {
       const id = workerTeam(p).orchestrator
       if (!id) return []
       if (inboxOrchestrator(p) !== id)
         return [{ sessionId: id, running: paneOfSession(id)?.terminal.running === true }]
+      const session = presence.away && id !== clearedBy ? nudgeSession(id) : null
       if (id === clearedBy) inboxes.retract(p.id, 'presence')
+      else if (session && presence.since !== null)
+        posted.push({ session, since: presence.since / 1000 })
       else inboxes.add(p.id, 'presence', text)
       return []
     })
+    if (posted.length > 0)
+      nudger
+        .away(posted, unixNow())
+        .catch((error: unknown) => log.warn('the away post failed', { error }))
     for (const id of postRecipients(woken, clearedBy)) wakes.post(id, 'presence', text)
     if (clearedBy) wakes.forget(clearedBy, 'presence')
     recordPresence(presence.away)
@@ -3073,6 +3097,7 @@ function snapshotOf(projectId: string): Snapshot {
     project: { id: projectId, name: p?.name ?? '' },
     orchestration: p ? orchestrationInfo(p).on : false,
     folders: p ? presentFolders(foldersOfProject(p), goneFolders) : [],
+    nudgeFloor: settings.nudge_floor,
     sessions: projectSessions(projectId).map((id) => {
       const parent = parents[id]
       const pane = paneOfSession(id)?.id ?? null
@@ -3360,7 +3385,7 @@ onShownChange((paneId, sessionId, previous, next) => {
     previous,
     next,
     posted,
-    async () => (file ? reading.onlyTeamUpdates(file) : false),
+    async () => (file ? reading.onlyOwnPosts(file) : false),
     async () => (file ? reading.reportedTo(file, parentName) : false),
   )
     .catch((error: unknown) => {
@@ -3418,13 +3443,13 @@ function turnEnd(paneId: string, sessionId: string, agent: AgentId | null): void
   }
   const posted = parentIsOrchestrator && teamTurnEnded(paneId)
   if (known.reviewPending || known.renewing || !parentIsOrchestrator || !reading) {
-    act(route({ ...known, onlyTeamUpdates: false, reportedToParent: false }))
+    act(route({ ...known, onlyOwnPosts: false, reportedToParent: false }))
     return
   }
   const file = sessionInfo(sessionId)?.file
   const parentName = sessionName(orchestrator)
   const read = async () => ({
-    onlyTeamUpdates: posted && file ? await reading.onlyTeamUpdates(file) : false,
+    onlyOwnPosts: posted && file ? await reading.onlyOwnPosts(file) : false,
     reportedToParent: file ? await reading.reportedTo(file, parentName) : false,
   })
   void read()
@@ -3433,7 +3458,7 @@ function turnEnd(paneId: string, sessionId: string, agent: AgentId | null): void
         pane: paneId,
         error,
       })
-      return { onlyTeamUpdates: false, reportedToParent: false }
+      return { onlyOwnPosts: false, reportedToParent: false }
     })
     .then((found) => act(route({ ...known, ...found })))
 }
@@ -3470,6 +3495,121 @@ async function wakeTarget(parent: string, text: string, withCounts: boolean): Pr
     return 'error'
   }
 }
+
+// ---------------------------------------------------------------- the cache-expiry nudge
+
+const unixNow = () => now() / 1000
+
+const shownOf = (paneId: string) => agentStates().panes.find((p) => p.paneId === paneId)?.state
+
+// A session as the nudge reads it, or null without a pane.
+function nudgeSession(id: string): NudgeSession | null {
+  const pane = paneOfSession(id)
+  if (!pane) return null
+  const agent = agentOf(pane)
+  const reading = contextReading(id)
+  return {
+    id,
+    wakeable: agent !== null && mainKitOf(agent).waker !== null,
+    state: shownOf(pane.id) ?? 'idle',
+    tokens: reading?.tokens ?? null,
+    cache: reading?.cache ?? null,
+    marked: false,
+  }
+}
+
+// Every mode-on project, shown or not: other projects' sessions keep running.
+function nudgeProjects(): NudgeProject[] {
+  return projects.projects.flatMap((p) => {
+    const o = orchestrationInfo(p)
+    if (!o.on) return []
+    return [
+      {
+        on: true,
+        team: workerTeam(p),
+        withYou: o.withYou,
+        topics: topicsOf(currentTopics(), p.id),
+        tasks: tasksOf(currentTasks(), p.id),
+        sessions: p.members.flatMap((id) => {
+          const session = nudgeSession(id)
+          return session ? [session] : []
+        }),
+      },
+    ]
+  })
+}
+
+async function readTurn<T>(
+  id: string,
+  read: (reading: TurnEndReading, file: string) => Promise<T> | undefined,
+  none: T,
+): Promise<T> {
+  const info = sessionInfo(id)
+  const reading = info ? kitOf(info.agent).catalog.turnEnd : null
+  if (!info || !reading) return none
+  try {
+    return (await read(reading, info.file)) ?? none
+  } catch (error) {
+    log.warn('a transcript could not be read for the cache nudge', { session: id, error })
+    return none
+  }
+}
+
+const nudger = new CacheNudger(
+  {
+    input: () => ({ away: presence.away, floor: settings.nudge_floor, projects: nudgeProjects() }),
+    shown: (id) => {
+      const pane = paneOfSession(id)
+      return pane ? (shownOf(pane.id) ?? null) : null
+    },
+    post: (id, text) => wakeSession(id, text),
+    posting: (id) => {
+      const pane = paneOfSession(id)
+      if (pane) ownPostDelivered(pane.id)
+    },
+    stretchNudged: (id) => readTurn(id, (r, file) => r.stretchNudged?.(file), false),
+    onlyOwnPosts: (id) => readTurn(id, (r, file) => r.onlyOwnPosts(file), false),
+    lastTurnRewrote: (id) => readTurn(id, (r, file) => r.lastTurnRewrote?.(file), null),
+    variant: (id) => {
+      const p = projectOf(projects, id)
+      const maintains = (p?.orchestration?.skills?.[id] ?? []).some((skill) => skill.maintainer)
+      const agent = sessionInfo(id)?.agent
+      const team = agent ? kitOf(agent).team : null
+      return {
+        child: p ? keptParents(p)[id] !== undefined : false,
+        distill: maintains && team ? team.own('distill', join(skillsPluginDir(), 'skills')) : null,
+      }
+    },
+    clock: (at) => timeOfDay(at * 1000).slice(0, 5),
+    awayInbox: (id) => {
+      const p = projectOf(projects, id)
+      if (p && presence.away) inboxes.add(p.id, 'presence', AWAY_POST)
+    },
+  },
+  () => settings.nudge_floor,
+)
+
+setInterval(() => {
+  nudger
+    .tick(unixNow())
+    .catch((error: unknown) => log.warn('the cache nudge tick failed', { error }))
+}, NUDGE_TICK_MS).unref()
+
+// A turn end Menkar's own post may have opened shows idle until its openers are read.
+setQuietCheck((paneId) => {
+  if (!postedSinceTurnEnd(paneId)) return null
+  const id = panes.get(paneId)?.sessionId
+  return id ? readTurn(id, (r, file) => r.onlyOwnPosts(file), false) : null
+})
+
+onShownChange((_paneId, sessionId, previous, next) => {
+  const ended =
+    (previous === 'working' || previous === 'blocked') && (next === 'idle' || next === 'done')
+  if (!sessionId || !ended) return
+  nudger
+    .turnEnded(sessionId, unixNow())
+    .catch((error: unknown) => log.warn('a turn end was not read for the cache nudge', { error }))
+})
 
 // A prompt the orchestrator's model got may have carried its inbox: the transcript says so.
 onShownChange((paneId, sessionId, _previous, next) => {

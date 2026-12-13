@@ -299,6 +299,34 @@ describe("Menkar's skills plugin", () => {
     )
   })
 
+  // Plan 50, block 7: the floor is read in list_sessions, and decision 1.250: the orchestrator
+  // decides a waiting child's renew when the wait is reported; Menkar's cache line is the safety net.
+  test('the floor is named where it is read; a long wait past it is decided when reported', () => {
+    const workers = normalized(
+      readFileSync(join(PLUGIN, 'skills', 'orchestrator', 'workers.md'), 'utf8'),
+    )
+    const context = normalized(
+      readFileSync(join(PLUGIN, 'skills', 'orchestrator', 'context.md'), 'utf8'),
+    )
+    expect(workers).toMatch(/past the floor\*\* \(nudge_floor in `list_sessions`/)
+    for (const text of [workers, context]) {
+      expect(text).toMatch(
+        /[Ww]hen a child reports a long wait\*\* \(`pr-approval`, `pr-merge`, a topic\) past the floor/,
+      )
+      expect(text).toMatch(/decide then[^.]*renew with its task in the handoff, or leave it/)
+      expect(text).toMatch(/cache line[^.]*only the safety net/)
+    }
+    expect(context).toContain('`nudge_floor` in `list_sessions`')
+  })
+
+  // D19: a session told that its parent decides is also told the cache line may ask it.
+  test("the worker's and the orchestrator's renewing lines name Menkar's cache line", () => {
+    expect(normalized(skill('worker').body)).toContain(
+      "a worker renews when told to, or when Menkar's cache line asks it",
+    )
+    expect(normalized(skill('orchestrator').body)).toMatch(/or when Menkar's cache line asks it/)
+  })
+
   test('no skill and not the guide says "keeper"; the guide gives consultants tasks', () => {
     const guide = readFileSync(join(PLUGIN, 'guide', 'orchestration-mode.md'), 'utf8')
     for (const text of [guide, ...SKILLS.flatMap((n) => [skill(n).body, ...references(n)])])
