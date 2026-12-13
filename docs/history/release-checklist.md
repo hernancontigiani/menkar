@@ -463,3 +463,8 @@ version already published, and stops before the draft and before the upload, so 
 
 > Replaced 2026-12-08: every release's probes run on GitHub (decision 1.236, task 302). It was:
 | Before Publish | The release-reviewer: the evidence, the agent probes on the draft's own `.deb` (`npm run release:probes`, `docs/agent-versions.md` "On a Menkar release"), the binding of both to the draft's `SHA256SUMS` | the human's machine, in throwaway homes | `$MENKAR_FILES/release-<tag>-<sha8>/report.md` |
+
+## What runs where
+
+> Replaced 2026-12-12: the `.dmg` is built beside the Linux packages, and a red Mac leaves the draft without it while macOS is experimental (plan 49, block 6, decision 1.233's D6). It was:
+| Only if all of them are green | The job `draft` makes the draft release with the very files checked | GitHub | the draft |

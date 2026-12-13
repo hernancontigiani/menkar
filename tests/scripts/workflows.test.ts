@@ -237,6 +237,19 @@ describe('the workflows', () => {
     expect(JSON.stringify(workflow)).not.toMatch(/secrets\b|GH_TOKEN|GITHUB_TOKEN|github\.token/)
     for (const [id, job] of Object.entries(workflow.jobs ?? {})) {
       expect({ id, permissions: job.permissions }).toEqual({ id, permissions: undefined })
+      if (id === 'package') expect(job.uses).toBe('./.github/workflows/package-macos.yml')
+      else expect({ id, on: job['runs-on'] }).toEqual({ id, on: 'macos-26' })
+    }
+  })
+
+  test('package-macos.yml is called, reads the repository, and holds no secret, token or group', () => {
+    const workflow = parsed('package-macos.yml')
+    expect(Object.keys(triggerMap(workflow))).toEqual(['workflow_call'])
+    expect(workflow.permissions).toEqual({ contents: 'read' })
+    expect(workflow.concurrency).toBeUndefined()
+    expect(JSON.stringify(workflow)).not.toMatch(/secrets\b|GH_TOKEN|GITHUB_TOKEN|github\.token/)
+    for (const [id, job] of Object.entries(workflow.jobs ?? {})) {
+      expect({ id, permissions: job.permissions }).toEqual({ id, permissions: undefined })
       expect({ id, on: job['runs-on'] }).toEqual({ id, on: 'macos-26' })
     }
   })
@@ -279,7 +292,7 @@ describe('the workflows', () => {
   })
 
   test('the macOS package job builds the .dmg, checks it, runs four specs on the app taken out of it, and keeps the .dmg', () => {
-    const job = parsed('checks-macos.yml').jobs?.package
+    const job = parsed('package-macos.yml').jobs?.package
     const steps = job?.steps ?? []
     const runs = steps.map((step) => step.run ?? '')
     const at = (pattern: RegExp) => runs.findIndex((run) => pattern.test(run))
@@ -292,12 +305,13 @@ describe('the workflows', () => {
     expect(build < check && check < specs).toBe(true)
     const suite = steps[specs]
     expect(suite?.env?.MENKAR_E2E_EXECUTABLE).toMatch(/Menkar\.app\/Contents\/MacOS\/menkar$/)
-    expect(JSON.stringify(steps)).toMatch(/release\/\*\.dmg/)
+    expect(JSON.stringify(steps)).toMatch(/release\/Menkar_arm64\.dmg/)
     expect(JSON.stringify(job)).not.toContain('continue-on-error')
   })
 
   // electron-builder skips signing in a pull request's build unless told; the identity is ad hoc
   // and the workflow reaches no secret, so the .dmg is signed there too, by that one step alone.
+  // A tag's or a rehearsal's build is not a pull request's, and is not told.
   test('CSC_FOR_PULL_REQUEST is set on the .dmg build step and nowhere else', () => {
     const setting = files.flatMap((name) =>
       Object.entries(parsed(name).jobs ?? {}).flatMap(([id, job]) =>
@@ -306,19 +320,22 @@ describe('the workflows', () => {
           .map((step) => `${name} ${id} ${step.run}`),
       ),
     )
-    expect(setting).toEqual(['checks-macos.yml package node scripts/package.mjs --targets dmg'])
-    const build = parsed('checks-macos.yml').jobs?.package?.steps?.find(
+    expect(setting).toEqual(['package-macos.yml package node scripts/package.mjs --targets dmg'])
+    const build = parsed('package-macos.yml').jobs?.package?.steps?.find(
       (step) => step.run === 'node scripts/package.mjs --targets dmg',
     )
-    expect(build?.env).toEqual({ CSC_FOR_PULL_REQUEST: 'true' })
+    expect(build?.env).toEqual({
+      // biome-ignore lint/suspicious/noTemplateCurlyInString: a GitHub Actions expression, not a template
+      CSC_FOR_PULL_REQUEST: "${{ github.event_name == 'pull_request' && 'true' || '' }}",
+    })
   })
 
   // The variable says a screen is nobody's: set anywhere else, it would open windows on a person's.
-  test('MENKAR_E2E_ISOLATED is set by the macOS e2e job and by nothing else', () => {
+  test('MENKAR_E2E_ISOLATED is set by the macOS e2e and package jobs and by nothing else', () => {
     const setting = files.filter((name) =>
       JSON.stringify(parsed(name)).includes('MENKAR_E2E_ISOLATED'),
     )
-    expect(setting).toEqual(['checks-macos.yml'])
+    expect(setting).toEqual(['checks-macos.yml', 'package-macos.yml'])
     expect(readFileSync(join(__dirname, '../../package.json'), 'utf8')).not.toContain(
       'MENKAR_E2E_ISOLATED',
     )
@@ -385,7 +402,7 @@ describe('the workflows', () => {
     const jobs = parsed('release.yml').jobs ?? {}
     expect(jobs.package?.permissions).toEqual({ contents: 'read' })
     expect(jobs.draft?.permissions).toEqual({ contents: 'write' })
-    expect(jobs.draft?.needs).toEqual(['package', 'check', 'upload-rights'])
+    expect(jobs.draft?.needs).toEqual(['package', 'check', 'upload-rights', 'package-mac'])
     expect(jobs.check?.uses).toBe('./.github/workflows/release-check.yml')
     expect(jobs.check?.needs).toBe('package')
     const upload = (jobs.package?.steps ?? []).find((step) =>
@@ -455,7 +472,12 @@ describe('the workflows', () => {
     const workflow = parsed('release-check.yml')
     expect(workflow.permissions).toEqual({ contents: 'read' })
     const jobs = Object.entries(workflow.jobs ?? {})
-    expect(jobs.map(([id]) => id).sort()).toEqual(['build', 'check', 'documented-install'])
+    expect(jobs.map(([id]) => id).sort()).toEqual([
+      'build',
+      'build-mac',
+      'check',
+      'documented-install',
+    ])
     for (const [id, job] of jobs) {
       expect({ id, permissions: job.permissions }).toEqual({
         id,
