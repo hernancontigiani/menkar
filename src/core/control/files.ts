@@ -220,6 +220,8 @@ export interface SnapshotSession {
   readonly priority?: boolean
   readonly withYou?: boolean
   readonly skills?: readonly { readonly name: string; readonly maintainer: boolean }[]
+  // The topic it was started for.
+  readonly topic?: number | null
   // Its working folder; an older Menkar wrote none.
   readonly folder?: string | null
   // The context's facts as numbers, never as words: warm or cold is said at answer time. An older
@@ -310,6 +312,7 @@ function fullRow(s: SnapshotSession, at: number) {
     priority: s.priority === true,
     with_you: s.withYou === true,
     skills: s.skills ?? [],
+    topic: s.topic ?? null,
     folder: s.folder ?? null,
   }
 }

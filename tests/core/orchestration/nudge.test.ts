@@ -11,6 +11,9 @@ import {
   type NudgeProject,
   type NudgeSession,
   nudgeText,
+  TOPIC_SESSION_MARKER,
+  topicSessionInboxText,
+  topicSessionText,
 } from '../../../src/core/orchestration/nudge'
 import type { ReviewWaiter } from '../../../src/core/orchestration/taskState'
 import type { Task } from '../../../src/core/orchestration/tasks'
@@ -20,11 +23,13 @@ import { nudgeFloorOf } from '../../../src/core/settings'
 const UNTIL = 1_800_000_000
 const IN_WINDOW = UNTIL - 600
 
-// O the orchestrator, E an expert, C a consultant, W a worker, H a session the human started.
+// O the orchestrator, E an expert, C a consultant, W a worker, H a session the human started, T a
+// session started for topic 3.
 const TEAM = {
   orchestrator: 'O',
-  parents: { E: 'O', W: 'O' } as Record<string, string>,
+  parents: { E: 'O', W: 'O', T: 'O' } as Record<string, string>,
   roles: { E: 'Packaging', C: 'Claude Code' } as Record<string, string>,
+  topicSessions: { T: 3 } as Record<string, number>,
 }
 
 const session = (id: string, over: Partial<NudgeSession> = {}): NudgeSession => ({
@@ -120,6 +125,10 @@ describe('never nudged', () => {
     ['the mode off', input([session('E')], { on: false })],
     ['a session the human started', input([session('H')])],
     ['already nudged this stretch', input([session('E', { marked: true })])],
+    [
+      'a topic session held by its discussing topic while the human is here',
+      input([session('T')], { topics: [topic({ from: 'X' })] }),
+    ],
   ])('%s', (_name, i) => {
     expect(due(i)).toEqual([])
   })
@@ -195,6 +204,18 @@ describe('nudged, each profile, in the window', () => {
   test('done counts as idle', () => {
     expect(due(input([session('E', { state: 'done' })]))).toEqual(['E'])
   })
+
+  // A topic session has no task to wait on, and is still nudged once its topic closed: it has
+  // nothing left to do.
+  test.each<[string, Partial<NudgeProject>]>([
+    ['with no task', { tasks: [] }],
+    ['while its topic is open', { tasks: [], topics: [topic({ from: 'X', status: 'open' })] }],
+    ['after its topic closed', { tasks: [], topics: [topic({ from: 'X', status: 'closed' })] }],
+  ])('a topic session %s → nudged as a topic session', (_name, over) => {
+    expect(dueNudges(input([session('T')], over), IN_WINDOW)).toEqual([
+      { project: 0, session: 'T', profile: 'topic' },
+    ])
+  })
 })
 
 describe('the away post', () => {
@@ -247,6 +268,23 @@ describe('the texts', () => {
   test('every text starts with the marker', () => {
     expect(nudgeText('1', 1, { child: true, distill: null }).startsWith(CACHE_MARKER)).toBe(true)
     expect(awayNudgeText('1', 1).startsWith(CACHE_MARKER)).toBe(true)
+  })
+})
+
+describe("the orchestrator's news of a topic session", () => {
+  const news = { name: 'notes', topic: 12, title: 'Release notes', closed: false, tokens: 212_000 }
+  test('the post, as the plan words it, starts with its own marker, not the cache one', () => {
+    expect(topicSessionText(news, '15:05')).toBe(
+      'Topic session: notes (topic 12: Release notes, open) has 212K tokens and its cache expires at about 15:05: close the topic or park the session, unless it is still needed.',
+    )
+    expect(topicSessionText({ ...news, closed: true }, '15:05')).toContain('Release notes, closed)')
+    expect(TOPIC_SESSION_MARKER.startsWith(CACHE_MARKER)).toBe(false)
+  })
+
+  test('the inbox line has no time', () => {
+    expect(topicSessionInboxText(news)).toBe(
+      'notes (topic 12) was idle with 212K tokens: close the topic or park it.',
+    )
   })
 })
 

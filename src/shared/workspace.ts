@@ -146,6 +146,8 @@ export interface WindowState {
   // The shown project's files folder: its files, and whether the section is collapsed.
   readonly files: { readonly items: readonly ProjectFile[]; readonly collapsed: boolean }
   readonly topics: readonly TopicView[]
+  // The titles of the topics the shown project's sessions were started for, open or closed.
+  readonly topicTitles: Readonly<Record<number, string>>
   readonly tasks: TasksView
   // Newest first.
   readonly doneToday: readonly DoneView[]

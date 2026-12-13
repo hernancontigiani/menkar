@@ -129,6 +129,7 @@ export const en = {
   'orch.consultants': 'Consultants',
   'orch.others': 'Others',
   'topics.noticeTitle': 'Item {n}',
+  'orch.topicSessionLine': 'Item {n} · {title}',
   'topics.permissionTitle': '{name} is waiting at a permission prompt',
   'topics.permissionContext': 'Answer it in its tab. Menkar closes this topic once it is answered.',
   'orch.bannerReports': 'This session reports to the orchestrator.',

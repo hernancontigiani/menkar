@@ -9,8 +9,10 @@ import {
   capRefusal,
   capTool,
   hideOnClose,
+  isWorker,
   mayPark,
   startName,
+  startsWorker,
   type WorkerTeam,
   workerName,
 } from '../../../src/core/orchestration/workers'
@@ -220,5 +222,40 @@ describe('who goes to the background', () => {
     ['a worker, with the mode off', { ...team, orchestrator: null }, 'W', false],
   ])('%s → %s', (_what, t, id, expected) => {
     expect(backgroundable(t, ['Y'], id)).toBe(expected)
+  })
+})
+
+// A session started for a topic is not a worker (D8): not counted by the cap, not hidden by a
+// task's close, kept in an ordinary tab, parked by the orchestrator at any time.
+describe('a topic session', () => {
+  const team: WorkerTeam = {
+    orchestrator: 'O',
+    parents: { T: 'O', W: 'O' },
+    roles: {},
+    topicSessions: { T: 4 },
+    cap: 1,
+  }
+
+  test('a start with topic is no worker; one without is', () => {
+    expect(startsWorker(team, 'O', { loose: false, role: '', topic: 4 })).toBe(false)
+    expect(startsWorker(team, 'O', { loose: false, role: '' })).toBe(true)
+  })
+
+  test('not a worker, not backgroundable, not counted by the cap', () => {
+    expect(isWorker(team, 'T')).toBe(false)
+    expect(backgroundable(team, [], 'T')).toBe(false)
+    expect(atCap(team, new Set(['O', 'T']))).toBe(false)
+    expect(atCap(team, new Set(['O', 'T', 'W']))).toBe(true)
+  })
+
+  test('not hidden when a task named after it closes', () => {
+    expect(hideOnClose(team, 'P', { number: 4, assignee: 'T' }, () => 'p-t4')).toBe(false)
+  })
+
+  test('parked by the orchestrator with no task; by nobody else', () => {
+    expect(mayPark(team, 'O', 'T', undefined)).toBeNull()
+    expect(mayPark(team, 'W', 'T', undefined)).toBe(
+      "Only this project's orchestrator parks a session.",
+    )
   })
 })

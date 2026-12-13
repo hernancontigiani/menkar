@@ -10,7 +10,9 @@ const UNTIL = 1_800_000_000
 const IN_WINDOW = UNTIL - 600
 const TEAM = { orchestrator: 'O', parents: { E: 'O' }, roles: { E: 'Packaging' } }
 
-function world(over: Partial<NudgeSession> = {}) {
+const TOPIC_TEAM = { orchestrator: 'O', parents: { E: 'O' }, roles: {}, topicSessions: { E: 4 } }
+
+function world(over: Partial<NudgeSession> = {}, opts: { readonly topic?: boolean } = {}) {
   const state: Record<string, ShownState> = { E: 'idle', O: 'idle' }
   const sessions: Record<string, NudgeSession> = {
     E: {
@@ -33,6 +35,7 @@ function world(over: Partial<NudgeSession> = {}) {
   }
   const posts: [string, string][] = []
   const inbox: string[] = []
+  const topicLines: [string, string][] = []
   const flags: string[] = []
   const reads = { nudged: false, own: true, rewrote: false as boolean | null }
   let outcome: 'posted' | 'no session' = 'posted'
@@ -45,7 +48,7 @@ function world(over: Partial<NudgeSession> = {}) {
       projects: [
         {
           on: true,
-          team: TEAM,
+          team: opts.topic ? TOPIC_TEAM : TEAM,
           withYou: [],
           topics: [],
           tasks: [],
@@ -68,12 +71,27 @@ function world(over: Partial<NudgeSession> = {}) {
     variant: () => ({ child: true, distill: null }),
     clock: (at) => new Date(at * 1000).toISOString().slice(11, 16),
     awayInbox: (id) => inbox.push(id),
+    topicNews: (id) =>
+      id === 'E'
+        ? {
+            news: {
+              name: 'notes',
+              topic: 4,
+              title: 'Release notes',
+              closed: false,
+              tokens: 212_000,
+            },
+            orchestrator: { ...(sessions.O as NudgeSession), state: state.O ?? 'idle' },
+          }
+        : null,
+    topicInbox: (_id, key, text) => topicLines.push([key, text]),
   }
   const nudger = new CacheNudger(deps, () => 150_000)
   return {
     nudger,
     posts,
     inbox,
+    topicLines,
     flags,
     reads,
     state,
@@ -269,5 +287,59 @@ describe('human_away', () => {
     const w = world()
     const caller = { ...(w.sessions.O as NudgeSession), tokens: 90_000 }
     expect(w.nudger.awayTool(caller, NOW)).toBeNull()
+  })
+})
+
+describe("a topic session's nudge tells the orchestrator", () => {
+  test('orchestrator idle and warm → the session nudged, then one direct post starting Topic session:', async () => {
+    const w = world({}, { topic: true })
+    await w.nudger.tick(IN_WINDOW)
+    expect(w.posts.map(([id]) => id)).toEqual(['E', 'O'])
+    const expiry = new Date((UNTIL + 60) * 1000).toISOString().slice(11, 16)
+    expect(w.posts[1]?.[1]).toBe(
+      `Topic session: notes (topic 4: Release notes, open) has 212K tokens and its cache expires at about ${expiry}: close the topic or park the session, unless it is still needed.`,
+    )
+    expect(w.flags).toEqual(['E', 'O'])
+    expect(w.topicLines).toEqual([])
+  })
+
+  test.each<[string, Partial<NudgeSession>, ShownState]>([
+    ['cold', { cache: null }, 'idle'],
+    ['inside its last 5 minutes', { cache: { until: IN_WINDOW + 200, ttl: 3600 } }, 'idle'],
+    ['working', {}, 'working'],
+    ['blocked', {}, 'blocked'],
+  ])('orchestrator %s → the inbox line without the time, no post to it', async (_n, over, st) => {
+    const w = world({}, { topic: true })
+    Object.assign(w.sessions.O as NudgeSession, over)
+    w.state.O = st
+    await w.nudger.tick(IN_WINDOW)
+    expect(w.posts.map(([id]) => id)).toEqual(['E'])
+    expect(w.topicLines).toEqual([
+      [
+        'topic-session:notes',
+        'notes (topic 4) was idle with 212K tokens: close the topic or park it.',
+      ],
+    ])
+  })
+
+  test('the post undelivered → the inbox line', async () => {
+    const w = world({}, { topic: true })
+    w.fail()
+    await w.nudger.tick(IN_WINDOW)
+    expect(w.topicLines).toHaveLength(1)
+  })
+
+  test("the post sets no mark of the orchestrator's", async () => {
+    const w = world({}, { topic: true })
+    await w.nudger.tick(IN_WINDOW)
+    const marks = (w.nudger as unknown as { marks: Map<string, boolean> }).marks
+    expect(marks.has('O')).toBe(false)
+  })
+
+  test('an expert nudged tells the orchestrator nothing', async () => {
+    const w = world()
+    await w.nudger.tick(IN_WINDOW)
+    expect(w.posts.map(([id]) => id)).toEqual(['E'])
+    expect(w.topicLines).toEqual([])
   })
 })

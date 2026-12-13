@@ -318,6 +318,19 @@ describe("the cache nudge's turn is Menkar's own", () => {
   })
 })
 
+describe("the orchestrator's post about a topic session is Menkar's own too", () => {
+  test('after it is answered, last_reply is the report before it, and the turn end is quiet', async () => {
+    const file = transcript([
+      user('do it'),
+      assistant([text(REPORT)]),
+      ...topicSession(),
+      assistant('Parking it.'),
+    ])
+    expect(await lastReply(file)).toBe(REPORT)
+    expect(await onlyTeamUpdates(file)).toBe(true)
+  })
+})
+
 describe('the stretch, read back from the transcript', () => {
   test('a team update, then a nudge, as the last turns → nudged', async () => {
     const file = transcript([
@@ -365,6 +378,11 @@ describe('the stretch, read back from the transcript', () => {
       assistant('ok'),
     ])
     expect(await stretchNudged(file)).toBe(false)
+  })
+
+  test("a nudge, then a topic session's post answered → still nudged", async () => {
+    const file = transcript([...nudge(), assistant('stay'), ...topicSession(), assistant('ok')])
+    expect(await stretchNudged(file)).toBe(true)
   })
 
   test('a nudge further back than 8 MiB → not nudged', async () => {

@@ -392,6 +392,7 @@ describe('list_sessions', () => {
       priority: false,
       with_you: false,
       skills: [],
+      topic: null,
       folder: null,
     }
     expect(JSON.parse(answer.text)).toEqual({
@@ -476,6 +477,7 @@ describe('list_sessions', () => {
       cache_ttl: null,
       parent: null,
       tab: true,
+      topic: null,
       folder: null,
     }
     expect(JSON.parse((await serverContext('p1').call('list_sessions', {})).text)).toEqual({
@@ -527,6 +529,7 @@ describe('list_sessions', () => {
       priority: false,
       withYou: false,
       skills: [],
+      topic: null,
     })
     // A snapshot an older Menkar wrote, without the fields: the mode reads as off.
     await writeAtomic(controlPaths().snapshots, 'work.json', {

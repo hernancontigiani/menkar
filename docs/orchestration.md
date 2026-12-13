@@ -10,7 +10,8 @@ in the plugin folder, `plugin/guide/orchestration-mode.md`.
 ## The data
 
 - **Marks, per project in `projects.json`:** `orchestration` — on, the orchestrator, roles,
-  "with you", `parked`, `workers_cap` (decision 1.118) and the added `folders` (decision 1.124) — and `topics_collapsed`,
+  "with you", `parked`, `workers_cap` (decision 1.118), the added `folders` (decision 1.124) and
+  `topic_sessions` (plan 50, D8) — and `topics_collapsed`,
   `consultants_collapsed`, `orchestrator_open`, `others_collapsed` and `done_today_open`,
   each written only while true. How they are read, kept and followed through a `/clear`, a
   resume or a session leaving is in `docs/projects.md` ("The orchestration mode's marks").
@@ -222,6 +223,10 @@ code as before.
 own: the **orchestrator**; an **expert**, a session under the orchestrator with a role label, shown
 nested under it with its label; a **generalist** worker, under it without a label; a
 **consultant**, a loose session with a label, under "Consultants".
+A **topic session** (plan 50, D8 and D9, 2026-12-13) is the orchestrator's child started with
+`start_session { topic }`: no worker, so no pin mark, and under its name, where a worker's task
+shows, "Item N · ‹title›" (`orch.topicSessionLine`; the topic's title also once it closed, from
+the window's `topicTitles`).
 
 **Three folds, each saved per project** (decision 1.171, the human, 2026-11-16), a triangle each:
 
@@ -480,7 +485,10 @@ away when its task closes. Pure rules in `src/core/orchestration/workers.ts`; ma
   label, whoever started it — the sessions handed in with the first-time card or "Report to the
   orchestrator" included (1.162). Experts (a label) and consultants (loose) are never parked,
   counted or hidden by Menkar; at setup the orchestrator goes through each handed-in session with
-  the human, who gives it a role or keeps it a worker.
+  the human, who gives it a role or keeps it a worker. A topic session is no worker either
+  (`isTopicSession`, D8): a topic is paced by the human, not by parallel work. The orchestrator
+  parks it with `park_session` at any time, when its topic is settled; its tie stays after the
+  topic closes, until the session leaves the project, and follows a renew, a `/clear` and a resume.
 - **Its name** (`workerName`): `start_session { task }` names the session `<project>-t<N>` — the
   project's name lowercased, every run of other characters one dash — and assigns it the task
   (`assignTask`). Names are unique across the machine, so the project is in them. A given name must
@@ -599,7 +607,8 @@ session's. The rules are pure, in `src/core/orchestration/nudge.ts`; main's tick
   (Settings › Context, 150,000 by default, 0 never; D7); and one of: the orchestrator, an expert, a
   consultant (D4), or a worker whose task waits on `ci`, `pr-approval`, `pr-merge`, `topic N` or a
   session, or is in To review waiting on `pr-approval` or `pr-merge` (D14). `build`, `release` and
-  `other` do not qualify.
+  `other` do not qualify. A topic session (plan 50, block 8) qualifies with no wait, open topic or
+  closed, and a discussing topic holds its own topic session while the human is here.
 - **When**: from `NUDGE_LEAD_S` (600 s) before the cache's `until` to `NUDGE_MIN_LEFT_S` (300 s)
   before it, never after: a post to a cold session causes the very rewrite it exists to avoid. A
   machine waking from sleep past the window posts nothing. Main looks every `NUDGE_TICK_MS` (30 s)
@@ -638,6 +647,14 @@ session's. The rules are pure, in `src/core/orchestration/nudge.ts`; main's tick
   child reports a long wait (`pr-approval`, `pr-merge`, a topic) past the floor, the orchestrator
   decides then, reading that report, whether it renews with its task in the handoff; the direct
   nudge to the child is the safety net. Menkar does not post a child's nudge to the orchestrator.
+- **A topic session** gets the orchestrator's plain line (it holds no task to carry; `set`'s
+  answer, 2026-12-13), and its nudge tells the orchestrator (D15): a direct post "Topic session:
+  ‹name› (topic N: ‹title›, open|closed) has 212K tokens and its cache expires at about 15:05:
+  close the topic or park the session, unless it is still needed." while the orchestrator is idle
+  or done with its own cache warm for at least `NUDGE_MIN_LEFT_S`; otherwise, or undelivered, an
+  inbox line under `topic-session:‹name›`: "‹name› (topic N) was idle with 212K tokens: close the
+  topic or park it." The post is Menkar's own (quiet, passed over by `last_reply`) and sets no mark
+  of the orchestrator's.
 
 ## Rejected
 

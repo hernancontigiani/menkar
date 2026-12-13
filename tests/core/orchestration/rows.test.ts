@@ -21,6 +21,7 @@ const info = (over: Partial<ProjectInfo> = {}): ProjectInfo => ({
     parked: [],
     workersCap: null,
     folders: [],
+    topicSessions: {},
   },
   topicsCollapsed: false,
   consultantsCollapsed: false,
@@ -108,6 +109,7 @@ describe('the sidebar in the orchestration mode', () => {
         parked: [],
         workersCap: null,
         folders: [],
+        topicSessions: {},
       },
     })
     expect(short(modeRows(p, view())).slice(0, 5)).toEqual([
@@ -131,6 +133,7 @@ describe('the sidebar in the orchestration mode', () => {
         parked: [],
         workersCap: null,
         folders: [],
+        topicSessions: {},
       },
     })
     expect(short(modeRows(p, view()))).toEqual([
@@ -164,6 +167,7 @@ describe('parked workers', () => {
         parked: ['W2'],
         workersCap: null,
         folders: [],
+        topicSessions: {},
       },
     })
 

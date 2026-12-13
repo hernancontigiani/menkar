@@ -80,3 +80,73 @@ describe('starting a session with loose and role', () => {
     expect(readPlacement({ role: 3 })).toEqual({ refusal: 'The role must be text.' })
   })
 })
+
+// start_session { topic }: only an open or discussing topic of the project, never with a task or
+// loose; the tie is kept in the project's marks.
+describe('starting a session for a topic', () => {
+  const topics = [
+    {
+      number: 4,
+      title: 'Release notes',
+      context: '',
+      from: 'O',
+      blocking: false,
+      status: 'open' as const,
+      created: '',
+      updated: '',
+    },
+    {
+      number: 5,
+      title: 'Old',
+      context: '',
+      from: 'O',
+      blocking: false,
+      status: 'closed' as const,
+      created: '',
+      updated: '',
+    },
+    {
+      number: 6,
+      title: 'Now',
+      context: '',
+      from: 'O',
+      blocking: false,
+      status: 'discussing' as const,
+      created: '',
+      updated: '',
+    },
+  ]
+
+  test.each<[string, Record<string, unknown>, string]>([
+    ['a closed topic', { topic: 5 }, 'Topic 5 is not open in this project.'],
+    ['a topic the project lacks', { topic: 9 }, 'Topic 9 is not open in this project.'],
+    ['not a number', { topic: 'x' }, 'Topic x is not open in this project.'],
+    [
+      'with a task',
+      { topic: 4, task: 2 },
+      'A session is started for a task or for a topic, not both.',
+    ],
+    [
+      'loose',
+      { topic: 4, loose: true },
+      'A topic session reports to the orchestrator; it cannot be loose.',
+    ],
+  ])('%s → refused', (_name, args, refusal) => {
+    expect(readPlacement(args, topics)).toEqual({ refusal })
+  })
+
+  test('an open or discussing topic → the placement carries it, with a role and no other', () => {
+    expect(readPlacement({ topic: 4 }, topics)).toEqual({ loose: false, role: '', topic: 4 })
+    expect(readPlacement({ topic: 6, role: 'Notes' }, topics)).toEqual({
+      loose: false,
+      role: 'Notes',
+      topic: 6,
+    })
+  })
+
+  test('placed: its parent is the caller and the mark ties it to the topic', () => {
+    const p = only(placeStarted(team(), 'p1', 'N', 'O', { loose: false, role: '', topic: 4 }))
+    expect(keptParents(p)).toEqual({ N: 'O' })
+    expect(orchestrationInfo(p).topicSessions).toEqual({ N: 4 })
+  })
+})

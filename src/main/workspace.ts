@@ -709,11 +709,22 @@ function stateFor(windowId: string): WindowState | undefined {
       collapsed: projects.projects.find((p) => p.id === w.shown)?.filesCollapsed === true,
     },
     topics: topicViews(w.shown),
+    topicTitles: topicTitlesOf(w.shown),
     tasks: tasksView(w.shown),
     doneToday: doneTodayView(w.shown),
     guidePath: guidePath(),
     presence: presenceNow(),
   }
+}
+
+function topicTitlesOf(projectId: string): Record<number, string> {
+  const project = projects.projects.find((p) => p.id === projectId)
+  const tied = new Set(project ? Object.values(orchestrationInfo(project).topicSessions) : [])
+  return Object.fromEntries(
+    topicsOf(currentTopics(), projectId)
+      .filter((x) => tied.has(x.number))
+      .map((x) => [x.number, x.title]),
+  )
 }
 
 function topicViews(projectId: string): TopicView[] {
@@ -1083,18 +1094,25 @@ function startInput(
     ...foundArgs(found),
     ...filesArg(p.id),
     ...(member ? noStepsArg(p.id, member) : {}),
+    topicTitle: topicTitleIn(p.id),
     context: teamContext(),
   })
 }
 
-// Only a change of which sessions' current tasks have no steps restarts the panes' settle: every
-// report changes the tasks.
+const topicTitleIn = (projectId: string) => (topic: number) =>
+  topicsOf(currentTopics(), projectId).find((x) => x.number === topic)?.title
+
+// Only a change of which sessions' current tasks have no steps, or of a topic session's title,
+// restarts the panes' settle: every report changes the tasks.
 let noStepsKey = ''
 function noStepsMayChange(): void {
   const key = JSON.stringify(
-    projects.projects.flatMap((p) =>
-      p.members.map((id) => `${id}:${noStepsArg(p.id, id).noSteps ?? 0}`),
-    ),
+    projects.projects.flatMap((p) => [
+      ...p.members.map((id) => `${id}:${noStepsArg(p.id, id).noSteps ?? 0}`),
+      ...Object.entries(orchestrationInfo(p).topicSessions).map(
+        ([id, n]) => `${id}#${topicTitleIn(p.id)(n) ?? ''}`,
+      ),
+    ]),
   )
   if (key === noStepsKey) return
   noStepsKey = key
@@ -1134,6 +1152,7 @@ setTeamSource({
       ...foundArgs(found),
       ...filesArg(p.id),
       ...noStepsArg(p.id, sessionId),
+      topicTitle: topicTitleIn(p.id),
       context: teamContext(),
     })
   },
@@ -2255,9 +2274,13 @@ function parkFor(project: Project, caller: string, named: unknown): ControlAnswe
   const pane = paneOfSession(found.id)
   if (!pane) return refuse(`"${named.trim()}" is not running; nothing to park.`)
   stopAfterTurn(pane, found.id, 'park')
+  const topic = orchestrationInfo(project).topicSessions[found.id]
   return {
     ok: true,
-    text: `"${named.trim()}" will be parked once its turn is over; resume it with resume_session when task ${current?.number ?? ''} can go on.`,
+    text:
+      topic !== undefined
+        ? `"${named.trim()}" will be parked once its turn is over; resume it with resume_session if topic ${topic} needs it again.`
+        : `"${named.trim()}" will be parked once its turn is over; resume it with resume_session when task ${current?.number ?? ''} can go on.`,
   }
 }
 
@@ -2586,10 +2609,15 @@ function topicFor(
     starred: [...starredTasks(tasksOf(currentTasks(), project.id))],
     nameOf: sessionName,
     at: topicsNow(),
+    runningFor: (number) =>
+      Object.entries(orchestrationInfo(project).topicSessions)
+        .filter(([id, n]) => n === number && paneOfSession(id) !== undefined)
+        .map(([id]) => sessionName(id)),
   })
   if (result.topics) {
     setTopics(result.topics)
     noticeTopics(project, before, result.topics)
+    noStepsMayChange()
     changed()
   }
   return { ok: result.ok, text: result.text }
@@ -2917,7 +2945,7 @@ async function startForAgent(
   const remote = args.remote_control === true
   if (remote && mainKitOf(agent).remote === null)
     return refuse(`Sessions of the agent "${agent}" have no Remote Control.`)
-  const placement = readPlacement(args)
+  const placement = readPlacement(args, topicsOf(currentTopics(), projectId))
   if ('refusal' in placement) return refuse(placement.refusal)
   const known = owner ? foldersOfProject(owner).map((f) => f.path) : []
   const where = startFolder(args.folder, known)
@@ -3575,8 +3603,10 @@ const nudger = new CacheNudger(
       const maintains = (p?.orchestration?.skills?.[id] ?? []).some((skill) => skill.maintainer)
       const agent = sessionInfo(id)?.agent
       const team = agent ? kitOf(agent).team : null
+      // A topic session holds no task to carry: it gets the plain line.
+      const tied = p ? orchestrationInfo(p).topicSessions[id] !== undefined : false
       return {
-        child: p ? keptParents(p)[id] !== undefined : false,
+        child: p ? keptParents(p)[id] !== undefined && !tied : false,
         distill: maintains && team ? team.own('distill', join(skillsPluginDir(), 'skills')) : null,
       }
     },
@@ -3584,6 +3614,31 @@ const nudger = new CacheNudger(
     awayInbox: (id) => {
       const p = projectOf(projects, id)
       if (p && presence.away) inboxes.add(p.id, 'presence', AWAY_POST)
+    },
+    topicNews: (id) => {
+      const p = projectOf(projects, id)
+      const number = p ? orchestrationInfo(p).topicSessions[id] : undefined
+      const topic =
+        p && number !== undefined
+          ? topicsOf(currentTopics(), p.id).find((x) => x.number === number)
+          : undefined
+      const tokens = contextReading(id)?.tokens
+      if (!p || !topic || tokens === undefined || tokens === null) return null
+      const orchestrator = workerTeam(p).orchestrator
+      return {
+        news: {
+          name: sessionName(id),
+          topic: topic.number,
+          title: topic.title,
+          closed: topic.status === 'closed',
+          tokens,
+        },
+        orchestrator: orchestrator ? nudgeSession(orchestrator) : null,
+      }
+    },
+    topicInbox: (id, key, text) => {
+      const p = projectOf(projects, id)
+      if (p) inboxes.add(p.id, key, text)
     },
   },
   () => settings.nudge_floor,

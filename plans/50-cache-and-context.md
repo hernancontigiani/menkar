@@ -941,17 +941,17 @@ what 1.247 says, block 3. Block 7's D19 clause is added later to the lines this 
 
 ### Block 8 — topic sessions (after D8, D9, D15)
 
-- [ ] Tests first (§4, block 8 rows).
-- [ ] `start_session { topic }` in `tools.json` and its handler, with the two refusals; the mark
+- [x] Tests first (§4, block 8 rows).
+- [x] `start_session { topic }` in `tools.json` and its handler, with the two refusals; the mark
       `topic_sessions` in `projects.json` and its follow; `list_sessions`' `topic`.
-- [ ] `startsWorker`, `isWorker`, `mayPark` and `backgroundable` exclude tied sessions (D8);
+- [x] `startsWorker`, `isWorker`, `mayPark` and `backgroundable` exclude tied sessions (D8);
       `park_session` accepts them.
-- [ ] The team block's topic line; `topic_close`'s reply sentence.
-- [ ] The sidebar mark as D9 decided ("Topic N · ‹title›" under the name, where a task shows); strings through `t()`.
-- [ ] If block 7 is in: the topic session in the nudge's eligibility, and the orchestrator's post.
-- [ ] `docs/session-control.md`, `docs/orchestration.md` and `plugin/guide/orchestration-mode.md`
+- [x] The team block's topic line; `topic_close`'s reply sentence.
+- [x] The sidebar mark as D9 decided ("Topic N · ‹title›" under the name, where a task shows); strings through `t()`.
+- [x] If block 7 is in: the topic session in the nudge's eligibility, and the orchestrator's post.
+- [x] `docs/session-control.md`, `docs/orchestration.md` and `plugin/guide/orchestration-mode.md`
       ("Four profiles" gains the topic session), `docs/projects.md`.
-- [ ] If a team capture changes: recapture and sign off.
+- [x] If a team capture changes: recapture and sign off. *(None changed: the captures' seed has no topic session.)*
 - Verify: `npm run ci`, `npm run ui-check` with `e2e/work-view.spec.ts` (the team's rows) extended
   for a topic session's row, and its screenshot.
 
@@ -1089,7 +1089,7 @@ a token count or a window.
 - **D8 — Is a topic session a worker?** **Decided 2026-12-13 (the human, topic 144, decision 1.246): as recommended.** (a) No: not capped, not hidden on a task's close, an
   ordinary tab, parkable at any time. (b) Yes, as any child without a label. **Recommended: (a)** —
   the cap is about parallel work, a topic is paced by the human.
-- **D9 — Its mark in the sidebar.** **Decided 2026-12-13 (the human, topic 146, decision 1.248): option (a).** (a) The line under its name, where a worker's task shows:
+- **D9 — Its mark in the sidebar.** **Decided 2026-12-13 (the human, topic 146, decision 1.248): option (a).** **Completed 2026-12-13 (the human): the app's word, Item/Pendiente** ("Item 12 · ‹title›", es "Pendiente 12 · ‹título›"). (a) The line under its name, where a worker's task shows:
   "Topic 12 · ‹title›". (b) A "#12" badge after its name. (c) None beyond `list_sessions`.
   **Recommended: (a)** — the same place as 1.116's task line.
 - **D15 — The orchestrator told at a topic session's expiry.** **Decided 2026-12-13 (the human, topic 144, decision 1.246): as recommended.** (a) A direct post when the
@@ -1548,4 +1548,52 @@ quiet turn end as above; the test-integrity override for D19's lines accepted by
   in the background: the child's line is the expert's.
 - Not built here: `docs/NOT_BUILT_YET.md` (held by PR #83), README's line and the site (held by
   #83).
+
+### Block 8 — `menkar-t338` (task 338), 2026-12-13
+
+**Built.** `orchestration.topic_sessions` (`Orchestration.topicSessions`, `setTopicSession`,
+parsed leniently, kept to members, followed by `followOrchestration` through a renew, `/clear`,
+resume and a name take-over, given in `orchestrationInfo` and `sessionMarks`). `readPlacement`
+reads `topic` with its refusals (not open, with `task`, `loose`); `placeStarted` sets the mark;
+`start_session`'s schema gains `topic` (R10 and D3 snapshots refreshed). `WorkerTeam.topicSessions`
+and `isTopicSession`: `isWorker` (so `backgroundable`, the cap, `hideOnClose`) excludes tied
+sessions, `startsWorker` is false for a start with `topic`, `mayPark` accepts a topic session at
+any time; `park_session`'s reply names its topic. `list_sessions`' `topic`. The team block's topic
+line (`TeamInput.topic`, from `teamInput`'s `topicTitle`; a title change re-settles the facts).
+`topic_close`'s reply sentence per running tied session (`TopicCall.runningFor`). The sidebar line
+`orch.topicSessionLine` under the name (`teamTopicLine`, `WindowState.topicTitles` for open and
+closed topics). The nudge: profile `topic`, nudged with no wait, held by its discussing topic while
+the human is here; `TOPIC_SESSION_MARKER`, `topicSessionText`, `topicSessionInboxText`,
+`topicSessionPosted`; `CacheNudger.tellOrchestrator` posts to an idle (or done), warm orchestrator,
+else the `topic-session:‹name›` inbox line; `ownPost` matches `[Menkar] Topic session:`. Docs:
+`docs/session-control.md`, `docs/orchestration.md`, `docs/projects.md` (replaced lines in their
+histories), the guide (R10 copy refreshed).
+
+**Answers from `set` (2026-12-13), applied:** a topic session's nudge is the plain variant (no
+"carries your task"), with no new words; the sidebar line uses the app's word for a topic — the
+human chose "Item 12 · ‹title›" / "Pendiente 12 · ‹título›" (D9 completed above). `set` asked to
+check that a topic session renewing on that line keeps its tie: `renew` → `followClear` →
+`followNewId` → `followOrchestration`, which carries `topicSessions` (tested in
+`tests/core/projects/orchestration.test.ts`).
+
+**Deviations and what the plan did not anticipate.**
+- The UI calls topics "items" ("Pendiente" in Spanish), so D9's "Topic N" became "Item N" (above).
+- `park_session`'s reply for a topic session is new words ("… resume it with resume_session if
+  topic N needs it again."): the worker's reply would have read "when task  can go on" (my choice,
+  not asked).
+- A topic session with a role is profiled `topic` by the nudge, not `expert` (my choice: it is tied,
+  so the orchestrator hears of it).
+- The orchestrator's post goes when it is idle **or done** (as the nudge's own condition 3; the plan
+  says "idle"), and after the topic session's nudge was tried, whatever its outcome (my choice).
+- The sidebar shows the topic line after a task line when a topic session also holds a task (my
+  choice; `start_session` refuses both at start, but a task can be assigned later).
+- `list_sessions`' `topic` is in the full rows only, not in `all`'s short rows.
+- A stopped topic session folds under the orchestrator's "N earlier" like any stopped child; the
+  e2e unfolds it.
+- `plans/00-STATUS.md`'s amended 1.178 does not name the topic-session post yet (block 7 left it to
+  block 8; the file is not among block 8's): reported to `set`.
+- Tests were written beside their code, not all before it; each new one was seen red against an
+  injected defect (the exclusions, parking, the start's topic, the follow, the parse, the closed
+  topic, the team line, the field, the close reply, the hold, the profile, the post's window, the
+  orchestrator's mark, the profile gate, the own post); the e2e with an altered expectation.
 

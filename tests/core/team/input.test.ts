@@ -8,6 +8,7 @@ import {
   setOrchestrator,
   setRole,
   setSkills,
+  setTopicSession,
 } from '../../../src/core/projects/orchestration'
 import { setParent } from '../../../src/core/projects/parents'
 import { teamAgent } from '../../../src/core/team/block'
@@ -145,4 +146,17 @@ test('noSteps is passed on for a worker, never for the orchestrator', () => {
     teamInput({ project: team(), session, named, found, context, noSteps: 4 })?.noSteps
   expect(at('w1')).toBe(4)
   expect(at('o1')).toBeUndefined()
+})
+
+test("a topic session's input carries its topic's number and title, from the marks", () => {
+  const state = setTopicSession(projects([team()]), 'p', 'x1', 12)
+  const p = state.projects[0]
+  if (!p) throw new Error('no project')
+  const topicTitle = (n: number) => (n === 12 ? 'Release notes' : undefined)
+  expect(
+    teamInput({ project: p, session: 'x1', named, found, context, topicTitle })?.topic,
+  ).toEqual({ number: 12, title: 'Release notes' })
+  expect(
+    teamInput({ project: p, session: 'e1', named, found, context, topicTitle }),
+  ).not.toHaveProperty('topic')
 })

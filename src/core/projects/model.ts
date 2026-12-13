@@ -40,6 +40,9 @@ export interface Orchestration {
   readonly workersCap?: number
   // Folders the human added by hand to the project's folders (decision 1.124), absolute.
   readonly folders?: readonly string[]
+  // Sessions the orchestrator started for a topic, by session id: the topic's number. Kept after
+  // the topic closes, until the session leaves the project.
+  readonly topicSessions?: Readonly<Record<string, number>>
 }
 
 export interface Project {

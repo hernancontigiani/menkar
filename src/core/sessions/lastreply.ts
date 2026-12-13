@@ -1,5 +1,5 @@
 import { open } from 'node:fs/promises'
-import { CACHE_MARKER } from '../orchestration/nudge'
+import { CACHE_MARKER, TOPIC_SESSION_MARKER } from '../orchestration/nudge'
 import { TEAM_MARKER } from '../team/posts'
 import { REWRITE_SHARE } from '../usage/rewrites'
 import { type Line, messageText, parseLine } from './lines'
@@ -65,11 +65,18 @@ function menkarSent(line: Line): string | null {
 }
 
 const CACHE_POST = `[Menkar] ${CACHE_MARKER}`
+const TOPIC_SESSION_POST = `[Menkar] ${TOPIC_SESSION_MARKER}`
 
-// A post that is Menkar's own doing, not news the session acts on: a team update, or a cache post.
+// A post that is Menkar's own doing, not news the session acts on: a team update, a cache post, or
+// the orchestrator's news of a topic session near its expiry.
 function ownPost(line: Line): boolean {
   const sent = menkarSent(line)
-  return sent !== null && (sent.startsWith(TEAM_MARKER) || sent.startsWith(CACHE_POST))
+  return (
+    sent !== null &&
+    (sent.startsWith(TEAM_MARKER) ||
+      sent.startsWith(CACHE_POST) ||
+      sent.startsWith(TOPIC_SESSION_POST))
+  )
 }
 
 const cachePost = (line: Line) => menkarSent(line)?.startsWith(CACHE_POST) === true

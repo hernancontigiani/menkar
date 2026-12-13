@@ -28,6 +28,8 @@ export interface ProjectInfo {
     readonly workersCap: number | null
     // Folders added by hand; the sessions' own are derived where they are shown.
     readonly folders: readonly string[]
+    // Sessions started for a topic, by session id: the topic's number.
+    readonly topicSessions: Readonly<Record<string, number>>
   }
   readonly topicsCollapsed: boolean
   readonly consultantsCollapsed: boolean

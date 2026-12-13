@@ -16,6 +16,7 @@ import {
   setParked,
   setRole,
   setSkills,
+  setTopicSession,
   setTopicsCollapsed,
   setWithYou,
   setWorkersCap,
@@ -298,6 +299,44 @@ describe('the parked mark', () => {
   test('a parked session that leaves the project leaves the mark', () => {
     const s = removeMember(setParked(marked(), 'p1', 'A', true), 'A')
     expect(s.projects[0]?.orchestration).not.toHaveProperty('parked')
+  })
+})
+
+// A session started for a topic keeps its tie in projects.json as `topic_sessions`, follows a
+// renew, a /clear and a resume as a role does, and leaves with the member.
+describe('the topic sessions mark', () => {
+  test('X tied to 4; it survives the file as topic_sessions; X → Y on a renew or /clear: Y tied', () => {
+    let s = setTopicSession(marked(), 'p1', 'X', 4)
+    expect(
+      (serializeProjects(s).projects as Record<string, unknown>[])[0]?.orchestration,
+    ).toMatchObject({ topic_sessions: { X: 4 } })
+    expect(roundTrip(s).projects[0]?.orchestration?.topicSessions).toEqual({ X: 4 })
+    s = followNewId(s, 'X', 'Y')
+    expect(s.projects[0]?.orchestration?.topicSessions).toEqual({ Y: 4 })
+  })
+
+  test('a resume inside its tab re-keys it', () => {
+    const s = followResume(setTopicSession(marked(), 'p1', 'A', 4), 'A', 'R', 'p1')
+    expect(s.projects[0]?.orchestration?.topicSessions).toEqual({ R: 4 })
+  })
+
+  test('leaving the project drops it; a number that is not a topic number is not read', () => {
+    const s = removeMember(setTopicSession(marked(), 'p1', 'A', 4), 'A')
+    expect(s.projects[0]?.orchestration).not.toHaveProperty('topicSessions')
+    const read = parseProjects({
+      version: 1,
+      current: 'p1',
+      projects: [
+        {
+          id: 'p1',
+          name: 'Work',
+          members: ['A', 'B'],
+          groups: [],
+          orchestration: { on: true, topic_sessions: { A: 2, B: 'x', C: 3 } },
+        },
+      ],
+    })
+    expect(read.projects[0]?.orchestration?.topicSessions).toEqual({ A: 2 })
   })
 })
 

@@ -133,6 +133,7 @@ export const es: Partial<Record<keyof typeof en, string>> = {
   'orch.consultants': 'Consultores',
   'orch.others': 'Otros',
   'topics.noticeTitle': 'Pendiente {n}',
+  'orch.topicSessionLine': 'Pendiente {n} · {title}',
   'topics.permissionTitle': '{name} espera en una pregunta de permiso',
   'topics.permissionContext':
     'Respóndela en su pestaña. Menkar cierra este pendiente cuando se responde.',

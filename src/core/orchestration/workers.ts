@@ -3,7 +3,7 @@ import { isCap, orchestrationInfo } from '../projects/orchestration'
 import { keptParents } from '../projects/parents'
 import { waitsOnPr } from './taskState'
 import type { Task } from './tasks'
-import { isWorker, type WorkerTeam } from './team'
+import { isTopicSession, isWorker, type WorkerTeam } from './team'
 
 // Per project, so two projects' `t42` never collide: cross-session messages go by name across the
 // whole machine.
@@ -35,7 +35,7 @@ export function startName(
 
 const NO_NAME = 'A name is needed to start a session: give name, or task.'
 
-export { backgroundable, isWorker, type WorkerTeam } from './team'
+export { backgroundable, isTopicSession, isWorker, type WorkerTeam } from './team'
 
 // With the mode off nothing is a worker: off is the ordinary Menkar.
 export function workerTeam(p: Project): WorkerTeam {
@@ -45,6 +45,7 @@ export function workerTeam(p: Project): WorkerTeam {
     orchestrator: o.on ? o.orchestrator : null,
     parents: keptParents(p),
     roles: o.roles,
+    topicSessions: o.topicSessions,
     ...(cap !== undefined ? { cap } : {}),
   }
 }
@@ -53,8 +54,12 @@ export function workerTeam(p: Project): WorkerTeam {
 export const startsWorker = (
   team: WorkerTeam,
   caller: string,
-  placement: { readonly loose: boolean; readonly role: string },
-): boolean => team.orchestrator === caller && !placement.loose && placement.role === ''
+  placement: { readonly loose: boolean; readonly role: string; readonly topic?: number },
+): boolean =>
+  team.orchestrator === caller &&
+  !placement.loose &&
+  placement.role === '' &&
+  placement.topic === undefined
 
 // `running`: the sessions with a tab. Parked and stopped ones have none.
 export function runningWorkers(team: WorkerTeam, running: ReadonlySet<string>): number {
@@ -74,7 +79,8 @@ export function capRefusal(team: WorkerTeam, running: ReadonlySet<string>): stri
   return `This project runs at most ${team.cap} workers at once; ${n} are running. Leave the task queued and start it when one finishes.`
 }
 
-// Parking is for per-task workers whose task waits long (a PR under review); null when allowed.
+// Parking is for per-task workers whose task waits long (a PR under review), and for topic
+// sessions at any time: they have no task to wait on. null when allowed.
 export function mayPark(
   team: WorkerTeam,
   caller: string,
@@ -83,6 +89,7 @@ export function mayPark(
 ): string | null {
   if (team.orchestrator === null || caller !== team.orchestrator)
     return "Only this project's orchestrator parks a session."
+  if (isTopicSession(team, target)) return null
   if (!isWorker(team, target))
     return 'Only a worker you started, with no role, is parked: experts, consultants and sessions the human started never are.'
   if (current?.state === 'to review')
