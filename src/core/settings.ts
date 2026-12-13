@@ -30,6 +30,9 @@ export interface Settings {
   // The maximum context wanted, in tokens, for every project: what the ring and every context
   // percentage count against when below the model's window. 0 = none.
   readonly context_max: number
+  // From how many tokens an idle session is asked, before its prompt cache expires, whether to
+  // renew. 0 = never.
+  readonly nudge_floor: number
   // The agent of the last session started from Add session → New; '' before any.
   readonly last_agent: string
   // Menkar's own text and controls, in percent; the terminals keep the Font setting's size.
@@ -52,6 +55,20 @@ export const TERMINAL_COLORS = ['ubuntu', 'neutral', 'theme'] as const
 export const FILES_BRING = ['chooser', 'newest'] as const
 export const FILES_TRASH_DAYS_MAX = 365
 
+// The floor, in tokens: under it a session is let go cold. 0 is never.
+export const NUDGE_FLOOR_DEFAULT = 150_000
+export const NUDGE_FLOOR_MIN = 50_000
+export const NUDGE_FLOOR_MAX = 2_000_000
+
+export function nudgeFloorOf(value: unknown): number | null {
+  return value === 0 ||
+    (Number.isInteger(value) &&
+      (value as number) >= NUDGE_FLOOR_MIN &&
+      (value as number) <= NUDGE_FLOOR_MAX)
+    ? (value as number)
+    : null
+}
+
 export const DEFAULT_SETTINGS: Settings = {
   ui_style: 'classic',
   terminal_theme: 'VS Code',
@@ -69,6 +86,7 @@ export const DEFAULT_SETTINGS: Settings = {
   ring_warn: DEFAULT_THRESHOLDS.warn,
   ring_full: DEFAULT_THRESHOLDS.full,
   context_max: 0,
+  nudge_floor: NUDGE_FLOOR_DEFAULT,
   last_agent: '',
   ui_scale: 100,
   terminal_colors: 'ubuntu',
@@ -118,6 +136,7 @@ export function parseSettings(value: unknown): Settings {
     ring_warn: ring.warn,
     ring_full: ring.full,
     context_max: contextMaxOf(raw.context_max) ?? DEFAULT_SETTINGS.context_max,
+    nudge_floor: nudgeFloorOf(raw.nudge_floor) ?? DEFAULT_SETTINGS.nudge_floor,
     last_agent: str('last_agent', DEFAULT_SETTINGS.last_agent),
     ui_scale: (UI_SCALES as readonly unknown[]).includes(raw.ui_scale)
       ? (raw.ui_scale as number)

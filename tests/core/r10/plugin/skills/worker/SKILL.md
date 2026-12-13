@@ -138,4 +138,4 @@ Wait. The session that handed you the task may answer, ask for more, or tell you
 
 - a long-lived expert distills (`menkar:distill`), sends the summary to that session by name, and
   renews;
-- a worker renews when told to.
+- a worker renews when told to, or when Menkar's cache line asks it.

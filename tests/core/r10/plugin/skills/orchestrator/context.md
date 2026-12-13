@@ -16,7 +16,7 @@ yellow. A line taken back unread no longer holds: the session renewed, stopped o
 ## Renewing another session
 
 You renew only yourself; another session renews when you tell it to call `renew`, with a handoff
-that carries its task.
+that carries its task, or when Menkar's cache line asks it (below).
 
 - **Past yellow**, ask it to renew at its **first natural break**: the end of a step, before it
   waits on CI; never in the middle of a run or of a paid call. **Except a worker in its task's last
@@ -27,6 +27,20 @@ that carries its task.
   conversation.
 - Your experts distill first if they learned something; Menkar names their skills.
 - A **consultant** (loose) renews itself; past red, raise a topic for the human, don't message it.
+- **When a child reports a long wait** (`pr-approval`, `pr-merge`, a topic) past the floor
+  (`nudge_floor` in `list_sessions`, against its `context_tokens`), decide then, while you read
+  that report: have it renew with its task in the handoff, or leave it. Menkar's cache line is only
+  the safety net.
+
+## Menkar's cache line
+
+A post starting "[Menkar] Cache:" asks an idle session, once per idle stretch and shortly before
+its prompt cache expires, to renew or answer "stay": past the floor, a cold start of its whole
+context costs far more than a fresh session. Your experts and your waiting workers get it as the
+safety net, and may renew on it without asking you, distilling first when they maintain a skill.
+You and consultants get it only while the human is away; when the human goes away, it replaces the
+away line in your inbox. Renew on it with your handoff when nothing open needs this conversation;
+otherwise answer "stay".
 
 ## Your own context
 

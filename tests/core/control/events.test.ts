@@ -282,7 +282,7 @@ describe('routing an event to the orchestrator', () => {
     parentIsOrchestrator: true,
     reviewPending: false,
     renewing: false,
-    onlyTeamUpdates: false,
+    onlyOwnPosts: false,
     reportedToParent: false,
   }
   test.each([
@@ -298,7 +298,7 @@ describe('routing an event to the orchestrator', () => {
     ],
     [
       'a pending review in a turn only team updates opened → wake',
-      { reviewPending: true, onlyTeamUpdates: true },
+      { reviewPending: true, onlyOwnPosts: true },
       'wake',
     ],
     [
@@ -307,7 +307,7 @@ describe('routing an event to the orchestrator', () => {
       'wake',
     ],
     ['a renew alone → none', { renewing: true }, 'none'],
-    ['team updates alone → none', { onlyTeamUpdates: true }, 'none'],
+    ['team updates alone → none', { onlyOwnPosts: true }, 'none'],
     ['a SendMessage to the parent → none', { reportedToParent: true }, 'none'],
     ['a child ending its turn without a report, an ask earlier or not → inbox', {}, 'inbox'],
     ['a non-child with nothing pending → none', { parentIsOrchestrator: false }, 'none'],

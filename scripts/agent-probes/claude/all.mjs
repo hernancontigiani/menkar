@@ -12,6 +12,7 @@ const PROBES = [
   'peer-turn',
   'account-card',
   'cache-ttl',
+  'peer-delivery',
 ]
 const failed = []
 for (const probe of PROBES) {

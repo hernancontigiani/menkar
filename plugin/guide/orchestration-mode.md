@@ -218,6 +218,28 @@ project has the mode on, and the state is the whole app's, not a project's. Whil
 - **Telling an orchestrator you are leaving** (from Remote Control, say) lets it set you away with
   `human_away`, as the chip does; it does so only when you say so explicitly, and the other
   orchestrators hear "The human is away".
+- **Its cache, as you leave**: an orchestrator whose context is past the floor and whose prompt
+  cache is still warm is asked at once, instead of the inbox line, to renew or answer "stay" (the
+  cache line, below): your absence is when renewing costs least.
+
+## The cache line
+
+An idle session's prompt cache expires about an hour after its last reply; its next turn then
+writes its whole context again, which costs far more than a fresh session for a large one. So,
+about ten minutes before the cache expires, Menkar asks an idle session over the floor (Settings ›
+Context, "Warn idle sessions before their cache expires, from (K tokens)", 150 by default, 0 for
+never; `list_sessions` gives it as nudge_floor) to renew now with a handoff, or answer "stay", in
+a post starting "[Menkar] Cache:". Once per idle stretch; never to a working, blocked or "with you"
+session, never once the cache may be gone, never with the mode off.
+
+- **Who**: the orchestrator and consultants only while you are away (they are the sessions you
+  type into); experts; workers whose task waits on CI, a PR, a topic or another session; while you
+  are here, not the sessions of a topic you are discussing.
+- **How they renew**: a child, with its task in the handoff (its parent agreed to this); a session
+  that maintains a skill distills first. A "stay" is not its report: `last_reply` still gives the
+  report, and its parent is not woken.
+- **The orchestrator decides first**: when a child reports a long wait past the floor, the
+  orchestrator decides then whether it renews; the cache line is the safety net.
 
 ## Who may start sessions
 
@@ -228,8 +250,8 @@ mode off, or with no orchestrator marked, any session Menkar started may start o
 
 `list_sessions` tells an agent, for each session of the project, its role, whether it is the
 orchestrator, whether its current task has the ★ and whether it is with the person, and whether
-the mode is on. It lists the running sessions; `all: true` adds the stopped ones, and `hidden:
-true` the hidden ones too.
+the mode is on, and the cache line's floor (nudge_floor). It lists the running sessions; `all:
+true` adds the stopped ones, and `hidden: true` the hidden ones too.
 
 ## Skills to load
 

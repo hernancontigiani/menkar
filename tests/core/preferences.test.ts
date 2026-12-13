@@ -46,3 +46,26 @@ describe('the maximum context wanted is whole tokens, none or from 100K to 2M', 
     expect(parseSettings({ context_max: 'big' }).context_max).toBe(0)
   })
 })
+
+describe('the cache nudge floor is whole tokens, 0 for never or from 50K to 2M', () => {
+  test.each([
+    [0, 0],
+    [150_000, 150_000],
+    [50_000, 50_000],
+    [2_000_000, 2_000_000],
+    [49_999, null],
+    [2_000_001, null],
+    ['x', null],
+    ['150000', null],
+  ])('%j saves as %j', (value, expected) => {
+    expect(validSetting('nudge_floor', value)).toBe(expected)
+  })
+
+  test('150,000 by default, and a saved value out of range reads as the default', () => {
+    expect(DEFAULT_SETTINGS.nudge_floor).toBe(150_000)
+    expect(parseSettings({}).nudge_floor).toBe(150_000)
+    expect(parseSettings({ nudge_floor: 0 }).nudge_floor).toBe(0)
+    expect(parseSettings({ nudge_floor: 300_000 }).nudge_floor).toBe(300_000)
+    expect(parseSettings({ nudge_floor: 49_999 }).nudge_floor).toBe(150_000)
+  })
+})

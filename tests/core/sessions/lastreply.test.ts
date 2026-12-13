@@ -6,7 +6,13 @@ import { mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, test } from 'vitest'
-import { lastReply, onlyTeamUpdates, reportClosedTurn } from '../../../src/core/sessions/lastreply'
+import {
+  lastReply,
+  lastTurnRewrote,
+  onlyOwnPosts as onlyTeamUpdates,
+  reportClosedTurn,
+  stretchNudged,
+} from '../../../src/core/sessions/lastreply'
 import {
   assistant,
   hookContext,
@@ -286,5 +292,119 @@ describe("a turn carrying the inbox's hook context", () => {
       await reportClosedTurn(plain as string, 'set'),
     )
     expect(await reportClosedTurn(hooked as string, 'set')).toBe(true)
+  })
+})
+
+// Plan 50's cache nudge: a turn its post opened is Menkar's doing, and the stretch it asked about
+// is found again after a restart by reading back over Menkar's own turns.
+const nudge = () =>
+  peer(
+    'menkar',
+    '[Menkar] Cache: your prompt cache expires at about 15:05; your context is 212K tokens. If nothing you hold needs this conversation, renew now with a handoff prompt (renew); otherwise answer "stay". (14:55:00)',
+  )
+const topicSession = () =>
+  peer('menkar', '[Menkar] Topic session: topic-4 is idle near its cache expiry (14:55:00)')
+
+describe("the cache nudge's turn is Menkar's own", () => {
+  test('after a nudge answered "stay", last_reply is the report before it', async () => {
+    const file = transcript([
+      user('do it'),
+      assistant([text(REPORT)]),
+      ...nudge(),
+      assistant('stay'),
+    ])
+    expect(await lastReply(file)).toBe(REPORT)
+    expect(await onlyTeamUpdates(file)).toBe(true)
+  })
+})
+
+describe('the stretch, read back from the transcript', () => {
+  test('a team update, then a nudge, as the last turns → nudged', async () => {
+    const file = transcript([
+      user('do it'),
+      assistant([text(REPORT)]),
+      ...update(),
+      assistant('Noted.'),
+      ...nudge(),
+      assistant('stay'),
+    ])
+    expect(await stretchNudged(file)).toBe(true)
+  })
+
+  test('a nudge, then a team update after it → still nudged', async () => {
+    const file = transcript([
+      user('do it'),
+      assistant([text(REPORT)]),
+      ...nudge(),
+      assistant('stay'),
+      ...update(),
+      assistant('Noted.'),
+    ])
+    expect(await stretchNudged(file)).toBe(true)
+  })
+
+  test('a human prompt after them starts a new stretch → not nudged', async () => {
+    const file = transcript([
+      ...nudge(),
+      assistant('stay'),
+      user('back to work'),
+      assistant([text(REPORT)]),
+    ])
+    expect(await stretchNudged(file)).toBe(false)
+  })
+
+  test('no own post at all → not nudged', async () => {
+    expect(await stretchNudged(transcript([user('q'), assistant([text(REPORT)])]))).toBe(false)
+  })
+
+  test("a topic session's post is not taken for the stretch's nudge", async () => {
+    const file = transcript([
+      user('q'),
+      assistant([text(REPORT)]),
+      ...topicSession(),
+      assistant('ok'),
+    ])
+    expect(await stretchNudged(file)).toBe(false)
+  })
+
+  test('a nudge further back than 8 MiB → not nudged', async () => {
+    const filler = Array.from({ length: 9 * 1024 }, () => ({
+      type: 'progress',
+      data: 'x'.repeat(1024),
+    }))
+    const file = transcript([...nudge(), assistant('stay'), ...filler])
+    expect(await stretchNudged(file)).toBe(false)
+  })
+})
+
+describe("the self-check: did the nudged turn's first request rewrite the prompt", () => {
+  const usage = (write: number, read: number) => ({
+    message: {
+      role: 'assistant',
+      content: 'stay',
+      usage: {
+        input_tokens: 10,
+        cache_creation_input_tokens: write,
+        cache_read_input_tokens: read,
+      },
+    },
+  })
+  test.each([
+    ['read warm', 300, 212_000, false],
+    ['written whole', 212_000, 0, true],
+    ['written with a shared prefix read', 180_000, 30_000, true],
+  ])('%s → %s', async (_name, write, read, rewrote) => {
+    const file = transcript([
+      user('q'),
+      { type: 'assistant', ...usage(1, 1) },
+      ...nudge(),
+      { type: 'assistant', ...usage(write, read) },
+      { type: 'assistant', ...usage(50, 213_000) },
+    ])
+    expect(await lastTurnRewrote(file)).toBe(rewrote)
+  })
+
+  test('a turn with no request → null', async () => {
+    expect(await lastTurnRewrote(transcript([...nudge()]))).toBeNull()
   })
 })

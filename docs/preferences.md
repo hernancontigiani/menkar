@@ -56,6 +56,11 @@ are shaped this way.
   accepted; an entry outside that is refused with our sentence and the last valid value comes back,
   as the ring's two edges are (`docs/context.md`). The page shows thousands and saves tokens, so
   `state.json` and every reader count in tokens.
+  Last in the group, the cache line's floor (`nudge_floor`, the human, 2026-12-13, D7 (a), their
+  words): "Warn idle sessions before their cache expires, from (K tokens)", with "With less context
+  it is let go cold: starting again costs little. 0: never warns.", 150 by default, 0 or 50 to
+  2,000 accepted, refused and put back the same way (`docs/orchestration.md`, "The cache-expiry
+  nudge").
 - **Files** (2026-11-11, after Usage in the Data group): the Menkar folder and where shared files
   arrive, each a path with "Choose…" (`settings:choose-folder`, the system's folder chooser from
   the Settings window; `''` shows and means the default, `PreferencesInfo.filesDefaults`); what ⬇

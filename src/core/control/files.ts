@@ -242,6 +242,9 @@ export interface Snapshot {
   readonly orchestration?: boolean
   // Where start_session { folder } may start a session; an older Menkar wrote none.
   readonly folders?: readonly string[]
+  // From how many tokens an idle session is asked about its cache; 0 never. An older Menkar wrote
+  // none.
+  readonly nudgeFloor?: number
   readonly sessions: readonly SnapshotSession[]
 }
 
@@ -338,6 +341,7 @@ export function sessionsAnswer(snapshot: Snapshot, at: number, args: ListArgs): 
     project: snapshot.project.name,
     orchestration: snapshot.orchestration === true,
     folders: snapshot.folders ?? [],
+    ...(snapshot.nudgeFloor === undefined ? {} : { nudge_floor: snapshot.nudgeFloor }),
     sessions: rows,
     not_running: left,
   })

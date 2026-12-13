@@ -630,6 +630,12 @@ export const es: Partial<Record<keyof typeof en, string>> = {
   'prefs.contextMaxSubtitle': 'El anillo se llena acá; vacío para la ventana del modelo',
   'prefs.contextMaxInvalid':
     'Escribí un número entero de 100 a 2.000, o dejalo vacío. Se mantiene el valor anterior.',
+  'prefs.nudgeFloor':
+    'Avisar a las sesiones inactivas antes de que venza su caché, a partir de (K tokens)',
+  'prefs.nudgeFloorSubtitle':
+    'Con menos contexto, se la deja enfriar: volver a empezar cuesta poco. 0: nunca avisa.',
+  'prefs.nudgeFloorInvalid':
+    'Escribí 0 o un número entero de 50 a 2.000. Se mantiene el valor anterior.',
   'prefs.ring': 'Anillo de contexto',
   'prefs.ringWarn': 'Amarillo desde (%)',
   'prefs.ringFull': 'Rojo desde (%)',

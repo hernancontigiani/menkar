@@ -189,10 +189,12 @@ default; in the sidebar a task shows only on its session's row (below).
 
 **Every post Menkar sends to the orchestrator** (decision 1.125, the human, 2026-11-14) ends,
 after its time, with the tiles' three numbers: `[Menkar] packager set task 4 to review: PR open
-(08:47:33) · 2 for you · 1 working · 1 waiting`. **They are three kinds only** (decisions 1.178,
-the human, 2026-11-17, and 1.186, the human, 2026-11-19): every post is a line in the human's chat
-with the orchestrator, so it is posted to when a task is set to review, when a session asks it
-something and when the human wants to discuss a topic; everything else — a turn ended without a
+(08:47:33) · 2 for you · 1 working · 1 waiting`. **They are three kinds, and its cache** (decisions
+1.178, the human, 2026-11-17, and 1.186, the human, 2026-11-19, amended by plan 50 from 1.245,
+2026-12-13): every post is a line in the human's chat with the orchestrator, so it is posted to when
+a task is set to review, when a session asks it something and when the human wants to discuss a
+topic, and, only while the human is away, when its prompt cache is about to expire or the human
+just left ("The cache-expiry nudge", below); everything else — a turn ended without a
 report, a permission prompt, the rest of the human's own news — waits in its inbox and reaches it
 with its next prompt, off the human's screen (`docs/session-control.md`, the
 orchestrator's wakes and its inbox). The human follows the orchestrator from a phone through Remote Control, where
@@ -538,6 +540,18 @@ What the user sees and how the orchestrator acts on it is in the guide; the rule
   orchestrator whose agent has no inbox is posted to through `wakeSession` while it runs
   (`postRecipients`). Each change is journaled too, `away` or `back` (`recordPresence`,
   `docs/usage.md`).
+- **The away post** (plan 50, amending 1.178): when the human goes away, an orchestrator with an
+  inbox whose cache is warm with at least `NUDGE_MIN_LEFT_S` (300 s) left, over the floor and not
+  blocked, is posted the cache line "Cache: the human is away since HH:MM; your context is 212K
+  tokens. …" directly instead of the inbox line (`awayAction`, `CacheNudger.away`); the human
+  leaves at any time of the hour, so the nudge's ten-minute window does not apply. Working at that
+  moment, it is posted at its turn end if the human is still away and it still qualifies, and gets
+  the inbox line otherwise, also when the human comes back first. Cold, unknown, under the floor,
+  blocked, or a post not delivered: the inbox line as before. The post is the stretch's one nudge
+  (D6). `human_away` posts nothing: under the same conditions its reply gains the sentence "Your
+  context is 212K tokens. If nothing you hold needs this conversation, renew now with a handoff
+  prompt (renew); otherwise answer "stay"." and the call sets the stretch's mark, kept past the end
+  of the turn that called it.
 - **A session at a permission prompt** (decisions 1.178, and topic 54's answers, the human,
   2026-11-18): a session under the orchestrator, not "with you", whose tab is not in view, wakes
   nobody; Menkar raises a blocking topic "‹name› is waiting at a permission prompt" (context
@@ -566,6 +580,64 @@ What the user sees and how the orchestrator acts on it is in the guide; the rule
     steady use after Not yet asks nothing more. A new away starts not asking; back clears it all.
   - It does not reach the orchestrator: its prompt carries only that the human is away
     (`docs/session-control.md`, the inbox).
+
+## The cache-expiry nudge
+
+Decision 1.245 (the human, 2026-12-13, topic 143) with plan 50's decisions (1.246, 1.250). An idle
+session's prompt cache expires about an hour after its last request; its next turn then writes its
+whole context again at the write price. Shortly before that, Menkar asks an idle session holding a
+large context, once per idle stretch, to renew now or answer "stay". It only asks: renewing is the
+session's. The rules are pure, in `src/core/orchestration/nudge.ts`; main's tick is
+`CacheNudger` (`src/main/nudge.ts`), fed by `src/main/workspace.ts`.
+
+- **Who** (`nudgeCandidates`), all of: its project's mode on; a pane whose agent has a waker and a
+  reading with a cache whose life is at least `NUDGE_MIN_TTL_S` (1 hour: five-minute caches are not
+  nudged, D2); shown `idle` or `done`; not "with you"; while the human is here, not a session of a
+  discussing topic (its `from`, its task's assignee) and not the orchestrator while any topic is
+  discussing (D17); the orchestrator and consultants only while the human is away, since they are
+  the sessions the human types into (D18); `context_tokens` at or over the floor, `nudge_floor`
+  (Settings › Context, 150,000 by default, 0 never; D7); and one of: the orchestrator, an expert, a
+  consultant (D4), or a worker whose task waits on `ci`, `pr-approval`, `pr-merge`, `topic N` or a
+  session, or is in To review waiting on `pr-approval` or `pr-merge` (D14). `build`, `release` and
+  `other` do not qualify.
+- **When**: from `NUDGE_LEAD_S` (600 s) before the cache's `until` to `NUDGE_MIN_LEFT_S` (300 s)
+  before it, never after: a post to a cold session causes the very rewrite it exists to avoid. A
+  machine waking from sleep past the window posts nothing. Main looks every `NUDGE_TICK_MS` (30 s)
+  over every mode-on project's sessions with a pane, shown or not, and reads the pane's state again
+  right before posting: anything but idle or done drops it for this tick, with no mark.
+- **Once per idle stretch.** A stretch starts at a turn end not all of whose openers are Menkar's
+  own posts. In memory, per session, a mark is set when a nudge is tried (a post not delivered is
+  logged and not retried in the stretch), by the away post and by `human_away`; a turn end whose
+  openers are not all own posts clears it, except the end of the turn that called `human_away`.
+  The first time in a run that a session with no mark is a candidate, its transcript is read back,
+  at most `NUDGE_SCAN_BYTES` (8 MiB), over the last turns opened only by own posts: one opened by
+  "[Menkar] Cache:" means the stretch was asked (`stretchNudged`). Past the bound, it was not: a
+  second nudge costs a read, a missed one may cost a rewrite.
+- **The post** goes alone, directly through `wakeSession`, never through the batcher or the
+  orchestrator's `orch:` key, and is not held behind a card (the re-check sends it only to an idle
+  pane). `wakeText` adds "[Menkar] ", the time, and the orchestrator's counts. Its words, by who
+  gets it (D19, `nudgeText`): "Cache: your prompt cache expires at about 15:05; your context is
+  212K tokens." and then, for the orchestrator and a consultant maintaining no skill, "If nothing
+  you hold needs this conversation, renew now with a handoff prompt (renew); otherwise answer
+  "stay"."; for a child, "… renew now with a handoff that carries your task (renew); your parent
+  agreed to this. Otherwise answer "stay"."; for a session maintaining a skill, "run
+  `menkar:distill`, then renew with a handoff …". The time is Claude Code's own `expires_at` (the
+  reading's `until` plus `CACHE_MARGIN_S`). The team block's renewing lines and the worker's and
+  orchestrator's skills say the cache line may ask (`docs/session-control.md`).
+- **Its turn is Menkar's own.** A turn opened only by team updates or cache posts (`ownPost` in
+  `src/core/sessions/lastreply.ts`) is passed over by `last_reply`, so a "stay" never replaces a
+  report, and its end wakes no parent and puts no inbox line (`onlyOwnPosts`, `route`). A pane
+  delivered such a post since its last turn end shows `idle` at that turn's end and raises no
+  notice until its openers are read; only if they were not all own posts does it turn `done`, with
+  its notice (`setQuietCheck`, `src/main/agentstate.ts`).
+- **The self-check**: after a nudged turn ends, its first request is read from the transcript
+  (`lastTurnRewrote`); one that wrote at least `REWRITE_SHARE` of its prompt arrived cold, and is
+  logged as a warning with the session and its tokens: the signal to raise `CACHE_MARGIN_S` and
+  `NUDGE_MIN_LEFT_S`.
+- **The orchestrator decides first** (decision 1.250, the human, 2026-12-13, topic 148): when a
+  child reports a long wait (`pr-approval`, `pr-merge`, a topic) past the floor, the orchestrator
+  decides then, reading that report, whether it renews with its task in the handoff; the direct
+  nudge to the child is the safety net. Menkar does not post a child's nudge to the orchestrator.
 
 ## Rejected
 

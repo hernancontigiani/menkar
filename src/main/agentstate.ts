@@ -196,6 +196,32 @@ function withServer(pane: AgentPane): WatchedPane {
   return runs ? { ...pane, serverRunning: () => runs.running(pane.id) } : pane
 }
 
+// Whether a pane's turn that just ended may be Menkar's own doing: null when Menkar posted nothing
+// of its own to it since its last turn end, else whether only those posts opened the turn.
+type QuietCheck = (paneId: string) => Promise<boolean> | null
+let quietCheck: QuietCheck = () => null
+
+export function setQuietCheck(check: QuietCheck): void {
+  quietCheck = check
+}
+
+// A turn only Menkar's own posts opened stays idle and raises no notice; any other turn ending
+// unseen turns done, late by the read.
+function settleQuiet(entry: Tracked, own: Promise<boolean>): void {
+  void own
+    .catch((error: unknown) => {
+      log.warn('a quiet turn end could not be read; it shows done', { pane: entry.pane.id, error })
+      return false
+    })
+    .then((isOwn) => {
+      if (isOwn || entry.state !== 'idle' || entry.pane.seen()) return
+      setState(entry, 'done')
+      notify(entry.pane, 'done').catch((error: unknown) =>
+        log.warn('agent notification failed', { error }),
+      )
+    })
+}
+
 function track(pane: AgentPane): void {
   if (tracked.has(pane.id)) return
   const entry: Tracked = {
@@ -204,8 +230,10 @@ function track(pane: AgentPane): void {
     watcher: new PaneWatcher(withServer(pane), (raw) => {
       const seen = pane.seen()
       const previous = entry.state
-      const next = nextShown(previous, raw, seen)
+      const quiet = raw === 'idle' && previous === 'working' && !seen ? quietCheck(pane.id) : null
+      const next = nextShown(previous, raw, seen, quiet !== null)
       setState(entry, next)
+      if (quiet) settleQuiet(entry, quiet)
       if (notifies(previous, next, seen) && (next === 'done' || next === 'blocked')) {
         notify(pane, next).catch((error: unknown) =>
           log.warn('agent notification failed', { error }),

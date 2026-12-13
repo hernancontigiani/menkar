@@ -2,7 +2,13 @@ import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { agentPaths } from '../../paths'
 import type { Badge, Details, Head, RecentMessage } from '../../sessions/details'
-import { lastReply, onlyTeamUpdates, reportClosedTurn } from '../../sessions/lastreply'
+import {
+  lastReply,
+  lastTurnRewrote,
+  onlyOwnPosts,
+  reportClosedTurn,
+  stretchNudged,
+} from '../../sessions/lastreply'
 import {
   applyNameLines,
   chunkLines,
@@ -176,6 +182,6 @@ export const catalog: SessionCatalog = {
   // The .jsonl alone: its sibling directory (subagents/, tool-results/) stays.
   trash: { target: (locator) => locator },
   transcript,
-  turnEnd: { onlyTeamUpdates, reportedTo: reportClosedTurn },
+  turnEnd: { onlyOwnPosts, reportedTo: reportClosedTurn, stretchNudged, lastTurnRewrote },
   close: null,
 }

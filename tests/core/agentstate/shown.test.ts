@@ -240,6 +240,28 @@ describe('notifications', () => {
   })
 })
 
+// Plan 50: a turn Menkar's own post may have opened ends quietly: idle, no notice, until its
+// openers are read.
+describe('a quiet turn end', () => {
+  test('working → idle while unseen, with own posts delivered → idle, no notice', () => {
+    const next = nextShown('working', 'idle', false, true)
+    expect(next).toBe('idle')
+    expect(notifies('working', next, false)).toBe(false)
+  })
+
+  test('without own posts delivered the same turn end is done, with its notice', () => {
+    const next = nextShown('working', 'idle', false, false)
+    expect(next).toBe('done')
+    expect(notifies('working', next, false)).toBe(true)
+  })
+
+  test('quiet changes nothing but a turn end', () => {
+    expect(nextShown('done', 'idle', false, true)).toBe('done')
+    expect(nextShown('working', 'working', false, true)).toBe('working')
+    expect(nextShown('working', 'blocked', false, true)).toBe('blocked')
+  })
+})
+
 describe('roll-up and counts', () => {
   test('AST-29 a tab shows its most urgent pane', () => {
     expect(rollup(['working', 'blocked'])).toBe('blocked')
