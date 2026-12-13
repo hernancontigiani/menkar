@@ -160,7 +160,10 @@ its kind — build, ci, release, pr-approval, pr-merge or other — with the det
 - **An expert may hold several tasks**, one in progress at a time: the orchestrator gives it
   another only while the current one waits on something outside, and never a third. For parallel
   work in its area, the orchestrator starts a worker that reads the expert's skill without
-  changing it; only the expert, its maintainer, keeps it up to date, with what the workers report.
+  changing it; only the expert, its maintainer, keeps it up to date. A session that learns
+  something for a skill it does not maintain writes it in the skill's `lessons/` folder, a file of
+  its own; the maintainer reads them when it distills, and with no maintainer the orchestrator
+  proposes a maintainer pass.
 
 ## Notifications, read-only tabs and handing sessions over
 
@@ -266,6 +269,8 @@ session, with who it is, its role and its parent), from the marks and the skills
 - `menkar:specialize`: a session that should become the expert of an area loads it to write down
   its role and its boundaries.
 - `menkar:distill`: a long-lived expert loads it when a task closes, to keep what it learned.
+- `menkar:maintain`: a fresh session started for one skill, holding its maintainer mark, loads it
+  to fold the lessons other sessions left in the skill's `lessons/` folder into the skill.
 
 ## Four profiles
 

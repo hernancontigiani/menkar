@@ -235,6 +235,8 @@ drwxrwxr-x 0/0               0 2026-12-12 13:07 ./opt/Menkar/resources/plugin/sk
 -rw-rw-r-- 0/0            2344 2026-12-12 13:07 ./opt/Menkar/resources/plugin/skills/specialize/where-knowledge-goes.md
 -rw-rw-r-- 0/0            2771 2026-12-12 13:07 ./opt/Menkar/resources/plugin/skills/specialize/role-skill-contents.md
 -rw-rw-r-- 0/0            6385 2026-12-12 13:07 ./opt/Menkar/resources/plugin/skills/specialize/SKILL.md
+drwxrwxr-x 0/0               0 2026-12-12 13:07 ./opt/Menkar/resources/plugin/skills/maintain/
+-rw-rw-r-- 0/0            3115 2026-12-12 13:07 ./opt/Menkar/resources/plugin/skills/maintain/SKILL.md
 -rw-rw-r-- 0/0             221 2026-12-12 13:07 ./opt/Menkar/resources/apparmor-profile
 -rw-rw-r-- 0/0         5608032 2026-12-12 13:07 ./opt/Menkar/resources/app.asar
 drwxrwxr-x 0/0               0 2026-12-12 13:07 ./opt/Menkar/locales/

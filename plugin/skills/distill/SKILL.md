@@ -18,7 +18,9 @@ compaction**: a compaction keeps the thread. If you were only asked to save what
 - If you have none, or yours has no role (its boundaries) or no admission criterion, it goes
   through `menkar:specialize` first, with the human, which adds them. Do not invent a place.
 - Read it whole before changing it, its **admission criterion** first: the skill's own rule for
-  what earns a line.
+  what earns a line. Then the files in its `lessons/` folder, left by sessions that loaded it read
+  only: judge each like your own lessons (step 2: into the skill only if it passes the criterion,
+  else documentation, memory, or dropped with its reason), and delete the file once handled.
 
 ## 2. Decide what goes where
 
@@ -36,6 +38,8 @@ place:
   the skill.
 - **Today's state** (open branches, locks held, who waits for what): your handoff prompt (step 5).
   Never the skill, never a file.
+- **A lesson for a skill you loaded read only**: a file of its own in a `lessons/` folder beside
+  its `SKILL.md` (create it if missing), `<YYYY-MM-DD>-<your name>.md`, named in your summary.
 - **What the skill keeps** is the role: its boundaries, its authority per action, what it does for
   each kind of request, whom to ask, what not to decide, its self-checks. Only what passes the
   admission criterion.

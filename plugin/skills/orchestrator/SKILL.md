@@ -192,3 +192,6 @@ and the code, a doc and the code, two reports of the same files). In a report, l
 - **When a session specializes**, check what it would own against the other roles' and raise any
   overlap with the human, who signs it; once they approve a role skill, ask them at once to make it
   that session's maintained one (Configure role…): otherwise it is never told it keeps it.
+- **When a skill's `lessons/` folder has files and no session maintains the skill**, raise a topic
+  proposing a maintainer pass. On the human's yes, start a fresh session with that task, its
+  prompt naming the skill and `menkar:maintain`; the human gives it the skill's maintainer mark.

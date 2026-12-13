@@ -61,10 +61,11 @@ test('TRM-2, PRJ-27, TRM-53 opening a member resumes it once; opening it again s
           `^--resume ${SESSION} --mcp-config \\{.+\\} --plugin-dir \\S+/plugin --settings \\S+/claude-settings/\\S+\\.json\\n$`,
         ),
       )
-    // Plan 33: the plugin folder exists and holds Menkar's four skills.
+    // Plan 33: the plugin folder exists and holds Menkar's five skills.
     const plugin = /--plugin-dir (\S+)/.exec(args(home))?.[1] ?? ''
     expect(readdirSync(join(plugin, 'skills')).sort()).toEqual([
       'distill',
+      'maintain',
       'orchestrator',
       'specialize',
       'worker',

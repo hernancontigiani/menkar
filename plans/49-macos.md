@@ -901,6 +901,10 @@ passed: 3 of 3, settled. Red, all of them block 7's list above: TRM-11, LOOK-56,
 (`preferences-rows.spec.ts:95`): the Font select never offered Menlo within 30 s ("did not find some options"),
 green in #77. For block 7: whether the font list can come late or without Menlo on a Mac.
 
+**#93's run on the Mac (plan 50 block 8):** the five above, and `codex-team.spec.ts:148` once: the resumed Codex
+worker's second start did not come within 15 s (green on Linux in the same run). For block 7: a slow runner or a
+real wait.
+
 ### Block 5 (menkar-t310, 2026-12-12)
 
 - Three probes on `macos-26` (runs 48988613909, 48989481383, 48990564331), each read before the next:

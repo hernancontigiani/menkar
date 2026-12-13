@@ -151,7 +151,7 @@ function checkContents(pkg, flavour) {
     `${APP}/resources/plugin/team/codex.md`,
     `${APP}/resources/plugin/team/opencode.md`,
     `${APP}/resources/plugin/team/cursor.md`,
-    ...['orchestrator', 'worker', 'distill', 'specialize'].map(
+    ...['orchestrator', 'worker', 'distill', 'specialize', 'maintain'].map(
       (skill) => `${APP}/resources/plugin/skills/${skill}/SKILL.md`,
     ),
     `${APP}/resources/app.asar.unpacked/node_modules/node-pty/build/Release/pty.node`,

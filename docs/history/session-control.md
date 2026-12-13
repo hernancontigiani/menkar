@@ -346,3 +346,11 @@ no team post reads nothing. A team update is a user line with `origin.kind` `pee
     `src/core/orchestration/topics.ts`).
     Stop does, never mid-turn, and marks it parked (`orchestration.parked`).
   team updates and cache posts (`ownPost`) — is passed over by `last_reply` and wakes nobody.
+
+## The skills plugin
+
+> Left on 2026-12-13: a fifth skill, maintain, and a skill's lessons go to its lessons/ folder (plan 50, block 9, task 339; decision 1.252).
+- **What it is:** `plugin/` in the repository, `.claude-plugin/plugin.json` named `menkar` and four
+  `menkar:orchestrator`, `menkar:worker`, `menkar:distill` and `menkar:specialize`.
+    resuming, the cap, experts with several tasks; the worker's skill: an expert's skill it loads
+    is read only, its lesson goes in the report (one maintainer per skill, 1.119).
