@@ -77,53 +77,6 @@ jobs:
           path: test-results/
           retention-days: 7
 
-  # The .dmg as a user gets it: built, checked from its mount, and four specs run on the app copied
-  # out of it, the way a person drags it to Applications.
+  # The .dmg as a user gets it, as a release builds it.
   package:
-    runs-on: macos-26
-    timeout-minutes: 40
-    steps:
-      # Full history: the bundle's build number is the commit count.
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      - run: npm run build
-        env:
-          MENKAR_FLAVOR_BUILD: menkar
-      # electron-builder skips signing in a pull request's build unless told. The identity is ad hoc
-      # and this workflow reaches no secret, so nothing is exposed by asking for it.
-      - run: node scripts/package.mjs --targets dmg
-        env:
-          CSC_FOR_PULL_REQUEST: 'true'
-      - run: node scripts/check-package-mac.mjs --record package-listing
-      # Into Applications, as a person drags it: anywhere else its integrations are refused.
-      - name: The app, out of the .dmg
-        run: |
-          mount=$(mktemp -d)
-          hdiutil attach -nobrowse -readonly -mountpoint "$mount" release/Menkar_*_arm64.dmg
-          ditto "$mount/Menkar.app" /Applications/Menkar.app
-          hdiutil detach "$mount"
-      - name: The screen's size
-        run: swift scripts/macos-screen.swift 1920 1080
-      # TRM-11 and TRM-23 fail on every Mac, packaged or not, and wait for plan 49's block 7 on a real
-      # Mac; the e2e job still runs them. Left out here, this job says whether the .dmg works.
-      - run: npx playwright test e2e/version.spec.ts e2e/terminal.spec.ts e2e/hangup.spec.ts e2e/integrations.spec.ts --grep-invert "TRM-11|TRM-23" --reporter=line
-        env:
-          MENKAR_E2E_EXECUTABLE: /Applications/Menkar.app/Contents/MacOS/menkar
-          MENKAR_E2E_ISOLATED: '1'
-          MENKAR_E2E_WORKERS: '1'
-      # Also when red: the .dmg and what its check read.
-      - if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: macos-dmg
-          path: |
-            release/*.dmg
-            package-listing/
-            test-results/
-          retention-days: 7
+    uses: ./.github/workflows/package-macos.yml

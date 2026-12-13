@@ -3,7 +3,7 @@
 # Fedora containers; the evidence is an artifact a release-reviewer reads. release.yml calls it on
 # a tag's packages. Run by hand on a ref, it is a rehearsal: it builds that ref's packages first,
 # and its result is never a release's. Either way the ref's documented install is tried too, on the
-# version already published.
+# version already published. A rehearsal also builds and checks the .dmg.
 name: release-check
 
 on:
@@ -111,6 +111,16 @@ jobs:
           path: ${{ runner.temp }}/packages/
           retention-days: 30
           if-no-files-found: error
+
+  # A rehearsal builds the .dmg too, as release.yml's package-mac does, so it is tried before a tag.
+  # The release check itself is Linux's: nothing below reads the Mac's files.
+  build-mac:
+    if: inputs.ref != ''
+    permissions:
+      contents: read
+    uses: ./.github/workflows/package-macos.yml
+    with:
+      ref: ${{ inputs.ref }}
 
   check:
     needs: build

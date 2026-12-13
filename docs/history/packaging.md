@@ -153,3 +153,12 @@ echo "deb [signed-by=/usr/share/keyrings/menkar-archive-keyring.gpg] https://dl.
 > Replaced 2026-12-12: node-pty's other platforms' prebuilds left the .deb and .rpm too (task 318). It was:
   rebuilt for Electron during the package build. Also the launcher,
   `build/Release`. The `.deb` and `.rpm` still carry all four.
+
+## The .dmg (macOS, Apple silicon)
+
+> Replaced 2026-12-12: one workflow, `package-macos.yml`, builds the `.dmg` for a pull request, a tag and a rehearsal; its artifacts and `SHA256SUMS-macos` (plan 49, block 6). It was:
+signs and packs it with the Mac's own tools. CI's `package` job in `checks-macos.yml` builds it on
+every pull request, checks it, and runs the version, terminal, hang-up and integrations specs on the
+app copied out of it (`MENKAR_E2E_EXECUTABLE`); the `.dmg` is that run's artifact `macos-dmg`.
+  there unless `CSC_FOR_PULL_REQUEST` is set, which the `package` job sets on its build step alone (the
+  identity is ad hoc and the workflow reaches no secret). electron-builder signs ad hoc only when asked

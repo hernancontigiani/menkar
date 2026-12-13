@@ -19,7 +19,7 @@ outlives a hang-up on macOS and Windows" and "The live Remote Control phone on m
 | The process table, the login shell's environment, the menu, the frame, closing and quitting | `docs/window.md` |
 | The `.dmg`, its signature, the `menkar` command, the release job | `docs/packaging.md` |
 | The macOS jobs, their time, what the suite does without `xvfb` | `docs/toolchain.md` |
-| The day on the real Mac, step by step | `docs/release-checklist.md` |
+| The day on the real Mac, step by step | `docs/release-checklist.md`, at block 7's close; it points to `scripts/real-mac/checks.md` for the list of checks, which stays beside the scripts (`set`, 2026-12-13) |
 | What each agent does on macOS | `docs/agent-versions.md` |
 | Intel, signing and notarizing, Homebrew, when not chosen | `docs/NOT_BUILT_YET.md`, each with its trigger. The two entries above are rewritten for Windows alone |
 | The human's answers | `plans/00-STATUS.md` §1, with their date |
@@ -336,6 +336,9 @@ was not found in its documentation. It becomes possible with b.
 - **a. "macOS 26 or later, on Apple silicon"; the word "experimental" goes when the real-Mac check
   passes, as 1.218 says (recommended).** It is what the CI runs. Electron itself starts from macOS 13.
 - b. macOS 15 or later: one more set of jobs, on `macos-15`.
+- **Built from it (decision 1.244, 2026-12-12):** the `.dmg` says so itself, `mac.minimumSystemVersion:
+  '26.0'`; `check-package-mac` asserts `LSMinimumSystemVersion` 26.0, and `tests/data/package/mac/` is
+  recorded again from a real Mac build (`packager`, task 318).
 
 **D8 — Closing the last window** (block 4)
 - **a. Menkar stays in the Dock with no sessions running, as Mac apps do (recommended);** Cmd+Q quits.
@@ -490,14 +493,14 @@ and `package:smoke` are green and the `.deb` lists the same files as before.
 
 Needs **D5 and D6**, and the result of tasks 287 and 289.
 
-- [ ] `package-mac` in `release.yml`, on the tag: build, check, specs, `SHA256SUMS-macos`, artifact.
-- [ ] `draft` attaches the Mac's files after checking their own sums, or does as D6 says.
-- [ ] The `.dmg.blockmap` electron-builder writes beside the `.dmg` stays out of the release: it serves
+- [x] `package-mac` in `release.yml`, on the tag: build, check, specs, `SHA256SUMS-macos`, artifact.
+- [x] `draft` attaches the Mac's files after checking their own sums, or does as D6 says.
+- [x] The `.dmg.blockmap` electron-builder writes beside the `.dmg` stays out of the release: it serves
       updates, and Menkar has none (`packager`, 2026-12-12).
-- [ ] `release-check.yml`'s rehearsal builds it too, so it is tried before a tag.
-- [ ] `tests/scripts/release-workflow.test.ts`: `publish.yml` names no `.dmg`, and `SHA256SUMS` lists
+- [x] `release-check.yml`'s rehearsal builds it too, so it is tried before a tag.
+- [x] `tests/scripts/release-workflow.test.ts`: `publish.yml` names no `.dmg`, and `SHA256SUMS` lists
       only the files it lists today.
-- [ ] The release-reviewer's skill and `docs/release-checklist.md` name the new evidence.
+- [x] The release-reviewer's skill and `docs/release-checklist.md` name the new evidence.
 - [ ] When D5's condition holds, `set` asks the human to add the checks to the ruleset.
 
 **Verification:** a rehearsal run by `set` (1.230) ends green with the `.dmg` and its sums among its
@@ -507,7 +510,7 @@ artifacts. With an injected failure in `package-mac`, the workflow's test shows 
 
 Needs **D10**, and block 6's rehearsal with a `.dmg`. The steps are in section 8.
 
-- [ ] Before the day: `scripts/real-mac/` (prepare, run, collect), tried on a runner as far as it goes,
+- [x] Before the day: `scripts/real-mac/` (prepare, run, collect), tried on a runner as far as it goes,
       and the list of checks with what each must show.
 - [ ] The day. Each check with its evidence in `$MENKAR_FILES`, under the worker's name.
 - [ ] The findings fixed, each with a test that fails without it when a runner can show it.
@@ -561,13 +564,17 @@ the real Mac or on the next one, open the app.
 2. Create an SSH key for this alone, kept outside the repository.
 3. **The day, early:** allocate the host, read its price, and start an instance with the newest macOS on
    it. It takes about 6 to 20 minutes to be ready. Allow SSH from your address only.
-4. Give `set` the address and the key's path. The worker connects as `ec2-user`, sets up Screen Sharing
+4. Give `set` the address and the key's path. The worker sends the scripts and the `.dmg`
+   (`scripts/real-mac/collect.sh send`), runs `prepare.sh` as `ec2-user`, which turns Screen Sharing on,
    and tells you the tunnel's command. You set that user's password yourself, with `sudo passwd ec2-user`.
 5. Through the screen, log in to each agent once. Claude Code and Cursor keep the login in the Keychain,
    so log in from the desktop and not over SSH; a password question from the Keychain is yours to answer.
 6. Answer what only a person can: Open Anyway, and the permission prompts.
-7. **At the end:** log out of the four agents, terminate the instance, and release the host once its 24
-   hours have passed. Terminating alone does not end the charge. Delete the key.
+7. **At the end:** the worker brings the evidence back (`collect.sh fetch`), then runs `collect.sh
+   teardown`: it logs the four agents out, deletes their Keychain items, and removes the app, the agents
+   and `~/real-mac`, and lists what it could not. A Keychain item it lists is yours to delete through the
+   screen. Then terminate the instance, and release the host once its 24 hours have passed. Terminating
+   alone does not end the charge. Delete the key.
 
 AWS pauses the charge while it cleans the host after a stop, up to 4.5 hours on Apple silicon, and no
 instance starts meanwhile: **do not stop the instance during the day**. Don't turn on FileVault: the
@@ -856,8 +863,8 @@ block's run on, read there 3 times out of 3.
 **3.7, from the facts' probe (run 48982316834, 2026-12-12):**
 - `afplay` played Tink.aiff to its end in 2391 ms, exit 0: it is started and not waited on, one at a time for
   each sound (`src/main/platform/sound.ts`), as `paplay` now is on Linux.
-- The sounds, my choice (`set`, 2026-12-12; the human may pick others): Ping.aiff for a blocked session, a call
-  to look, and Glass.aiff for a done one, a soft close.
+- The sounds: Ping.aiff for a blocked session, a call to look, and Glass.aiff for a done one, a soft close.
+  Proposed as my choice; kept by the human (decision 1.244, 2026-12-12).
 - `queryLocalFonts()` in a window loaded from a file: 528 fonts in 180 families, with no gesture, with one, and
   with a handler, which was asked `check local-fonts` alone: nothing asks a person. The families whose i and W
   are as wide: Andale Mono, Ayuthaya, Courier New, Menlo, Monaco, PT Mono and Wingdings 2. Wingdings 2 draws
@@ -887,6 +894,9 @@ languages, is taken while the view still loads, on main as well: it is not this 
 closed Menkar works on the Mac too. FIL-14, LOOK-13's twin and PRF-7's twin passed. `cursor.spec.ts:570`: 2 of 3.
 Red, for block 7: the five above, and TRM-23/24, whose find bar did not scroll to its match (green in #76).
 
+**#79's run on the Mac (48994829049):** `unit` green (the package targets' default is Linux's). `cursor.spec.ts:570`
+passed: 3 of 3, settled. Red, all of them block 7's list above: TRM-11, LOOK-56, `ui-size`, `work-view` ×2.
+
 ### Block 5 (menkar-t310, 2026-12-12)
 
 - Three probes on `macos-26` (runs 48988613909, 48989481383, 48990564331), each read before the next:
@@ -911,3 +921,57 @@ still runs them.
 Linux's packages with block 5: the release rehearsal 48992347971 built `.deb` 319 entries and `.rpm` 323, as
 main's last rehearsal (48084343016) did; `package:check` passed on both. The `.deb` was also compared file by
 file, modes included, in clean clones: the same.
+
+### Block 6 (menkar-t310, 2026-12-12)
+
+- **One workflow for the `.dmg`, `package-macos.yml`** (`packager` and `set`, 2026-12-12), called by
+  `checks-macos.yml`'s `package`, `release.yml`'s `package-mac` and `release-check.yml`'s `build-mac` (a
+  rehearsal only): the Mac's steps in one place, not three copies that drift. `contents: read`, no secret, no
+  environment, asserted by a test. `CSC_FOR_PULL_REQUEST` only on a pull request's build (`packager`).
+- Its artifacts: `packages-macos-<label>` (`Menkar_<version>_arm64.dmg`, `Menkar_arm64.dmg`, `SHA256SUMS-macos`,
+  each named, so no `.blockmap`) and `package-check-macos-<label>` (`package-listing/`, `test-results/`, also when
+  red); the label is the tag, or the commit's first 8 hex digits. A pull request's run no longer has `macos-dmg`.
+  `SHA256SUMS-macos` is checked on the Mac before the upload, and again in `draft`.
+- **D6a:** `draft` needs `package-mac` and runs when it failed. A red Mac, or Mac files that fail their sums,
+  leave the `.dmg` out, with a warning and a line in the step summary. `release-workflow.test.ts` runs the draft
+  step's own script with a `gh` that records its arguments: a green Mac, a red one, tampered files. Linux's jobs
+  and their names are unchanged; `draft` is the only one that waits for the Mac. `SHA256SUMS` and `publish.yml`
+  name no Mac file.
+- **Missed in block 5:** no check read what the `.dmg`'s `app.asar` holds. `mac.files` held only an exclusion,
+  so electron-builder added `**/*` and the `.dmg` of #78 carried the whole repository (1718 entries). Found by
+  `packager`; its task 318 fixes `mac.files`, adds the `app.asar` rule to `check-package-mac` and records the data
+  again.
+
+
+### Block 7, the preparation (menkar-t310, 2026-12-13)
+
+- `scripts/real-mac/`: `prepare.sh` and `run.sh` run on the Mac, `collect.sh` (`send`, `fetch`, `teardown`) on the
+  human's machine, and `teardown.sh`, streamed to the Mac by `collect.sh teardown`. The host and the key are
+  arguments. `checks.md` holds the checks: each row of section 8 has an id, plus `run.sh`'s steps.
+- The agents are installed by the consultants' answers of 2026-12-13, each at its descriptor's validated version
+  (a test keeps them equal), each against a sum. Claude Code: its installer, which checks the binary against the
+  version's manifest itself; prepare also compares the binary with the manifest and reads its signature. The
+  manifest's GPG signature is not checked, since a stock Mac has no `gpg`. Codex: the standalone package against
+  a pinned sum. OpenCode 2: the release's zip against a pinned sum, because its installers check nothing. Cursor:
+  its installer's own steps at the pinned version, against the `.sha256` beside the tarball, which Cursor serves
+  but does not document. Claude Code is kept at its version with `DISABLE_UPDATES=1`. Cursor's TUI may still
+  update itself (1.213): AGENT-1 reads `--version` again.
+- **Not as the shape said:** prepare installs no app. DMG-1 installs it, from Safari, so its first opening is
+  Gatekeeper's real one. The `.dmg` is served by `python3 -m http.server` on the Mac.
+- `run.sh` does not resize the screen, since the human watches it. A spec that fails on the window's size is run
+  again after `macos-screen.swift`.
+- The specs need ec2-user logged in on the screen. `run.sh` checks the console's user and skips them otherwise.
+- **Tried on a runner**, two probes on `macos-26` (macOS 26.7.3), with the scripts as the human will run them,
+  without Screen Sharing and with no agent logged in:
+  - **49113327351:** prepare stopped at its own signature check. `codesign -dv` prints no `Authority` line; it
+    takes `-dvv`. Fixed.
+  - **49114254517, green:**
+    - prepare checked the `.dmg`'s sums and Node v22.24.0's. It installed Claude Code 2.1.346, codex-cli 0.169.0,
+      opencode v2.5.1 and cursor-agent 2026.11.13-eacade1, each passing its sum.
+    - The login shell found all four, with `DISABLE_UPDATES=1`.
+    - `run.sh`: facts, package and app passed. The app is `Signature=adhoc`, "valid on disk", and Gatekeeper
+      answers "rejected".
+    - `reds` failed on TRM-11, LOOK-56, `ui-size` and `work-view` ×2, the hosted Macs' known reds. TRM-23 and
+      TRM-59 passed. `packaged`: 45 passed, 4 skipped, and TRM-11 failed.
+    - teardown left nothing.
+  - **Not tried on a runner:** Screen Sharing, `collect.sh` (no ssh) and every by-hand check.

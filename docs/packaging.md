@@ -553,13 +553,19 @@ sudo dnf install ./menkar.x86_64.rpm
 
 `node scripts/package.mjs --targets dmg` builds `Menkar_<version>_arm64.dmg`, on a Mac alone: a Mac
 builds it by default and nothing else, and Linux refuses it with a sentence, since electron-builder
-signs and packs it with the Mac's own tools. CI's `package` job in `checks-macos.yml` builds it on
-every pull request, checks it, and runs the version, terminal, hang-up and integrations specs on the
-app copied out of it (`MENKAR_E2E_EXECUTABLE`); the `.dmg` is that run's artifact `macos-dmg`.
+signs and packs it with the Mac's own tools. `package-macos.yml` builds it on every pull request
+(`checks-macos.yml`), on a tag (`release.yml`'s `package-mac`) and in a rehearsal, checks it, and
+runs the version, terminal, hang-up and integrations specs on the app copied into `/Applications`
+(`MENKAR_E2E_EXECUTABLE`). The `.dmg`, its fixed-name copy `Menkar_arm64.dmg` and `SHA256SUMS-macos`
+are the run's artifact `packages-macos-<tag or sha8>`; what the check read, `package-check-macos-<…>`.
+`SHA256SUMS-macos` is a file of its own: `SHA256SUMS` lists the Linux packages alone, since
+`publish.yml` checks it strictly on the files it downloads. The `.dmg.blockmap` serves updates Menkar
+does not have, and stays out of the artifact and the release.
 
 - **Signed ad hoc** (`identity: '-'`), in a pull request's build too: electron-builder skips signing
-  there unless `CSC_FOR_PULL_REQUEST` is set, which the `package` job sets on its build step alone (the
-  identity is ad hoc and the workflow reaches no secret). electron-builder signs ad hoc only when asked
+  there unless `CSC_FOR_PULL_REQUEST` is set, which `package-macos.yml` sets on a pull request's
+  build step alone (the identity is ad hoc and the workflow reaches no secret). electron-builder
+  signs ad hoc only when asked
   by that name. Every
   binary, `spawn-helper` included, carries the ad-hoc signature with the hardened runtime, and
   `codesign --verify --deep --strict` passes on the bundle. Gatekeeper still asks the person once,

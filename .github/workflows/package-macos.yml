@@ -1,0 +1,106 @@
+# The .dmg as a user gets it: built, checked from its mount, a few specs run on the app copied into
+# Applications, then its fixed-name copy and SHA256SUMS-macos. One workflow for a pull request
+# (checks-macos.yml), a tag (release.yml) and a rehearsal (release-check.yml), so the three cannot
+# drift. It reaches no secret and no environment: what it builds is signed ad hoc.
+name: package-macos
+
+on:
+  workflow_call:
+    inputs:
+      ref:
+        description: The commit, branch or tag to build; empty, the caller's own
+        type: string
+        required: false
+        default: ''
+      label:
+        description: The artifacts' suffix; empty, the commit's first 8 hex digits
+        type: string
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      # Full history: the bundle's build number is the commit count.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+          fetch-depth: 0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - name: The version and the artifacts' names
+        id: names
+        env:
+          LABEL: ${{ inputs.label }}
+        run: |
+          label="${LABEL:-$(git rev-parse --short=8 HEAD)}"
+          {
+            echo "version=$(node -p "require('./package.json').version")"
+            echo "packages=packages-macos-$label"
+            echo "evidence=package-check-macos-$label"
+          } >> "$GITHUB_OUTPUT"
+      - run: npm ci
+      - run: npm run build
+        env:
+          MENKAR_FLAVOR_BUILD: menkar
+      # electron-builder skips signing in a pull request's build unless told; a tag's or a
+      # rehearsal's build is not one.
+      - run: node scripts/package.mjs --targets dmg
+        env:
+          CSC_FOR_PULL_REQUEST: ${{ github.event_name == 'pull_request' && 'true' || '' }}
+      - run: node scripts/check-package-mac.mjs --record package-listing
+      # Into Applications, as a person drags it: anywhere else its integrations are refused.
+      - name: The app, out of the .dmg
+        env:
+          VERSION: ${{ steps.names.outputs.version }}
+        run: |
+          mount=$(mktemp -d)
+          hdiutil attach -nobrowse -readonly -mountpoint "$mount" "release/Menkar_${VERSION}_arm64.dmg"
+          ditto "$mount/Menkar.app" /Applications/Menkar.app
+          hdiutil detach "$mount"
+      - name: The screen's size
+        run: swift scripts/macos-screen.swift 1920 1080
+      # TRM-11 and TRM-23 fail on every Mac, packaged or not, and wait for plan 49's block 7 on a real
+      # Mac; the e2e job still runs them. Left out here, this job says whether the .dmg works.
+      - run: npx playwright test e2e/version.spec.ts e2e/terminal.spec.ts e2e/hangup.spec.ts e2e/integrations.spec.ts --grep-invert "TRM-11|TRM-23" --reporter=line
+        env:
+          MENKAR_E2E_EXECUTABLE: /Applications/Menkar.app/Contents/MacOS/menkar
+          MENKAR_E2E_ISOLATED: '1'
+          MENKAR_E2E_WORKERS: '1'
+      # The site's link to the latest release's .dmg never changes. Each file is named, so the
+      # .dmg.blockmap, which serves updates Menkar does not have, stays out. The sums are checked
+      # here too: a wrong line fails on the Mac, not in the draft.
+      - name: The fixed-name copy and SHA256SUMS-macos
+        env:
+          VERSION: ${{ steps.names.outputs.version }}
+        run: |
+          cd release
+          cp "Menkar_${VERSION}_arm64.dmg" Menkar_arm64.dmg
+          shasum -a 256 "Menkar_${VERSION}_arm64.dmg" Menkar_arm64.dmg > SHA256SUMS-macos
+          shasum -a 256 --check --strict SHA256SUMS-macos
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ steps.names.outputs.packages }}
+          path: |
+            release/Menkar_${{ steps.names.outputs.version }}_arm64.dmg
+            release/Menkar_arm64.dmg
+            release/SHA256SUMS-macos
+          retention-days: 30
+          if-no-files-found: error
+      # Also when red: what the check read and what the specs left.
+      - if: ${{ !cancelled() && steps.names.outcome == 'success' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ steps.names.outputs.evidence }}
+          path: |
+            package-listing/
+            test-results/
+          retention-days: 30
+          if-no-files-found: warn
