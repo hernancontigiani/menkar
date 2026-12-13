@@ -29,13 +29,20 @@ export function limitChanged(sessionId: string): void {
 // In whole percent, as OpenCode's footer shows it; with no limit known it shows none, nor does
 // Menkar.
 export function readingOf(
-  use: { readonly tokens: number; readonly limit: number | null } | null,
+  use: {
+    readonly tokens: number
+    readonly limit: number | null
+    readonly at?: number | null
+  } | null,
 ): Reading | null {
   if (use === null || use.limit === null) return null
   return {
     percentage: Math.round((use.tokens / use.limit) * 100),
     window: use.limit,
     source: 'statusline',
+    tokens: use.tokens,
+    baseline: 0,
+    ...(typeof use.at === 'number' ? { activeAt: use.at / 1000 } : {}),
   }
 }
 
@@ -45,9 +52,9 @@ export const context: ContextSource = {
     try {
       const use = await dbReads().ask({ op: 'context', ...parse(locator) })
       if (use === UNREADABLE || use === null) return null
-      const { tokens, folder, provider, model } = use
+      const { tokens, at, folder, provider, model } = use
       if (!folder || !provider || !model) return null
-      return readingOf({ tokens, limit: limitOf(sessionId, folder, provider, model) })
+      return readingOf({ tokens, at, limit: limitOf(sessionId, folder, provider, model) })
     } catch (error) {
       log.warn("an OpenCode session's context could not be read", { error })
       return null

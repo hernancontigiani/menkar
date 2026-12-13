@@ -11,7 +11,7 @@ didn't, one step at a time, and keep what they decide where the project keeps it
    folder this skill came from, one level up from `skills/`). It says what the mode is, the four
    profiles, the marks, topics and tasks, and what a project writes down for its orchestrator.
 2. **Read the project**: its `CLAUDE.md` and the docs it points to, its memory, and
-   `list_sessions` for the sessions there are.
+   `list_sessions { all: true }` for the sessions there are, running or not.
 3. **Show the human every session first** ("I see these N sessions: …"), then **go through them**
    one by one: what each one does, whether it has
    work in flight with them, and which profile fits — an expert or a generalist worker (under

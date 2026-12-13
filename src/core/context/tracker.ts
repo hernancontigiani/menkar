@@ -1,4 +1,4 @@
-import { type Reading, readingFor, sameReading } from './reading'
+import { type Reading, readingFor, sameForSnapshot, sameReading } from './reading'
 
 // The readings of the sessions the app shows, kept current as the statusline writes. At most one
 // read is in flight per session: requests that arrive meanwhile cost exactly one more read when it
@@ -9,6 +9,7 @@ export class ReadingTracker {
   private readonly inFlight = new Set<string>()
   private readonly again = new Set<string>()
   private readonly listeners = new Set<(sessionId: string, reading: Reading | null) => void>()
+  private readonly snapshotListeners = new Set<(sessionId: string) => void>()
 
   constructor(
     private readonly read: (sessionId: string, transcript: string) => Promise<Reading | null> = (
@@ -39,10 +40,16 @@ export class ReadingTracker {
     for (const sessionId of this.transcripts.keys()) void this.request(sessionId)
   }
 
-  // Fires when a session's reading changes in any field; an unchanged one fires nothing.
+  // Fires when what a window draws of a session's reading changes; an unchanged one fires nothing.
   onChange(listener: (sessionId: string, reading: Reading | null) => void): () => void {
     this.listeners.add(listener)
     return () => this.listeners.delete(listener)
+  }
+
+  // Fires when what main's snapshot carries of a session's reading changes, drawn or not.
+  onSnapshotChange(listener: (sessionId: string) => void): () => void {
+    this.snapshotListeners.add(listener)
+    return () => this.snapshotListeners.delete(listener)
   }
 
   request(sessionId: string): Promise<void> {
@@ -55,11 +62,13 @@ export class ReadingTracker {
     this.inFlight.add(sessionId)
     return this.read(sessionId, transcript)
       .then((reading) => {
-        if (!sameReading(this.readings.get(sessionId) ?? null, reading)) {
-          this.readings.set(sessionId, reading)
+        const before = this.readings.get(sessionId) ?? null
+        this.readings.set(sessionId, reading)
+        if (!sameReading(before, reading)) {
           for (const listener of this.listeners) listener(sessionId, reading)
-        } else {
-          this.readings.set(sessionId, reading)
+        }
+        if (!sameForSnapshot(before, reading)) {
+          for (const listener of this.snapshotListeners) listener(sessionId)
         }
       })
       .finally(() => {

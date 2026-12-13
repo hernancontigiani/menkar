@@ -106,6 +106,19 @@ ends a turn. The skills that teach agents to use these tools ship with Menkar as
     `start_session { folder }` accepts, so the orchestrator starts a worker in another repository
     without a refused call. Both are there with the mode on and off; a snapshot an older Menkar
     wrote reads as null and `[]`.
+    **Running sessions by default** (decisions 1.247, 1.248 and 1.249): the answer lists in full only
+    the sessions with a pane (an ordinary tab, the background or the peek; not a saved tab of a
+    project not shown since start), and `not_running` counts the ones it left out. `all: true`
+    adds every stopped session that is not hidden as a short row (`name`, `role`, `parent`,
+    `parked`, `context`, `context_tokens`, `folder`; decision 1.249); `hidden: true` implies `all`
+    and adds the hidden ones in full. The answer is compact JSON.
+    Each full row also carries the context's facts: `context_tokens`, `context_level` (`ok`,
+    `warn`, `full`, from the ring's thresholds; computed in main, which has the settings, and
+    null with no reading), `last_active` (local `YYYY-MM-DD HH:MM` of the last reply),
+    `cache` (`"warm until HH:MM"`, `"cold"`, or null when the agent gives no cache) and
+    `cache_ttl` (`"5m"`, `"1h"`, else minutes). The snapshot carries numbers; the MCP server and
+    main both word them at the moment of the answer (`listSessionsText`), so no snapshot is
+    rewritten when a cache expires. A change of the ring's thresholds republishes the snapshots.
   - **`last_reply { name }`:** the last text a session of the caller's project replied. It is read
     from the end of its transcript (`src/core/sessions/lastreply.ts`, read only, in chunks, never
     the whole file) and cut to its first `REPLY_MAX_CHARS` with a note. When the session has not

@@ -64,8 +64,8 @@ export function startContextReadings(): () => void {
     for (const window of BrowserWindow.getAllWindows()) {
       if (!window.isDestroyed()) window.webContents.send('context:reading', { sessionId, reading })
     }
-    snapshotsChanged()
   })
+  const stopSnapshots = tracker.onSnapshotChange(() => snapshotsChanged())
   let watcher: FolderWatch | null = null
   try {
     watcher = platform().watch(dir, { rereadMs: REREAD_MS }, (name) => {
@@ -82,6 +82,7 @@ export function startContextReadings(): () => void {
   }
   return () => {
     stopChanges()
+    stopSnapshots()
     watcher?.close()
   }
 }

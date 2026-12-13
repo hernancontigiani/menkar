@@ -1,5 +1,6 @@
 import { stat } from 'node:fs/promises'
 import type { Reading } from '../../context/types'
+import { parseSeconds } from '../../usage/transcript'
 import { field, parseLine, type ReadRange, readRange, TAIL_BYTES } from '../shared/jsonl'
 import type { ContextSource } from '../types'
 
@@ -32,7 +33,15 @@ function lastCount(text: string): Reading | null {
     const used = field(field(info, 'last_token_usage'), 'total_tokens')
     if (typeof window !== 'number' || !Number.isInteger(window) || window <= 0) continue
     if (typeof used !== 'number' || !Number.isFinite(used)) continue
-    return { percentage: usedPercent(used, window), window, source: 'statusline' }
+    const at = parseSeconds(line.timestamp)
+    return {
+      percentage: usedPercent(used, window),
+      window,
+      source: 'statusline',
+      tokens: used,
+      baseline: BASELINE_TOKENS,
+      ...(at === null ? {} : { activeAt: at }),
+    }
   }
   return null
 }

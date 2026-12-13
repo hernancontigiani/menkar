@@ -31,7 +31,12 @@ export const SESSION_KEYS = [
   'window',
   'input_tokens',
   'updated_at',
+  'cache_ttl',
+  'cache_expires_at',
 ] as const
+
+// The prompt cache's lives Claude Code reports, in seconds; any other is not taken.
+const CACHE_TTLS: Readonly<Record<string, number>> = { '5m': 300, '1h': 3600 }
 
 // The keys of one usage line; the usage report reads some of them.
 export const USAGE_KEYS = [
@@ -88,10 +93,14 @@ function get(payload: Payload, ...keys: string[]): unknown {
   return value ?? null
 }
 
+const isNumber = (value: unknown): value is number =>
+  typeof value === 'number' && Number.isFinite(value)
+
 export function sessionRecord(
   payload: Payload,
   stamp: string,
 ): Record<(typeof SESSION_KEYS)[number], unknown> {
+  const expires = get(payload, 'prompt_cache', 'expires_at')
   return {
     session_id: get(payload, 'session_id'),
     session_name: get(payload, 'session_name'),
@@ -102,7 +111,15 @@ export function sessionRecord(
     window: get(payload, 'context_window', 'context_window_size'),
     input_tokens: get(payload, 'context_window', 'total_input_tokens'),
     updated_at: stamp,
+    cache_ttl: cacheTtl(get(payload, 'prompt_cache', 'ttl')),
+    cache_expires_at: isNumber(expires) ? expires : null,
   }
+}
+
+function cacheTtl(ttl: unknown): number | null {
+  return typeof ttl === 'string' && Object.hasOwn(CACHE_TTLS, ttl)
+    ? (CACHE_TTLS[ttl] ?? null)
+    : null
 }
 
 export function usageRecord(
@@ -134,9 +151,6 @@ function fixed(value: number, digits: number): string {
       : Math.round(scaled)
   return (rounded / 10 ** digits).toFixed(digits)
 }
-
-const isNumber = (value: unknown): value is number =>
-  typeof value === 'number' && Number.isFinite(value)
 
 // Menkar's own bar: the session's name, else the start of its id; its context and its cost since its
 // last compaction, or in all while that is not known.

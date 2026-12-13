@@ -91,6 +91,31 @@ Integrations page are still `docs/spec/context.md` until they are built.
   in flight per session, plus one re-read. Main watches the sessions folder and sends every window
   `context:reading`. The window calls `trackContext(sessionId, transcript)` for each session it
   shows.
+  - **What a reading carries** (2026-12-13): beside the percentage, the window and the
+    source that the ring draws, the context in `tokens` (the fresh report's `input_tokens`, else
+    the estimate's sum), the `baseline` the agent's percentage leaves out (0 but for Codex's
+    12,000), `activeAt` (the last main-chain assistant message, in Unix seconds) and `cache`
+    (`until`, `ttl`, in seconds). Each agent fills what it can in its own kit: OpenCode its last
+    step's tokens and the step's `time.completed`; Codex its last token count's tokens and
+    timestamp; only Claude gives `cache`.
+  - **The cache, Claude Code's report first.** The statusline writes `prompt_cache.ttl` as
+    `cache_ttl` (`"5m"` 300, `"1h"` 3600, anything else null) and `prompt_cache.expires_at` as
+    `cache_expires_at` (a finite number, else null); both null before the first response or on an
+    older Claude Code, and the statusline never fails on them. A fresh report with both gives
+    `until = cache_expires_at − CACHE_MARGIN_S` (60): Claude Code counts the expiry from the
+    response, and the server refreshed the cache when it read the request.
+  - **The fallback** (no fresh report with them): from the same tail read, skipping subagent
+    (`isSidechain`) records, whose cache is their own, the last assistant message that wrote the
+    cache gives the life: a 1-hour part and no 5-minute part is 3600, anything else 300, the
+    shorter so it is never said warm too long; `until` is that message's time plus the life, less
+    the margin. A write before the tail is not looked for. No write at all gives `cache: null`.
+    The prompt suggestion refreshes the cache with no record (measured by `claude-cli`), so the
+    reading can under-state the life, the safe side.
+  - **Who is told.** The windows are pushed a reading only when what they draw changes
+    (`sameReading`: percentage, window, source), not at every reply. Main's snapshot is republished
+    when the tokens to the thousand, `activeAt` or the cache change (`sameForSnapshot`,
+    `ReadingTracker.onSnapshotChange`), through its 250 ms debounce. Warm or cold is never written:
+    the reader of `until` decides at its own moment.
 - **The window a Claude percentage counts against** (the human, 2026-12-07: Menkar follows Claude
   Code, so the percentage says how close the session is to compacting). Since 2.1.336 that is the
   auto-compact window, which the status line does not report; `context_window_size` stays the
@@ -134,12 +159,13 @@ Integrations page are still `docs/spec/context.md` until they are built.
     folder is normally loaded already. A stopped or parked session shows what is known, and its
     folder is never asked for on its account.
   - **What is kept:** a limit learned stays in memory when its server stops, so a session then
-    stopped or parked keeps its figure in `list_sessions`. Only a full list from a later request
-    replaces it, never an empty or a failed one. A limit the user changes in their configuration
-    shows once the server starts again.
+    stopped or parked keeps its figure in `list_sessions { all: true }`. Only a full list from a
+    later request replaces it, never an empty or a failed one. A limit the user changes in their
+    configuration shows once the server starts again.
   - **No reading** while the limit is not known: no server has answered for the folder since Menkar
     started (a session stopped or parked since before a restart has a null `context` in
-    `list_sessions`, unless an open one shares its folder; a tab whose server cannot start has no
+    `list_sessions { all: true }`, unless an open one shares its folder; a tab whose server cannot
+    start has no
     ring), or the server does not list the
     model. Accepted on 2026-12-11, rather than a second source that could be stale.
   - `GET /api/session/<id>/context` was not used: it answers the window's messages, not a figure.

@@ -28,9 +28,9 @@ so a wrong doc or memory is caught at once:
 - your shape (below), and why;
 - the project's rules on working trees, on who commits, and on pushing;
 - where it keeps decisions and open topics;
-- the experts and consultants, with their areas: in Menkar's orchestration mode, `list_sessions`
-  gives each session's `role` and `parent` — a session with a role under you is an expert, a loose
-  one with a role a consultant; otherwise, the ones the human names;
+- the experts and consultants, with their areas: in the orchestration mode, `list_sessions` gives
+  each session's `role` and `parent` (`all: true` adds the ones not running) — one with a role
+  under you is an expert, a loose one with a role a consultant; otherwise, the ones the human names;
 - anything else you will act on that you read rather than were told.
 
 Write "not found" for what you did not find, and ask; don't fill it in. When the human says a
@@ -52,8 +52,8 @@ or a compaction**, say only what changed, and never in the middle of a topic.
   for it explicitly** in the chat; never to take over a session on your own.
 - How the team talks: the "Your team in Menkar" section of your instructions; if you have none,
   read `team/common.md` and `team/claude.md` in Menkar's plugin folder (one level up from
-  `skills/`). A name unreachable for a moment may be renewing; look with `list_sessions` before
-  you take it as gone. If it is gone, record what was pending with it; don't guess a name.
+  `skills/`). A name unreachable for a moment may be renewing: look in `list_sessions { all: true }`
+  before you take it as gone. If it is gone, record what was pending with it; don't guess a name.
 
 ## Find your shape
 
@@ -134,7 +134,7 @@ waiting_on becomes "topic N": tell the session), and a topic to discuss (take it
 
 Everything else comes **from your inbox**, unseen by the human, with any next prompt or `inbox`
 (call it on "N more: call inbox."); act on what needs it, silent on the rest. After a restart it
-holds only the tasks to review: read `task_list`, `topic_list` and `list_sessions`.
+holds only the tasks to review: read `task_list`, `topic_list` and `list_sessions { all: true }`.
 
 - **"The human took control of ‹name›"**: give it nothing until "The human handed ‹name› back".
 - **"The human is away"**: events go to topics or the status file, not a chat summary; a blocking

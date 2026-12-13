@@ -2,15 +2,16 @@ import { createInterface } from 'node:readline'
 import { pathToFileURL } from 'node:url'
 import { descriptorOf } from '../agents/descriptors'
 import { type AgentId, DEFAULT_AGENT, parseAgentId } from '../agents/ids'
+import { now } from '../clock'
 import {
   AGENT_ENV,
   type Caller,
   type ControlAnswer,
   callMenkar,
+  listSessionsText,
   menkarAlive,
   NOT_RUNNING,
   readShape,
-  sessionsAnswer,
   snapshotOfPane,
 } from './files'
 import { answer, type ServerContext } from './protocol'
@@ -23,11 +24,14 @@ import { answer, type ServerContext } from './protocol'
 
 const NOT_LISTED = 'This session is not in a Menkar project yet; try again in a moment.'
 
-async function listSessions(pane: string): Promise<ControlAnswer> {
+async function listSessions(
+  pane: string,
+  args: Readonly<Record<string, unknown>>,
+): Promise<ControlAnswer> {
   if (!(await menkarAlive())) return { ok: false, text: NOT_RUNNING }
   const snapshot = await snapshotOfPane(pane)
   if (!snapshot) return { ok: false, text: NOT_LISTED }
-  return { ok: true, text: sessionsAnswer(snapshot) }
+  return { ok: true, text: listSessionsText(snapshot, args, now()) }
 }
 
 export function serverContext(pane: string | null, agent: AgentId = DEFAULT_AGENT): ServerContext {
@@ -37,7 +41,7 @@ export function serverContext(pane: string | null, agent: AgentId = DEFAULT_AGEN
     shape: () => readShape(agent),
     call: (tool, args, caller: Caller = { pane: pane ?? '' }) =>
       'pane' in caller && tool === 'list_sessions'
-        ? listSessions(caller.pane)
+        ? listSessions(caller.pane, args)
         : callMenkar({ caller, tool, args }),
   }
 }

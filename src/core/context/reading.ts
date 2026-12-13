@@ -17,6 +17,8 @@ export const CONTEXT_READ_KEYS = [
   'input_tokens',
   'model',
   'updated_at',
+  'cache_ttl',
+  'cache_expires_at',
 ] as const
 
 // The transcript never says the window's size: a session that never reported is estimated over
@@ -24,6 +26,12 @@ export const CONTEXT_READ_KEYS = [
 export const DEFAULT_WINDOW = 200_000
 // The last assistant message is almost always in the last few lines.
 const TAIL_BYTES = 256 * 1024
+// Taken off the cache's expiry: Claude Code counts it from the response, and the server refreshed
+// the cache when it read the request, up to a long answer earlier.
+export const CACHE_MARGIN_S = 60
+// A cache write's life when its 5-minute part is not nil, or when it has no split at all.
+const SHORT_TTL_S = 300
+const LONG_TTL_S = 3600
 
 export {
   DEFAULT_THRESHOLDS,
@@ -52,7 +60,16 @@ function tokens(value: unknown): number {
   return Number.isFinite(n) ? Math.trunc(n) : 0
 }
 
-function assistantUsage(line: string): { tokens: number; at: number } | null {
+interface Assistant {
+  readonly tokens: number
+  readonly at: number
+  // The cache's life this message's write gives it, or null when it wrote nothing.
+  readonly ttl: number | null
+}
+
+// A main-chain assistant message: a subagent's prefix is its own and neither reads nor refreshes
+// the main conversation's cache.
+function assistantUsage(line: string): Assistant | null {
   if (!line.includes('"assistant"')) return null
   let entry: unknown
   try {
@@ -60,24 +77,33 @@ function assistantUsage(line: string): { tokens: number; at: number } | null {
   } catch {
     return null
   }
-  if (!isObject(entry) || entry.type !== 'assistant') return null
+  if (!isObject(entry) || entry.type !== 'assistant' || entry.isSidechain === true) return null
   const usage = isObject(entry.message) ? entry.message.usage : null
   const at = parseSeconds(entry.timestamp)
   if (!isObject(usage) || at === null) return null
+  const written = tokens(usage.cache_creation_input_tokens)
+  const parts = isObject(usage.cache_creation) ? usage.cache_creation : {}
+  // Both parts in one write: the shorter governs, never warm too long.
+  const long =
+    tokens(parts.ephemeral_1h_input_tokens) > 0 && tokens(parts.ephemeral_5m_input_tokens) === 0
   return {
-    tokens:
-      tokens(usage.input_tokens) +
-      tokens(usage.cache_creation_input_tokens) +
-      tokens(usage.cache_read_input_tokens),
+    tokens: tokens(usage.input_tokens) + written + tokens(usage.cache_read_input_tokens),
     at,
+    ttl: written > 0 ? (long ? LONG_TTL_S : SHORT_TTL_S) : null,
   }
 }
 
-// The tokens in the window after the transcript's last assistant message, and when it was written:
-// the tail first, the whole file only when the tail has none.
-export async function lastAssistantUsage(
-  transcript: string,
-): Promise<{ tokens: number; at: number } | null> {
+// The transcript's last main-chain assistant message, and the last one that wrote the cache.
+export interface LastAssistant {
+  readonly tokens: number
+  readonly at: number
+  readonly write: { readonly at: number; readonly ttl: number } | null
+}
+
+// The tail first, the whole file only when the tail has no assistant message. A write before the
+// tail is not looked for: every request writes its new tokens, so the last write is almost always
+// the last message.
+export async function lastAssistantUsage(transcript: string): Promise<LastAssistant | null> {
   let handle: Awaited<ReturnType<typeof open>> | undefined
   try {
     handle = await open(transcript, 'r')
@@ -87,10 +113,16 @@ export async function lastAssistantUsage(
       const { bytesRead } = await handle.read(buffer, 0, buffer.length, start)
       let lines = buffer.subarray(0, bytesRead).toString('utf8').split(/\r?\n/)
       if (start > 0) lines = lines.slice(1) // the first line of a tail is cut
+      let last: Assistant | null = null
       for (let i = lines.length - 1; i >= 0; i -= 1) {
         const found = assistantUsage(lines[i] ?? '')
-        if (found !== null) return found
+        if (found === null) continue
+        last ??= found
+        if (found.ttl !== null) {
+          return { tokens: last.tokens, at: last.at, write: { at: found.at, ttl: found.ttl } }
+        }
       }
+      if (last !== null) return { tokens: last.tokens, at: last.at, write: null }
     }
   } catch {
     return null // an unreadable transcript has no message to estimate from
@@ -167,6 +199,24 @@ function windowOf(path: string, report: Record<string, unknown>, size: number): 
   return windowIn(range)
 }
 
+const finite = (value: unknown): value is number =>
+  typeof value === 'number' && Number.isFinite(value)
+
+// The cache by Claude Code's own report when it is fresh and has it, else by the last write.
+function cacheOf(
+  report: Record<string, unknown>,
+  fresh: boolean,
+  last: LastAssistant | null,
+): { until: number; ttl: number } | null {
+  const { cache_ttl: ttl, cache_expires_at: expires } = report
+  if (fresh && finite(ttl) && ttl > 0 && finite(expires)) {
+    return { until: expires - CACHE_MARGIN_S, ttl }
+  }
+  const write = last?.write
+  if (!write) return null
+  return { until: write.at + write.ttl - CACHE_MARGIN_S, ttl: write.ttl }
+}
+
 export async function readingFor(
   sessionId: string,
   transcript: string,
@@ -183,11 +233,30 @@ export async function readingFor(
   const last = await lastAssistantUsage(transcript)
   const percentage = reported.percentage
   const fresh = reportedAt !== null && (last === null || reportedAt >= last.at)
-  if (typeof percentage === 'number' && Number.isFinite(percentage) && fresh) {
-    return { percentage, window, source: 'statusline' }
+  const facts = {
+    baseline: 0,
+    ...(last === null ? {} : { activeAt: last.at }),
+    cache: cacheOf(reported, fresh, last),
+  }
+  if (finite(percentage) && fresh) {
+    const used = reported.input_tokens
+    const counted = finite(used) && used >= 0 ? Math.trunc(used) : last?.tokens
+    return {
+      percentage,
+      window,
+      source: 'statusline',
+      ...(counted === undefined ? {} : { tokens: counted }),
+      ...facts,
+    }
   }
   if (last === null) return null
-  return { percentage: round((100 * last.tokens) / window, 1), window, source: 'estimate' }
+  return {
+    percentage: round((100 * last.tokens) / window, 1),
+    window,
+    source: 'estimate',
+    tokens: last.tokens,
+    ...facts,
+  }
 }
 
 export function tooltip(reading: Reading): string {
@@ -205,6 +274,22 @@ export function fullest(readings: readonly (Reading | null)[]): Reading | null {
       found = reading
   }
   return found
+}
+
+// Main's snapshot also carries the tokens to the thousand, the last reply and the cache's expiry:
+// a change there republishes it, while the windows are pushed only what they draw.
+export function sameForSnapshot(a: Reading | null, b: Reading | null): boolean {
+  const thousands = (r: Reading) => (r.tokens === undefined ? null : Math.round(r.tokens / 1000))
+  return (
+    a === b ||
+    (a !== null &&
+      b !== null &&
+      sameReading(a, b) &&
+      thousands(a) === thousands(b) &&
+      a.activeAt === b.activeAt &&
+      (a.cache?.until ?? null) === (b.cache?.until ?? null) &&
+      (a.cache?.ttl ?? null) === (b.cache?.ttl ?? null))
+  )
 }
 
 export function sameReading(a: Reading | null, b: Reading | null): boolean {

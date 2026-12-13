@@ -377,7 +377,16 @@ describe('list_sessions', () => {
     })
     const answer = await serverContext('p2').call('list_sessions', {})
     expect(answer.ok).toBe(true)
+    // What a snapshot without the context's facts answers for them.
+    const facts = {
+      context_tokens: null,
+      context_level: null,
+      last_active: null,
+      cache: null,
+      cache_ttl: null,
+    }
     const off = {
+      ...facts,
       role: null,
       orchestrator: false,
       priority: false,
@@ -389,12 +398,41 @@ describe('list_sessions', () => {
       project: 'Work',
       orchestration: false,
       folders: [],
+      not_running: 0,
       sessions: [
         { name: 'orch', id: 'o1', state: 'idle', context: 41, parent: null, tab: true, ...off },
         { name: 'api', id: 'a1', state: 'blocked', context: 7, parent: 'o1', tab: true, ...off },
       ],
     })
     expect((await serverContext('p404').call('list_sessions', {})).ok).toBe(false)
+  })
+
+  test("the server passes the call's arguments on: a stopped expert only when all is asked", async () => {
+    aliveNow()
+    await writeAtomic(controlPaths().snapshots, 'work.json', {
+      project: { id: 'work', name: 'Work' },
+      sessions: [
+        { name: 'orch', id: 'o1', state: 'idle', context: 41, parent: null, tab: true, pane: 'p1' },
+        {
+          name: 'fabric',
+          id: 'f1',
+          state: null,
+          context: null,
+          parent: 'orch',
+          tab: false,
+          pane: null,
+          role: 'Fabric expert',
+        },
+      ],
+    })
+    const names = async (args: Record<string, unknown>) => {
+      const { sessions, not_running } = JSON.parse(
+        (await serverContext('p1').call('list_sessions', args)).text,
+      ) as { sessions: { name: string }[]; not_running: number }
+      return [sessions.map((x) => x.name), not_running]
+    }
+    expect(await names({})).toEqual([['orch'], 1])
+    expect(await names({ all: true })).toEqual([['orch', 'fabric'], 0])
   })
 
   // Decision 1.114: list_sessions' priority is the ★ of the session's current task.
@@ -428,11 +466,23 @@ describe('list_sessions', () => {
       orchestration: true,
       sessions: [session('o1', 'p1'), session('e1', 'p2'), session('w1', 'p3')],
     })
-    const plain = { state: 'idle', context: null, parent: null, tab: true, folder: null }
+    const plain = {
+      state: 'idle',
+      context: null,
+      context_tokens: null,
+      context_level: null,
+      last_active: null,
+      cache: null,
+      cache_ttl: null,
+      parent: null,
+      tab: true,
+      folder: null,
+    }
     expect(JSON.parse((await serverContext('p1').call('list_sessions', {})).text)).toEqual({
       project: 'Work',
       orchestration: true,
       folders: [],
+      not_running: 0,
       sessions: [
         {
           name: 'o1',
@@ -489,6 +539,7 @@ describe('list_sessions', () => {
       project: 'Work',
       orchestration: false,
       folders: [],
+      not_running: 0,
       sessions: [
         {
           name: 'o1',

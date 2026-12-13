@@ -9,6 +9,7 @@ import {
   level,
   type Reading,
   readingFor,
+  sameReading,
   thresholdsOf,
   tooltip,
 } from '../../../src/core/context/reading'
@@ -33,7 +34,39 @@ function dirs() {
 const assistant = (timestamp: string, usage: Record<string, number>) =>
   JSON.stringify({ type: 'assistant', timestamp, message: { usage } })
 
-const read = (d: ReturnType<typeof dirs>) => readingFor('s1', d.transcript, d.sessions)
+const readFull = (d: ReturnType<typeof dirs>) => readingFor('s1', d.transcript, d.sessions)
+// What the ring draws of a reading; the rest has its own tests below.
+const read = async (d: ReturnType<typeof dirs>): Promise<Reading | null> => {
+  const reading = await readFull(d)
+  return (
+    reading && { percentage: reading.percentage, window: reading.window, source: reading.source }
+  )
+}
+
+// An assistant record as Claude Code writes it, with its cache write split by life.
+const written = (
+  timestamp: string,
+  write: { m5: number; h1: number },
+  extra: Record<string, unknown> = {},
+) =>
+  JSON.stringify({
+    type: 'assistant',
+    timestamp,
+    ...extra,
+    message: {
+      usage: {
+        input_tokens: 10,
+        cache_creation_input_tokens: write.m5 + write.h1,
+        cache_read_input_tokens: 20_000,
+        cache_creation: {
+          ephemeral_5m_input_tokens: write.m5,
+          ephemeral_1h_input_tokens: write.h1,
+        },
+      },
+    },
+  })
+
+const sec = (iso: string) => Date.parse(iso) / 1000
 
 describe('the reading', () => {
   test('CTX-1 a report newer than the last message is the reading: exact, green', async () => {
@@ -313,6 +346,148 @@ describe('the window the percentage counts against', () => {
   })
 })
 
+// Plan 50's reading: the tokens, the last reply and the prompt cache, Claude Code's own report of
+// the cache first, the transcript's last main-chain write as the fallback.
+describe('the tokens, the last reply and the cache', () => {
+  test('a fresh report gives its tokens and its expiry less the margin', async () => {
+    const d = dirs()
+    const expires = sec('2026-12-13T15:05:00Z')
+    d.report({
+      percentage: 21,
+      window: 1_000_000,
+      input_tokens: 212_000,
+      updated_at: '2026-12-13T14:05:01+00:00',
+      cache_ttl: 3600,
+      cache_expires_at: expires,
+    })
+    writeFileSync(d.transcript, `${written('2026-12-13T14:05:00Z', { m5: 2000, h1: 0 })}\n`)
+    expect(await readFull(d)).toEqual({
+      percentage: 21,
+      window: 1_000_000,
+      source: 'statusline',
+      tokens: 212_000,
+      baseline: 0,
+      activeAt: sec('2026-12-13T14:05:00Z'),
+      cache: { until: expires - 60, ttl: 3600 },
+    })
+  })
+
+  test('a report older than the last reply is not taken: the transcript gives the cache', async () => {
+    const d = dirs()
+    d.report({
+      percentage: 21,
+      window: 1_000_000,
+      input_tokens: 212_000,
+      updated_at: '2026-12-13T13:00:00+00:00',
+      cache_ttl: 3600,
+      cache_expires_at: sec('2026-12-13T14:00:00Z'),
+    })
+    writeFileSync(d.transcript, `${written('2026-12-13T14:00:00Z', { m5: 0, h1: 180_000 })}\n`)
+    expect(await readFull(d)).toMatchObject({
+      source: 'estimate',
+      tokens: 200_010,
+      cache: { until: sec('2026-12-13T14:59:00Z'), ttl: 3600 },
+    })
+  })
+
+  test('a fresh report without the cache keys falls back to the transcript', async () => {
+    const d = dirs()
+    d.report({
+      percentage: 21,
+      window: 1_000_000,
+      input_tokens: 212_000,
+      updated_at: '2026-12-13T14:00:01+00:00',
+    })
+    writeFileSync(d.transcript, `${written('2026-12-13T14:00:00Z', { m5: 2000, h1: 0 })}\n`)
+    expect(await readFull(d)).toMatchObject({
+      source: 'statusline',
+      tokens: 212_000,
+      cache: { until: sec('2026-12-13T14:04:00Z'), ttl: 300 },
+    })
+  })
+
+  test.each([
+    ['a 1-hour write alone', { m5: 0, h1: 180_000 }, 3600],
+    ['a 5-minute write alone', { m5: 2000, h1: 0 }, 300],
+    ['both parts: the shorter governs', { m5: 2000, h1: 180_000 }, 300],
+  ])('the fallback takes its life from %s', async (_name, write, ttl) => {
+    const d = dirs()
+    writeFileSync(d.transcript, `${written('2026-12-13T14:00:00Z', write)}\n`)
+    expect((await readFull(d))?.cache).toEqual({
+      until: sec('2026-12-13T14:00:00Z') + ttl - 60,
+      ttl,
+    })
+  })
+
+  test('a write with no split is taken for the short life', async () => {
+    const d = dirs()
+    writeFileSync(
+      d.transcript,
+      `${assistant('2026-12-13T14:00:00Z', { input_tokens: 10, cache_creation_input_tokens: 5000 })}\n`,
+    )
+    expect((await readFull(d))?.cache?.ttl).toBe(300)
+  })
+
+  test("a subagent's record after the main one is not the last reply nor the last write", async () => {
+    const d = dirs()
+    writeFileSync(
+      d.transcript,
+      [
+        written('2026-12-13T14:00:00Z', { m5: 0, h1: 180_000 }),
+        written('2026-12-13T14:10:00Z', { m5: 4000, h1: 0 }, { isSidechain: true }),
+      ].join('\n'),
+    )
+    expect(await readFull(d)).toMatchObject({
+      tokens: 200_010,
+      activeAt: sec('2026-12-13T14:00:00Z'),
+      cache: { until: sec('2026-12-13T14:59:00Z'), ttl: 3600 },
+    })
+  })
+
+  test('a reply after the last write keeps the write as the life and itself as the last reply', async () => {
+    const d = dirs()
+    writeFileSync(
+      d.transcript,
+      [
+        written('2026-12-13T14:00:00Z', { m5: 0, h1: 180_000 }),
+        written('2026-12-13T14:02:00Z', { m5: 0, h1: 0 }),
+      ].join('\n'),
+    )
+    expect(await readFull(d)).toMatchObject({
+      activeAt: sec('2026-12-13T14:02:00Z'),
+      cache: { until: sec('2026-12-13T14:59:00Z'), ttl: 3600 },
+    })
+  })
+
+  test('no write at all: no cache, the last reply still given', async () => {
+    const d = dirs()
+    writeFileSync(d.transcript, `${written('2026-12-13T14:00:00Z', { m5: 0, h1: 0 })}\n`)
+    expect(await readFull(d)).toMatchObject({ cache: null, activeAt: sec('2026-12-13T14:00:00Z') })
+  })
+
+  test('a transcript with no subagent record keeps the estimate it had', async () => {
+    const d = dirs()
+    writeFileSync(
+      d.transcript,
+      `${assistant('2026-11-08T10:00:09Z', { input_tokens: 1000, cache_creation_input_tokens: 20000, cache_read_input_tokens: 99000 })}\n`,
+    )
+    expect(await readFull(d)).toMatchObject({ percentage: 60, source: 'estimate', tokens: 120_000 })
+  })
+
+  test('two readings that differ only in the last reply or the cache draw the same', () => {
+    const a: Reading = {
+      percentage: 21,
+      window: 1_000_000,
+      source: 'statusline',
+      tokens: 212_000,
+      activeAt: 100,
+      cache: { until: 3700, ttl: 3600 },
+    }
+    expect(sameReading(a, { ...a, activeAt: 200, cache: { until: 3800, ttl: 3600 } })).toBe(true)
+    expect(sameReading(a, { ...a, percentage: 22 })).toBe(false)
+  })
+})
+
 describe('keeping it current', () => {
   test('CTX-14 a statusline write re-reads its session; a temporary file does not', async () => {
     const reads: string[] = []
@@ -377,5 +552,40 @@ describe('keeping it current', () => {
     await tracker.request('not-followed')
     expect(reads).toBe(2)
     expect(changes).toEqual(['s'])
+  })
+
+  // The snapshot carries the tokens to the thousand, the last reply and the cache's expiry; the
+  // windows draw only the percentage, the window and the source.
+  test('the snapshot is told of the tokens across a thousand, a new reply or a new expiry', async () => {
+    let next: Reading = {
+      percentage: 21,
+      window: 1_000_000,
+      source: 'statusline',
+      tokens: 212_100,
+      activeAt: 100,
+      cache: { until: 3700, ttl: 3600 },
+    }
+    const tracker = new ReadingTracker(async () => next)
+    const drawn: string[] = []
+    const snapshot: string[] = []
+    tracker.onChange((sessionId) => drawn.push(sessionId))
+    tracker.onSnapshotChange((sessionId) => snapshot.push(sessionId))
+    await tracker.track('s', '/t/s.jsonl')
+    expect([drawn.length, snapshot.length]).toEqual([1, 1])
+    next = { ...next, tokens: 212_400 }
+    await tracker.request('s')
+    expect([drawn.length, snapshot.length]).toEqual([1, 1])
+    next = { ...next, tokens: 213_600 }
+    await tracker.request('s')
+    expect([drawn.length, snapshot.length]).toEqual([1, 2])
+    next = { ...next, cache: { until: 3800, ttl: 3600 } }
+    await tracker.request('s')
+    expect([drawn.length, snapshot.length]).toEqual([1, 3])
+    next = { ...next, activeAt: 200 }
+    await tracker.request('s')
+    expect([drawn.length, snapshot.length]).toEqual([1, 4])
+    next = { ...next, percentage: 22 }
+    await tracker.request('s')
+    expect([drawn.length, snapshot.length]).toEqual([2, 5])
   })
 })

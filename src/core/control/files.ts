@@ -4,6 +4,9 @@ import { mkdir, readdir, readFile, rename, unlink, writeFile } from 'node:fs/pro
 import { join } from 'node:path'
 import { type AgentId, parseAgentId } from '../agents/ids'
 import { now } from '../clock'
+import { level, type Thresholds } from '../context/levels'
+import type { Reading } from '../context/types'
+import { formatClock, formatTime } from '../format'
 import { appDirs } from '../paths'
 
 // What Menkar's MCP server and the main process share: files, no socket and no port.
@@ -219,6 +222,19 @@ export interface SnapshotSession {
   readonly skills?: readonly { readonly name: string; readonly maintainer: boolean }[]
   // Its working folder; an older Menkar wrote none.
   readonly folder?: string | null
+  // The context's facts as numbers, never as words: warm or cold is said at answer time. An older
+  // Menkar wrote none of these.
+  readonly contextTokens?: number | null
+  // Unix seconds.
+  readonly activeAt?: number | null
+  readonly cacheUntil?: number | null
+  readonly cacheTtl?: number | null
+  readonly contextLevel?: string | null
+  // It has a pane: an ordinary tab, the background or the peek. A saved tab of a project not shown
+  // since start has none.
+  readonly running?: boolean
+  readonly parked?: boolean
+  readonly hidden?: boolean
 }
 
 export interface Snapshot {
@@ -229,31 +245,110 @@ export interface Snapshot {
   readonly sessions: readonly SnapshotSession[]
 }
 
-// list_sessions' answer: the snapshot without the panes, its keys as the agents read them.
-export function sessionsAnswer(snapshot: Snapshot): string {
-  return JSON.stringify(
-    {
-      project: snapshot.project.name,
-      orchestration: snapshot.orchestration === true,
-      folders: snapshot.folders ?? [],
-      sessions: snapshot.sessions.map((s) => ({
-        name: s.name,
-        id: s.id,
-        state: s.state,
-        context: s.context,
-        parent: s.parent,
-        tab: s.tab,
-        role: s.role ?? null,
-        orchestrator: s.orchestrator === true,
-        priority: s.priority === true,
-        with_you: s.withYou === true,
-        skills: s.skills ?? [],
-        folder: s.folder ?? null,
-      })),
-    },
-    null,
-    2,
-  )
+// What a snapshot carries of a session's reading; the level from the user's thresholds, which is
+// why main computes it.
+export function contextFields(
+  reading: Reading | null,
+  thresholds: Thresholds,
+): Pick<
+  SnapshotSession,
+  'context' | 'contextTokens' | 'activeAt' | 'cacheUntil' | 'cacheTtl' | 'contextLevel'
+> {
+  return {
+    context: reading?.percentage ?? null,
+    contextTokens: reading?.tokens ?? null,
+    activeAt: reading?.activeAt ?? null,
+    cacheUntil: reading?.cache?.until ?? null,
+    cacheTtl: reading?.cache?.ttl ?? null,
+    contextLevel: reading === null ? null : level(reading.percentage, thresholds),
+  }
+}
+
+// What list_sessions is asked for beyond the running sessions; anything but `true` is not asked.
+export interface ListArgs {
+  readonly all: boolean
+  readonly hidden: boolean
+}
+
+export function listArgs(args: Readonly<Record<string, unknown>> | undefined): ListArgs {
+  return { all: args?.all === true, hidden: args?.hidden === true }
+}
+
+const isRunning = (s: SnapshotSession): boolean => s.running ?? s.pane !== null
+
+function ttlText(ttl: number): string {
+  if (ttl === 3600) return '1h'
+  return `${Math.round(ttl / 60)}m`
+}
+
+function cacheText(until: number | null | undefined, at: number): string | null {
+  if (until === null || until === undefined) return null
+  return at < until * 1000 ? `warm until ${formatClock(until * 1000)}` : 'cold'
+}
+
+function fullRow(s: SnapshotSession, at: number) {
+  return {
+    name: s.name,
+    id: s.id,
+    state: s.state,
+    context: s.context,
+    context_tokens: s.contextTokens ?? null,
+    context_level: s.contextLevel ?? null,
+    last_active:
+      s.activeAt === null || s.activeAt === undefined ? null : formatTime(s.activeAt * 1000),
+    cache: cacheText(s.cacheUntil, at),
+    cache_ttl: s.cacheTtl === null || s.cacheTtl === undefined ? null : ttlText(s.cacheTtl),
+    parent: s.parent,
+    tab: s.tab,
+    role: s.role ?? null,
+    orchestrator: s.orchestrator === true,
+    priority: s.priority === true,
+    with_you: s.withYou === true,
+    skills: s.skills ?? [],
+    folder: s.folder ?? null,
+  }
+}
+
+const shortRow = (s: SnapshotSession) => ({
+  name: s.name,
+  role: s.role ?? null,
+  parent: s.parent,
+  parked: s.parked === true,
+  context: s.context,
+  context_tokens: s.contextTokens ?? null,
+  folder: s.folder ?? null,
+})
+
+// list_sessions' answer: the running sessions in full; with `all` the stopped ones not hidden, as
+// short rows; with `hidden` (which implies `all`) the hidden ones too, in full. The count of those
+// left out says others exist. `at` is the moment of the answer, in milliseconds.
+export function sessionsAnswer(snapshot: Snapshot, at: number, args: ListArgs): string {
+  const all = args.all || args.hidden
+  const rows: object[] = []
+  let left = 0
+  for (const s of snapshot.sessions) {
+    if (isRunning(s)) rows.push(fullRow(s, at))
+    else if (args.hidden && s.hidden === true) rows.push(fullRow(s, at))
+    else if (all && s.hidden !== true) rows.push(shortRow(s))
+    else left += 1
+  }
+  return JSON.stringify({
+    project: snapshot.project.name,
+    orchestration: snapshot.orchestration === true,
+    folders: snapshot.folders ?? [],
+    sessions: rows,
+    not_running: left,
+  })
+}
+
+// What list_sessions answers to a call's arguments, at a moment in milliseconds: the MCP server
+// and main both answer through this, from the same snapshot.
+export function listSessionsText(
+  snapshot: Snapshot,
+  args: Readonly<Record<string, unknown>> | undefined,
+  at: number,
+): string {
+  return sessionsAnswer(snapshot, at, listArgs(args))
 }
 
 // The snapshot of the project whose sessions include this pane's, or null.

@@ -85,3 +85,12 @@
   user defined in their own configuration; a limit the user overrides in their configuration is
   not in the database and is not read. `GET /api/session/<id>/context` was not used: it answers
   the window's messages, not a figure. It is refreshed at each turn's end.
+
+## The shape
+
+> Left on 2026-12-13: `list_sessions` lists the running sessions by default; a stopped one comes with `all: true` (decisions 1.247 to 1.249).
+    stopped or parked keeps its figure in `list_sessions`. Only a full list from a later request
+    replaces it, never an empty or a failed one. A limit the user changes in their configuration
+    shows once the server starts again.
+    started (a session stopped or parked since before a restart has a null `context` in
+    `list_sessions`, unless an open one shares its folder; a tab whose server cannot start has no

@@ -16,8 +16,9 @@ import { inProcessReads, useReads } from '../../../../src/core/agents/opencode/r
 
 const DATA = join(import.meta.dirname, '..', '..', '..', 'data', 'agents', 'opencode')
 const S1 = 'ses_fx01aaaaaaaaaaCheckoutFix'
-// The last step of S1: 4,700 in, 30 out, 4,600 read from the cache.
+// The last step of S1: 4,700 in, 30 out, 4,600 read from the cache; it finished at this moment.
 const S1_LAST = 4700 + 30 + 4600
+const S1_DONE = 1_795_010_584.5
 
 let n = 0
 // What the server says of the models, keyed by provider and then by model.
@@ -48,7 +49,14 @@ afterEach(() => {
   useReads(inProcessReads())
 })
 
-const read = (db: string, id = S1) => context.read(id, `${db}#${id}`)
+const readFull = (db: string, id = S1) => context.read(id, `${db}#${id}`)
+// What the ring draws of a reading; the tokens and the last reply have their own lines.
+const read = async (db: string, id = S1) => {
+  const reading = await readFull(db, id)
+  return (
+    reading && { percentage: reading.percentage, window: reading.window, source: reading.source }
+  )
+}
 
 test("the last step's tokens over the model's limit in its folder, in whole percent", async () => {
   useReads(inProcessReads())
@@ -61,6 +69,7 @@ test("the last step's tokens over the model's limit in its folder, in whole perc
     source: 'statusline',
   })
   expect(asked).toEqual([[S1, session?.directory, 'demo', 'sonnet-demo']])
+  expect(await readFull(db)).toMatchObject({ tokens: S1_LAST, baseline: 0, activeAt: S1_DONE })
 })
 
 test('a limit that changed is told to who listens', () => {
@@ -100,6 +109,8 @@ test('after a finished compaction only the steps after it count, and none yet re
   )
   writer.close()
   expect((await read(db))?.percentage).toBe(20)
+  // A step without its completion time is placed by its row's.
+  expect((await readFull(db))?.activeAt).toBe(0.002)
 })
 
 test('no limits known, a model they do not have, or a session with no step reads nothing', async () => {
