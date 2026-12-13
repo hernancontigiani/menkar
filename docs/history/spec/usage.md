@@ -879,3 +879,9 @@ history. Index rows: **F38**, **F39**, **F40**, **F41**, **M4**, and the usage-h
     Prompts — and a Total; a click on a row (or Enter) opens that day. The arrows stop at today and
     at the history's first day. The footer says what a burst is (actions less than 10 min apart;
     away ends one) and that messages typed while an agent works are not counted yet.
+
+## The Usage window (F40, M4)
+
+> Left on 2026-12-13 (plan 50, block 6): Totals gained the rewrites after idle.
+  - **Spend** is the Totals and By day of before, with the metric, the stack, the month stepper and
+    the footer, unchanged.

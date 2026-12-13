@@ -249,6 +249,13 @@ The chart, as the human decided it (2026-11-08):
   all the report's, with the app's turning star until they arrive; the header stays usable and a
   late answer to an older choice is still dropped. Switching Totals and By day, or the metric,
   reuses the figures already there and shows no star.
+- **Rewrites after idle in Totals** (D3 (b), decision 1.248; its look the human's, 2026-12-13):
+  under the table, above the footer and in the footer's dim style, one line with the period's
+  rewrites after idle over the table's rows, so in its scope: "Rewrites after idle in this period:
+  ~$22.40 · 14 rewrites · 2.9M tokens". A period with none shows no line, and By day never does.
+  Each row's cost tooltip ends, below its models, with that row's own: "of it, rewrites after idle
+  ~$5.30 (3)", only when it has any. Both read the nodes' `rewrites`; the cost is always the
+  list-price estimate, as the rewrites' cost is (see "Rewrites after idle").
 
 ## By model
 
