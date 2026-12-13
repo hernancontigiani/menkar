@@ -42,7 +42,11 @@ test('on a Mac, Use Option as Alt is in the Terminal section, off, and saved whe
     await expect(option).not.toBeChecked()
     await option.check()
     await expect
-      .poll(() => (savedState(launched.root).settings as { option_as_alt?: boolean }).option_as_alt)
+      .poll(
+        () =>
+          (savedState(launched.root).settings as { option_as_alt?: boolean } | undefined)
+            ?.option_as_alt,
+      )
       .toBe(true)
   } finally {
     await launched.close()
