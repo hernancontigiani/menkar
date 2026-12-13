@@ -761,6 +761,11 @@ export const es: Partial<Record<keyof typeof en, string>> = {
   'usage.tooNewDescription': 'Se dejó como estaba. Actualizá la app para verlo.',
   'usage.blockedFooter': 'Bloqueado esperándote: {time}',
   'usage.limits': 'Límite de 5 horas {five}% · 7 días {seven}%',
+  'usage.rewritesLine':
+    'Reescrituras tras inactividad en este período: {cost} · {count} · {tokens} tokens',
+  'usage.rewritesOne': '1 reescritura',
+  'usage.rewritesMany': '{n} reescrituras',
+  'usage.rewritesOfIt': 'de ello, reescrituras tras inactividad {cost} ({n})',
   'usage.estimateNote':
     '~ es una estimación a precio de lista, no una factura; + indica un modelo sin precio.',
   'usage.hint':

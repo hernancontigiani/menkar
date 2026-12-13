@@ -5,7 +5,7 @@
 //
 // `--expiry` adds a run that waits past a 5-minute cache's `expires_at` (about six minutes) to see
 // whether the status line runs again with no request made.
-import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { bytesOf, keep, makeRun, report, runClaude, startApi } from './lib.mjs'
 
@@ -29,16 +29,17 @@ function marks(body) {
 }
 
 // The reply's usage as the real API would give it: the first main request writes the prefix with
-// the ttl it asked for (or `forced`), the next ones read it.
-function usageFor(body, mainSeen, forced) {
+// the ttl it asked for (or `forced`), the next ones read it; a `miss` writes it again.
+function usageFor(body, mainSeen, forced, miss = false) {
   const ttls = marks(body).map((m) => m.split('=')[1])
   const ttl = forced ?? (ttls.includes('1h') ? '1h' : '5m')
-  const write = mainSeen ? 0 : PREFIX
+  const read = mainSeen && !miss
+  const write = read ? 0 : PREFIX
   return {
     input_tokens: 10,
     output_tokens: 1,
     cache_creation_input_tokens: write,
-    cache_read_input_tokens: mainSeen ? PREFIX : 0,
+    cache_read_input_tokens: read ? PREFIX : 0,
     cache_creation: {
       ephemeral_5m_input_tokens: ttl === '5m' ? write : 0,
       ephemeral_1h_input_tokens: ttl === '1h' ? write : 0,
@@ -46,7 +47,13 @@ function usageFor(body, mainSeen, forced) {
   }
 }
 
-async function probe(name, { env = {}, settings = {}, forced, seconds = 24 } = {}) {
+// `missOn`: the main request whose last message holds this text is answered as a miss. `resume`: after the run, the same home
+// runs `--resume` with a prompt in a new process, as Menkar does at a restart; the stand-in starts
+// afresh, so that process's first request writes the whole prefix again.
+async function probe(
+  name,
+  { env = {}, settings = {}, forced, seconds = 24, missOn, resume, third } = {},
+) {
   const run = makeRun(`cache-ttl-${name}`)
   const lines = join(run.dir, 'statusline')
   const settingsFile = join(run.dir, 'settings.json')
@@ -60,15 +67,23 @@ async function probe(name, { env = {}, settings = {}, forced, seconds = 24 } = {
       },
     }),
   )
-  let mainSeen = false
-  const api = await startApi((body) => {
-    const main = Array.isArray(body.tools) && body.tools.length > 0
-    const usage = usageFor(body, main && mainSeen, main ? forced : undefined)
-    if (main) mainSeen = true
-    return { blocks: [{ type: 'text', text: 'PROBE-DONE' }], stop: 'end_turn', usage }
-  })
+  const standIn = () => {
+    let mains = 0
+    return startApi((body) => {
+      const main = Array.isArray(body.tools) && body.tools.length > 0
+      const usage = usageFor(
+        body,
+        main && mains > 0,
+        main ? forced : undefined,
+        missOn !== undefined && JSON.stringify(body.messages?.at(-1) ?? '').includes(missOn),
+      )
+      if (main) mains += 1
+      return { blocks: [{ type: 'text', text: 'PROBE-DONE' }], stop: 'end_turn', usage }
+    })
+  }
   const session = '66666666-aaaa-4bbb-8ccc-666666666666'
-  const reads = await runClaude(
+  let api = await standIn()
+  let reads = await runClaude(
     run,
     api,
     ['--settings', settingsFile, '--session-id', session, 'PROBE-FIRST'],
@@ -77,12 +92,30 @@ async function probe(name, { env = {}, settings = {}, forced, seconds = 24 } = {
       keys: [
         [10, 'PROBE-SECOND'],
         [10.6, '\r'],
+        ...(third
+          ? [
+              [18, 'PROBE-THIRD'],
+              [18.6, '\r'],
+            ]
+          : []),
       ],
       extraEnv: env,
     },
   )
   await api.close()
   keep(run, 'pty.raw', bytesOf(reads))
+  if (resume) {
+    renameSync(lines, `${lines}-before-resume`)
+    api = await standIn()
+    reads = await runClaude(
+      run,
+      api,
+      ['--settings', settingsFile, '--resume', session, 'PROBE-AFTER-RESUME'],
+      { seconds: 16, extraEnv: env },
+    )
+    await api.close()
+    keep(run, 'pty-resume.raw', bytesOf(reads))
+  }
   const requests = api.requests
     .filter((r) => r.path.startsWith('/v1/messages') && !r.path.includes('count_tokens'))
     .map((r) => ({
@@ -175,6 +208,24 @@ results.push([
   'request 5m, reply 1h: prompt_cache.ttl recorded (not judged)',
   true,
   `${lastCache(reply1h.summary)?.ttl} (${reply1h.run.dir})`,
+])
+// A miss inside one process, after a turn that read the cache, is diagnosed: the field becomes an
+// object with its causes. (A miss right after the first write is counted but left undiagnosed.)
+const inProcess = await probe('miss', { missOn: 'PROBE-THIRD', third: true, seconds: 30 })
+const missCache = lastCache(inProcess.summary)
+results.push([
+  'a miss inside the process: last_miss_cause holds a causes array',
+  Array.isArray(missCache?.last_miss_cause?.causes) && missCache.misses === 1,
+  `misses=${missCache?.misses} last_miss_cause=${JSON.stringify(missCache?.last_miss_cause)} (${inProcess.run.dir})`,
+])
+// A restart: the resumed process's first request writes the whole prefix again, and Claude Code
+// counts it as a cold start, not a miss.
+const resumed = await probe('resume', { resume: true })
+const resumedCache = lastCache(resumed.summary)
+results.push([
+  "a resume's first request, written again whole: last_miss_cause stays null, misses 0",
+  resumedCache !== undefined && resumedCache.last_miss_cause === null && resumedCache.misses === 0,
+  `misses=${resumedCache?.misses} requests=${resumedCache?.requests} last_miss_cause=${JSON.stringify(resumedCache?.last_miss_cause)} cache_write_tokens=${resumedCache?.cache_write_tokens} (${resumed.run.dir})`,
 ])
 if (process.argv.includes('--expiry')) {
   const expiry = await probe('expiry', { seconds: 370 })

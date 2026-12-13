@@ -68,7 +68,8 @@ Index rows: **F38**, **F39**, **F40**, **F41**, **M4**. No keyboard shortcut bel
     — Today (Day once the day shown is not today), Week; Task times — Today, 7 days, 30 days (Today
     added 2026-11-19).
   - **Spend** is the Totals and By day of before, with the metric, the stack, the month stepper and
-    the footer, unchanged.
+    the footer; Totals gains, above the footer, the period's rewrites after idle, and each row's
+    cost tooltip that row's (2026-12-13, `docs/usage.md`, "The Usage window").
   - **Your time**, the human's own activity. **Day**: a stepper over the day's name; "Active 4.1h ·
     3 burst(s) · 38 messages sent · 6 prompts answered"; the bursts as bands on a lane (a burst of
     one action a tick, ‹ or › where the day clips one), away hatched, and per hour the messages sent

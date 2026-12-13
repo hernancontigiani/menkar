@@ -750,6 +750,10 @@ export const en = {
   'usage.tooNewDescription': 'It was left as it is. Update the app to see it.',
   'usage.blockedFooter': 'Blocked waiting on you: {time}',
   'usage.limits': '5-hour limit {five}% · 7-day {seven}%',
+  'usage.rewritesLine': 'Rewrites after idle in this period: {cost} · {count} · {tokens} tokens',
+  'usage.rewritesOne': '1 rewrite',
+  'usage.rewritesMany': '{n} rewrites',
+  'usage.rewritesOfIt': 'of it, rewrites after idle {cost} ({n})',
   'usage.estimateNote': '~ is a list-price estimate, not a bill; + means a model with no price.',
   'usage.hint':
     'Turn on “Classify turns” in Preferences → Integrations to split each project by category.',

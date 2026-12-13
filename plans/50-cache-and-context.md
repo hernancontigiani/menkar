@@ -895,12 +895,12 @@ what 1.247 says, block 3. Block 7's D19 clause is added later to the lines this 
 
 ### Block 6 — the Usage window shows them (after D3)
 
-- [ ] As D3 decided, option (b): under Totals, one line with the period's rewrites after idle
+- [x] As D3 decided, option (b): under Totals, one line with the period's rewrites after idle
       (cost, count, tokens), in the table's scope; each row's cost cell's tooltip gains that row's
       rewrites ("of it, rewrites after idle ~$5.30 (3)"), from the nodes' `rewrites`.
-- [ ] Strings through `t()`, English and Spanish.
-- [ ] Extend `e2e/usage-window.spec.ts` for the line and the tooltip.
-- [ ] If `usage-spend` changed: `npm run captures`, open each changed image,
+- [x] Strings through `t()`, English and Spanish.
+- [x] Extend `e2e/usage-window.spec.ts` for the line and the tooltip.
+- [x] If `usage-spend` changed: `npm run captures`, open each changed image,
       `npm run captures:reviewed`.
 - Verify: `npm run ci`, `npm run ui-check`; screenshots: Totals with the line and a tooltip, in
   English and Spanish.
@@ -1012,6 +1012,8 @@ a token count or a window.
   session. (b) A line under Totals with the period's figure, and the per-session figure in each
   row's cost tooltip. (c) A section of its own in the left bar. **Recommended: (a)** — per day and
   per session, as asked, with a control that already exists.
+  **Completed 2026-12-13 (the human, asked by `menkar-t333` through `set`):** the line uses the
+  footer's dim style (not the mock's red), and a period with no rewrite after idle shows no line.
 
 **Part 3**
 
@@ -1429,3 +1431,31 @@ its headings. The backfill asks the source of the turn's agent, any source when 
 known. `c0`'s sessions are those whose first main-chain request came within 10 minutes after a
 prompted start of them.
 
+
+### Block 6 — `menkar-t333` (task 333), 2026-12-13
+
+**Built.** `src/renderer/usage-spend.ts`: under Totals' table, above the footer, one line with the
+period's rewrites after idle summed over the table's rows (so in its scope), "Rewrites after idle in
+this period: ~$2.32 · 1 rewrite · 290k tokens", in the footer's dim style (`data-key="rewrites"`);
+none in the period, no line; By day never shows it. Each row's cost cell's tooltip ends, below its
+models, with "of it, rewrites after idle ~$2.32 (1)" when the row has any; the tokens cell's
+tooltip is unchanged. Strings `usage.rewritesLine`, `usage.rewritesOne`, `usage.rewritesMany`,
+`usage.rewritesOfIt`, English and Spanish. `e2e/usage-window.spec.ts`: one case per language over
+a session that idled 70 minutes and rewrote 290K on Opus 5.5 and one that did not: the line's
+text, the idled row's and the project's tooltip ending with the rewrites, the steady row's without,
+no line in By day; each saves `test-results/usage/rewrites-{en,es}.png` with the cell's title
+drawn beside it (a native tooltip is not in a screenshot). `docs/usage.md`, "The Usage window",
+gains the bullet; `docs/spec/usage.md`'s Spend line names it, the old line in
+`docs/history/spec/usage.md`.
+
+**Decided on the way.** `menkar-t322` settled the wording (the mock's), the place (between the table
+and the footer), the tooltip (appended, only with rewrites) and Totals only. The human decided,
+through `set`, the dim style instead of the mock's red and no line for a period with none (D3's
+"Completed" line).
+
+**Deviations and what the plan did not anticipate.**
+- `usage-spend` was not recaptured: the captures' seed writes 2,000 cache tokens per request against
+  about 25K read (a share near 7%), so no request is a rewrite after idle and the screen shows no
+  line. `npm run captures` was not run.
+- Both new cases were seen red: the line against a build that never drew it, the tooltip against one
+  that never appended it (the received title was "Opus 5.5: 490k · ~$3.77").

@@ -9,17 +9,20 @@ import {
   seriesColor,
 } from '../core/usage/chart'
 import {
+  addRewrites,
   formatCost,
   formatDuration,
   formatPercent,
   formatTokens,
   NO_PROJECT,
   type Node,
+  type Rewrites,
   totalExecution,
   totalTokens,
   UNCLASSIFIED,
   type UsageView,
   type UsageWhich,
+  ZERO_REWRITES,
 } from '../core/usage/nodes'
 import { modelName } from '../core/usage/prices'
 import type { SpendPeriod } from '../core/usage/sections'
@@ -141,6 +144,21 @@ function byModel(node: Node): string {
     .join('\n')
 }
 
+function rewritesCost(rewrites: Rewrites): string {
+  return `~$${rewrites.cost.toFixed(2)}`
+}
+
+// The cost cell's tooltip: the models, then what of that cost was rewrites after idle.
+function costTitle(node: Node): string {
+  const models = byModel(node)
+  if (node.rewrites.count === 0) return models
+  const part = t('usage.rewritesOfIt', {
+    cost: rewritesCost(node.rewrites),
+    n: String(node.rewrites.count),
+  })
+  return models ? `${models}\n${part}` : part
+}
+
 function tableRow(node: Node, depth: number, path: string, rows: HTMLElement[]): void {
   const hasChildren = node.children.length > 0
   const opened = node.kind === 'category' ? state.expanded : null
@@ -182,7 +200,7 @@ function tableRow(node: Node, depth: number, path: string, rows: HTMLElement[]):
       exec,
       el('span', { class: 'num w8' }, formatDuration(node.blocked)),
       el('span', { class: 'num w8', title: byModel(node) }, formatTokens(totalTokens(node.tokens))),
-      el('span', { class: 'num w9', title: byModel(node) }, formatCost(node)),
+      el('span', { class: 'num w9', title: costTitle(node) }, formatCost(node)),
     ),
   )
   if (!collapsed)
@@ -215,6 +233,28 @@ function table(view: UsageView): HTMLElement {
     heading,
     el('div', { class: 'card usage-list' }, ...rows),
   )
+}
+
+// The period's rewrites after idle over the table's rows, or nothing when there were none.
+function rewritesLine(view: UsageView): HTMLElement[] {
+  const total = view.totals.nodes.reduce(
+    (sum, node) => addRewrites(sum, node.rewrites),
+    ZERO_REWRITES,
+  )
+  if (total.count === 0) return []
+  const count =
+    total.count === 1 ? t('usage.rewritesOne') : t('usage.rewritesMany', { n: String(total.count) })
+  return [
+    el(
+      'div',
+      { class: 'footer dim', 'data-key': 'rewrites' },
+      t('usage.rewritesLine', {
+        cost: rewritesCost(total),
+        count,
+        tokens: formatTokens(total.tokens),
+      }),
+    ),
+  ]
 }
 
 // -- the chart ----------------------------------------------------------------------------------
@@ -485,6 +525,10 @@ export function spendBody(view: UsageView, period: SpendPeriod, ctx: SectionCont
   }
   if (ctx.loading) return { nodes: [...nodes, views, ctx.star()] }
   const drawn = state.view === 'chart' ? chartBox(view) : null
-  nodes.push(views, drawn ? drawn.box : table(view), ...footer(view))
+  nodes.push(
+    views,
+    ...(drawn ? [drawn.box] : [table(view), ...rewritesLine(view)]),
+    ...footer(view),
+  )
   return drawn ? { nodes, draw: drawn.draw } : { nodes }
 }

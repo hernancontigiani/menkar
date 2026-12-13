@@ -686,6 +686,109 @@ test('plan 17: Model stacks tokens and cost, never time; Exec falls back to Proj
   }
 })
 
+// One session that wrote its context again after an hour idle (a rewrite after idle: 290K written,
+// 20K read, on Opus 5.5), and one that never idled.
+function idleRewrite(home: string): void {
+  const dir = join(home, '.claude', 'projects', '-home-demo-app')
+  mkdirSync(dir, { recursive: true })
+  const now = Date.now()
+  const at = (minutes: number) => new Date(now - minutes * 60_000).toISOString()
+  const prompt = (uuid: string, minutes: number) => ({
+    type: 'user',
+    uuid,
+    timestamp: at(minutes),
+    turnOrigin: 'human',
+    message: { content: 'go' },
+  })
+  const answer = (id: string, minutes: number, usage: Record<string, unknown>) => ({
+    type: 'assistant',
+    timestamp: at(minutes),
+    requestId: `req-${id}`,
+    message: { id, model: 'claude-opus-5-5', usage: { output_tokens: 100, ...usage } },
+  })
+  const write = (tokens: number) => ({
+    cache_creation_input_tokens: tokens,
+    cache_creation: { ephemeral_1h_input_tokens: tokens, ephemeral_5m_input_tokens: 0 },
+  })
+  const files = {
+    idled: [
+      prompt('idled-1', 150),
+      answer('msg_idled_1', 149, write(180_000)),
+      prompt('idled-2', 80),
+      answer('msg_idled_2', 79, {
+        input_tokens: 10,
+        cache_read_input_tokens: 20_000,
+        ...write(290_000),
+      }),
+      { type: 'custom-title', customTitle: 'idled' },
+    ],
+    steady: [
+      prompt('steady-1', 60),
+      answer('msg_steady_1', 59, write(50_000)),
+      { type: 'custom-title', customTitle: 'steady' },
+    ],
+  }
+  for (const [name, lines] of Object.entries(files))
+    writeFileSync(join(dir, `${name}.jsonl`), `${lines.map((l) => JSON.stringify(l)).join('\n')}\n`)
+}
+
+for (const locale of ['en', 'es'] as const) {
+  test(`plan 50 D3 (b): Totals carries the period's rewrites after idle, each row's cost tooltip its own (${locale})`, async () => {
+    const english = locale === 'en'
+    const launched = await launchApp({
+      prepare: ({ root, home }) => {
+        idleRewrite(home)
+        if (!english) {
+          mkdirSync(join(root, 'config', 'menkar'), { recursive: true })
+          writeFileSync(
+            join(root, 'config', 'menkar', 'state.json'),
+            JSON.stringify({ settings: { language: 'es' } }),
+          )
+        }
+        return undefined
+      },
+    })
+    try {
+      const usage = await openUsage(launched.app, launched.window)
+      await usage.locator('[data-toggles="period"] [data-value="7d"]').click()
+      const line = usage.locator('[data-key="rewrites"]')
+      await expect(line).toHaveText(
+        english
+          ? 'Rewrites after idle in this period: ~$2.32 · 1 rewrite · 290k tokens'
+          : 'Reescrituras tras inactividad en este período: ~$2.32 · 1 reescritura · 290k tokens',
+      )
+      const ofIt = english
+        ? 'of it, rewrites after idle ~$2.32 (1)'
+        : 'de ello, reescrituras tras inactividad ~$2.32 (1)'
+      const cost = (name: string) =>
+        usage.locator('.usage-row.session', { hasText: name }).locator('.w9')
+      await expect(cost('idled')).toHaveAttribute(
+        'title',
+        new RegExp(`\\n${ofIt.replace(/[()$.~]/g, '\\$&')}$`),
+      )
+      await expect(cost('steady')).not.toHaveAttribute('title', /idle|inactividad/)
+      await expect(usage.locator('.usage-row.project .w9')).toHaveAttribute(
+        'title',
+        new RegExp(`${ofIt.replace(/[()$.~]/g, '\\$&')}$`),
+      )
+      // A native tooltip is not in a screenshot: the capture draws the cell's title beside it.
+      await cost('idled').evaluate((cell) => {
+        const tip = document.createElement('div')
+        tip.textContent = (cell as HTMLElement).title
+        const box = cell.getBoundingClientRect()
+        tip.style.cssText = `position:fixed;right:${innerWidth - box.right}px;top:${box.bottom + 4}px;white-space:pre;font-size:12px;padding:4px 6px;background:#fff;color:#000;border:1px solid #888`
+        document.body.append(tip)
+      })
+      await shot(usage, `test-results/usage/rewrites-${locale}.png`)
+      await usage.locator('[data-toggles="view"] [data-value="chart"]').click()
+      await expect(usage.locator('[data-chart]')).toBeVisible()
+      await expect(line).toHaveCount(0)
+    } finally {
+      await launched.close()
+    }
+  })
+}
+
 // Decision 1.24: Usage is a window of its own, not a child of the window that opened it.
 const usageWindowFacts = (app: ElectronApplication) =>
   app.evaluate(({ BrowserWindow }) => {
