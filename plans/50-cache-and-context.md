@@ -965,9 +965,9 @@ what 1.247 says, block 3. Block 7's D19 clause is added later to the lines this 
 
 ### Block 10 — the ring's look past the maximum (after D11)
 
-- [ ] Tests first (§4, block 10 rows).
-- [ ] `ringOf` draws `over` as D11 decided: steady bright red with a filled centre.
-- [ ] Recapture any capture whose ring changed (the seed sets no maximum, so none should).
+- [x] Tests first (§4, block 10 rows).
+- [x] `ringOf` draws `over` as D11 decided: steady bright red with a filled centre.
+- [x] Recapture any capture whose ring changed (the seed sets no maximum, so none should).
 - Verify: `npm run ci`, `npm run ui-check` with `e2e/look.spec.ts` (the ring's looks) extended;
   screenshots of the four ring looks side by side, dark and light.
 
@@ -1459,3 +1459,32 @@ through `set`, the dim style instead of the mock's red and no line for a period 
   line. `npm run captures` was not run.
 - Both new cases were seen red: the line against a build that never drew it, the tooltip against one
   that never appended it (the received title was "Opus 5.5: 490k · ~$3.77").
+
+### Block 10 — `menkar-t336` (task 336), 2026-12-13
+
+**Built.** `RING_COLORS.over` (`rgb(255,45,45)`) and `RING_CENTRE_RADIUS` (3) in `ring.ts`; `Ring`
+gains `centre`, the radius of a disc filled at the centre (0 for none). `ringOf` colours by the
+level as is (`over` no longer maps to `full`) and sets `centre` only on the `over` flag; the window's
+`ring()` (`app.ts`) draws the disc (`.ring-centre`) in the ring's colour at the arc's opacity. A
+reading past 100 without the flag keeps `full`'s red and no centre. `docs/context.md` ("The shape")
+and `docs/spec/context.md` (the fill, the Look table: the fourth colour and the centre) say it, the
+replaced lines in their histories.
+
+**Deviations and what the plan did not anticipate.**
+- The colour and the radius come from the chosen mock's pixels (`menkar-t325-d11-a-*.png`: the
+  bright red is `#FF2D2D`; the disc is 6 px across at 1×), not from a written value.
+- An estimate past the maximum, which the mock did not show: the disc takes the arc's opacity, so it
+  is faded like every estimate — `set`'s answer, 2026-12-13 (it follows the existing rule).
+- The drawing is in `src/renderer/app.ts`'s `ring()`, not in a stylesheet: only that function
+  changed.
+- The e2e case (`e2e/look.spec.ts`, the last one) sends five readings to one tab under a 400k
+  maximum in Classic dark and light, checks the arc's stroke and opacity, the disc's presence, fill,
+  radius and opacity, and that the ring's middle pixel is the bright red only for a reported `over`.
+  Seen red with `centre` forced to 0.
+- No site capture changed: the seed sets no maximum; `npm run captures` was not run.
+- Checks: `e2e/look.spec.ts` whole, 2 workers, under `xvfb-run`: 35 passed, 1 skipped (the Mac
+  case). `npm run ci`: vitest, code rules, i18n, flaky and history green; Biome and `tsc` red only
+  on `tests/core/orchestration/nudge.test.ts` (block 7, in flight); the test-integrity check flags
+  the one `expect(` removed on purpose: block 3's "past the maximum … red" assertion, which this
+  block replaces.
+

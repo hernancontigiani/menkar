@@ -1162,3 +1162,70 @@ test('LOOK-70 (decisions 1.34, 1.172) the sidebar starts at 300 px, stops at 270
     await launched.close()
   }
 })
+
+test('the ring’s looks under a 400k maximum: ok, warn, full, then past it bright red with a filled centre (D11 (a), 1.248), an estimate faded', async () => {
+  const looks = [
+    { name: 'ok', tokens: 100_000, source: 'statusline', stroke: 'rgb(102,191,115)' },
+    { name: 'warn', tokens: 260_000, source: 'statusline', stroke: 'rgb(242,191,64)' },
+    { name: 'full', tokens: 340_000, source: 'statusline', stroke: 'rgb(235,84,84)' },
+    { name: 'over', tokens: 480_000, source: 'statusline', stroke: 'rgb(255,45,45)' },
+    { name: 'over-estimate', tokens: 480_000, source: 'estimate', stroke: 'rgb(255,45,45)' },
+  ] as const
+  mkdirSync('test-results/look', { recursive: true })
+  for (const scheme of ['dark', 'light']) {
+    const launched = await client({
+      tabs: [['login']],
+      settings: { ui_style: 'classic', color_scheme: scheme, context_max: 400_000 },
+    })
+    const { app, window: page } = launched
+    try {
+      const pane = await page.evaluate(() =>
+        (
+          globalThis as unknown as {
+            menkar: { window: { state(): Promise<{ tabs: { panes: { sessionId: string }[] }[] }> } }
+          }
+        ).menkar.window
+          .state()
+          .then((s) => s.tabs[0]?.panes[0]),
+      )
+      const ring = page.locator('.tab .ring').first()
+      for (const look of looks) {
+        await app.evaluate(
+          ({ BrowserWindow }, [sessionId, tokens, source]) => {
+            BrowserWindow.getAllWindows()[0]?.webContents.send('context:reading', {
+              sessionId,
+              reading: { percentage: Number(tokens) / 10_000, window: 1_000_000, source, tokens },
+            })
+          },
+          [pane?.sessionId, look.tokens, look.source] as const,
+        )
+        const arc = ring.locator('circle').nth(1)
+        await expect.poll(() => arc.getAttribute('stroke')).toBe(look.stroke)
+        const over = look.name.startsWith('over')
+        const opacity = look.source === 'estimate' ? '0.45' : '1'
+        await expect(arc).toHaveAttribute('opacity', opacity)
+        const centre = ring.locator('.ring-centre')
+        if (over) {
+          await expect(centre).toHaveCount(1)
+          await expect(centre).toHaveAttribute('fill', look.stroke)
+          await expect(centre).toHaveAttribute('r', '3')
+          await expect(centre).toHaveAttribute('opacity', opacity)
+        } else {
+          await expect(centre).toHaveCount(0)
+        }
+        // The disc is painted, not only present: the ring's middle pixel is its bright red.
+        const middle = await pixelOf(app, page, '.tab .ring svg', 7, 7)
+        expect(nearBy(middle, '#ff2d2d', 4)).toBe(look.name === 'over')
+        // A clip of the page, not of the tab: the strip is rebuilt on each state and an element
+        // screenshot waits on a node that is replaced.
+        const tab = await box(page, '.tab')
+        await page.screenshot({
+          path: `test-results/look/ring-${look.name}-${scheme}.png`,
+          clip: tab,
+        })
+      }
+    } finally {
+      await launched.close()
+    }
+  }
+})
