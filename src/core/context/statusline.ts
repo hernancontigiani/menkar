@@ -75,6 +75,11 @@ export const BASELINE_KEYS = ['baseline_usd', 'start_at'] as const
 // A first sighting below this total, with no hook record, is taken for a new session.
 export const FRESH_BELOW_USD = 0.01
 export const usageLogFile = (): string => join(appDirs().cache, 'usage.jsonl')
+// The app's own settings, where the maximum context wanted is kept: read, never written, here.
+export const appStateFile = (): string => join(appDirs().config, 'state.json')
+// The setting's key and range, as the app's own settings have them; this program imports neither.
+export const CONTEXT_MAX_KEY = 'context_max'
+export const CONTEXT_MAX_RANGE = [100_000, 2_000_000] as const
 export const chainedStatuslineFile = (): string => join(appDirs().config, 'chained-statusline.json')
 
 type Payload = Record<string, unknown>
@@ -152,9 +157,34 @@ function fixed(value: number, digits: number): string {
   return (rounded / 10 ** digits).toFixed(digits)
 }
 
+// The maximum context wanted, when the user set one; 0 when none, or when the app's state cannot be
+// read: the bar then shows Claude Code's own percentage.
+export function contextMax(): number {
+  try {
+    const state: unknown = JSON.parse(readFileSync(appStateFile(), 'utf8'))
+    const max = get(isObject(state) ? state : {}, 'settings', CONTEXT_MAX_KEY)
+    const [low, high] = CONTEXT_MAX_RANGE
+    return Number.isInteger(max) && (max as number) >= low && (max as number) <= high
+      ? (max as number)
+      : 0
+  } catch {
+    return 0 // no state yet, or one being replaced: Claude Code's own percentage
+  }
+}
+
+// The percentage the bar shows: of the maximum context wanted when it is below the window, as the
+// ring counts it, not clamped; else Claude Code's own.
+function shownPercentage(payload: Payload, max: number): unknown {
+  const window = get(payload, 'context_window', 'context_window_size')
+  const tokens = get(payload, 'context_window', 'total_input_tokens')
+  return max > 0 && isNumber(window) && max < window && isNumber(tokens)
+    ? (100 * tokens) / max
+    : get(payload, 'context_window', 'used_percentage')
+}
+
 // Menkar's own bar: the session's name, else the start of its id; its context and its cost since its
 // last compaction, or in all while that is not known.
-export function bar(payload: Payload, sinceCompaction: number | null = null): string {
+export function bar(payload: Payload, sinceCompaction: number | null = null, max = 0): string {
   const name = get(payload, 'session_name')
   const id = get(payload, 'session_id')
   const parts = [
@@ -164,7 +194,7 @@ export function bar(payload: Payload, sinceCompaction: number | null = null): st
         ? id.slice(0, 8)
         : FALLBACK,
   ]
-  const percentage = get(payload, 'context_window', 'used_percentage')
+  const percentage = shownPercentage(payload, max)
   if (isNumber(percentage)) parts.push(`${fixed(percentage, 0)}%`)
   const cost = get(payload, 'cost', 'total_cost_usd')
   if (isNumber(cost)) parts.push(`$${fixed(sinceCompaction ?? cost, 2)}`)
@@ -332,7 +362,7 @@ export function runStatusline(stdin: string, chainedTimeoutMs = CHAINED_TIMEOUT_
   } catch {
     // The same: the bar then shows the total alone.
   }
-  return chainedBar(stdin, chainedTimeoutMs) ?? bar(payload, since)
+  return chainedBar(stdin, chainedTimeoutMs) ?? bar(payload, since, contextMax())
 }
 
 export function runSessionStart(stdin: string): void {

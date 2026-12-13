@@ -51,6 +51,11 @@ are shaped this way.
   holder of `state.json`), then pushes every main window's state (`pushWindowStates()`) and sends
   `settings:changed` to every window. So a theme, style, scheme, font or scrollback change reaches
   every window at once (the original reached only the window that opened its Preferences).
+- **Context** holds the context ring's group: first the maximum context wanted (`context_max`, the
+  human, 2026-12-13, D10 (a)), a number in thousands of tokens, empty for none, 100 to 2,000
+  accepted; an entry outside that is refused with our sentence and the last valid value comes back,
+  as the ring's two edges are (`docs/context.md`). The page shows thousands and saves tokens, so
+  `state.json` and every reader count in tokens.
 - **Files** (2026-11-11, after Usage in the Data group): the Menkar folder and where shared files
   arrive, each a path with "Choose…" (`settings:choose-folder`, the system's folder chooser from
   the Settings window; `''` shows and means the default, `PreferencesInfo.filesDefaults`); what ⬇

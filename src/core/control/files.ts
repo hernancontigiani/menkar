@@ -4,7 +4,7 @@ import { mkdir, readdir, readFile, rename, unlink, writeFile } from 'node:fs/pro
 import { join } from 'node:path'
 import { type AgentId, parseAgentId } from '../agents/ids'
 import { now } from '../clock'
-import { level, type Thresholds } from '../context/levels'
+import { againstMax, levelOf, type Thresholds } from '../context/levels'
 import type { Reading } from '../context/types'
 import { formatClock, formatTime } from '../format'
 import { appDirs } from '../paths'
@@ -245,22 +245,24 @@ export interface Snapshot {
   readonly sessions: readonly SnapshotSession[]
 }
 
-// What a snapshot carries of a session's reading; the level from the user's thresholds, which is
-// why main computes it.
+// What a snapshot carries of a session's reading, against the maximum context wanted; the level from
+// the user's thresholds, which is why main computes it.
 export function contextFields(
   reading: Reading | null,
   thresholds: Thresholds,
+  max = 0,
 ): Pick<
   SnapshotSession,
   'context' | 'contextTokens' | 'activeAt' | 'cacheUntil' | 'cacheTtl' | 'contextLevel'
 > {
+  const against = reading === null ? null : againstMax(reading, max)
   return {
-    context: reading?.percentage ?? null,
+    context: against?.percentage ?? null,
     contextTokens: reading?.tokens ?? null,
     activeAt: reading?.activeAt ?? null,
     cacheUntil: reading?.cache?.until ?? null,
     cacheTtl: reading?.cache?.ttl ?? null,
-    contextLevel: reading === null ? null : level(reading.percentage, thresholds),
+    contextLevel: against === null ? null : levelOf(against, thresholds),
   }
 }
 

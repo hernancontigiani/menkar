@@ -1027,11 +1027,11 @@ const teamContext = () => ({ warn: settings.ring_warn, full: settings.ring_full 
 // transcript write: only a change of these restarts the panes' settle, or a busy team would keep
 // putting a post off.
 let teamFactsKey = ''
-// A session's level in the snapshots is read against the ring's thresholds: a change of them
-// republishes every snapshot.
+// A session's percentage and level in the snapshots are read against the maximum context wanted and
+// the ring's thresholds: a change of them republishes every snapshot.
 let levelsKey = ''
 function levelsMayChange(): void {
-  const key = JSON.stringify([settings.ring_warn, settings.ring_full])
+  const key = JSON.stringify([settings.ring_warn, settings.ring_full, settings.context_max])
   if (key === levelsKey) return
   levelsKey = key
   publishSnapshots()
@@ -3071,7 +3071,7 @@ function snapshotOf(projectId: string): Snapshot {
         name: sessionName(id),
         id,
         state: states.get(id) ?? null,
-        ...contextFields(contextReading(id), thresholds),
+        ...contextFields(contextReading(id), thresholds, settings.context_max),
         parent: parent ? sessionName(parent) : null,
         tab: inSomeTab(id),
         pane,

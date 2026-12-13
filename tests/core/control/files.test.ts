@@ -208,4 +208,18 @@ describe("the snapshot's context facts, computed in main", () => {
       contextLevel: null,
     })
   })
+
+  test('under a maximum the context and its level count against it, unclamped', () => {
+    // 480K tokens of a 400K maximum, on a 1M window where Claude Code says 48%.
+    const over: Reading = { ...reading(48), window: 1_000_000, tokens: 480_000 }
+    expect(contextFields(over, { warn: 60, full: 80 }, 400_000)).toMatchObject({
+      context: 120,
+      contextTokens: 480_000,
+      contextLevel: 'over',
+    })
+    expect(contextFields(over, { warn: 60, full: 80 }, 0)).toMatchObject({
+      context: 48,
+      contextLevel: 'ok',
+    })
+  })
 })

@@ -2949,3 +2949,9 @@ Deviations and what the plan did not anticipate:
 
 > Replaced 2026-12-12: block 6 and task 318 in flight at the human's shutdown. It was:
 | 1 (1.1) | 49 — Menkar on macOS (1.218) | **Blocks 1–5 merged** (2026-12-12, PRs #47, #68, #70, #72, #74, #76–#79): processes, folders, watches, the e2e suite on GitHub's Mac, the agents found from the Dock, a Mac's keys, menu and window, and the `.dmg`. Block 6 (the release) in progress. **Block 7, the real Mac, goes on AWS with the human's free-plan credits, on a day the human names** (2026-12-12): first check that the free plan allows a Mac Dedicated Host, that the credits cover it, and ask for the `mac2` quota; the price is confirmed with the human before anything is reserved |
+
+## 2026-12-13 — 1.22 and 1.228 before the maximum context wanted (plan 50, block 3; `menkar-t328`)
+
+| 1.22 | The context ring's levels: yellow from 60 %, red from 80 % by default (the human, 2026-12-11; red was 90), both editable in Preferences (yellow below red); a yellow of 80 to 89 saved alone keeps its red of 90; one definition for the ring, the level, notifications and when a session is told to renew | 2026-11-09 | `docs/context.md` |
+
+| 1.228 | **The context percentage follows Claude Code's** (the human, 2026-12-07, topic 129): since 2.1.336 it counts against the auto-compact window, so the ring says how close a session is to compacting; the estimate and the tooltip use that window. For 1.0.1 | 2026-12-07 | `docs/context.md` |

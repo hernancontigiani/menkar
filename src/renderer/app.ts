@@ -7,6 +7,7 @@ import {
 import type { AgentStates } from '../core/agentstate/shown'
 import { faceBadge, groupState, rollup, type ShownState } from '../core/agentstate/shown'
 import { now } from '../core/clock'
+import { fullestOf } from '../core/context/levels'
 import type { Reading } from '../core/context/types'
 import { formatClock, formatTime } from '../core/format'
 import type { Key } from '../core/i18n'
@@ -125,6 +126,8 @@ export function stateDot(dotState: DotState): HTMLElement {
   return el('span', { class: `dot ${dotState}`, title: translate(sessionDotState[dotState]) })
 }
 
+const contextMax = (): number => state?.settings.context_max ?? 0
+
 function readingOf(id: string): Reading | null {
   return liveReadings.has(id) ? (liveReadings.get(id) ?? null) : (state?.readings[id] ?? null)
 }
@@ -135,6 +138,7 @@ function ring(reading: Reading | null): HTMLElement | null {
   const r = ringOf(
     reading,
     state ? { warn: state.settings.ring_warn, full: state.settings.ring_full } : undefined,
+    contextMax(),
   )
   const c = RING_SIZE / 2
   const length = 2 * Math.PI * RING_RADIUS
@@ -629,7 +633,7 @@ function renderSessionList(s: WindowState, project: ProjectInfo | undefined): vo
         groupHeading(project.id, group, {
           count: members.length,
           state: groupState(runningMembers.map(runningState)) ?? 'stopped',
-          reading: readings.sort((a, b) => b.percentage - a.percentage)[0] ?? null,
+          reading: fullestOf(readings, contextMax()),
           holdsSelected: group.members.some((id) => selected.has(id)),
         }),
       )
@@ -999,7 +1003,7 @@ function modeItem(r: ModeRow, project: ProjectInfo, v: ModeListView): HTMLElemen
         groupHeading(project.id, group, {
           count: members.length,
           state: groupState(runningMembers.map(runningState)) ?? 'stopped',
-          reading: readings.sort((a, b) => b.percentage - a.percentage)[0] ?? null,
+          reading: fullestOf(readings, contextMax()),
           holdsSelected: group.members.some((id) => v.selected.has(id)),
         }),
       ]
@@ -1370,8 +1374,7 @@ function tabRing(tab: TabView): HTMLElement | null {
     const reading = p.sessionId ? readingOf(p.sessionId) : null
     return reading ? [reading] : []
   })
-  const fullest = readings.sort((a, b) => b.percentage - a.percentage)[0]
-  return ring(fullest ?? null)
+  return ring(fullestOf(readings, contextMax()))
 }
 
 // Reordering by dragging (decision 1.23 for tabs, 2026-11-10 for the session rows): past a few
