@@ -22,6 +22,13 @@ linux:
   extraFiles:
     - from: build/linux/launcher.sh
       to: bin/${productFilename}
+  # node-pty ships every platform's prebuilt binaries; Linux runs the one rebuilt for Electron, in
+  # build/Release. The first two repeat the top level's: a platform's `files` that holds exclusions
+  # alone makes electron-builder take the whole repository into app.asar.
+  files:
+    - out/**
+    - package.json
+    - '!node_modules/node-pty/prebuilds/{darwin-*,win32-*}/**'
   category: Development
   icon: build/icons
   synopsis: Orchestrate Claude Code, Cursor, Codex and OpenCode, each in a real terminal
@@ -78,9 +85,14 @@ mac:
   identity: '-'
   category: public.app-category.developer-tools
   icon: build/icons/512x512.png
+  # Menkar is validated on macOS 26 alone: an older Mac refuses to open it.
+  minimumSystemVersion: '26.0'
   # node-pty ships every platform's prebuilt binaries; the .dmg keeps darwin-arm64's, a fallback to
-  # the rebuilt one, so that it holds nothing a Mac on Apple silicon cannot run.
+  # the rebuilt one, so that it holds nothing a Mac on Apple silicon cannot run. The first two
+  # repeat the top level's, as in `linux`.
   files:
+    - out/**
+    - package.json
     - '!node_modules/node-pty/prebuilds/{darwin-x64,win32-*}/**'
   # A link from the person's PATH reaches this script, as /usr/bin/menkar reaches Linux's.
   extraResources:

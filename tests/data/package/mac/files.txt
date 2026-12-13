@@ -542,7 +542,7 @@ drwxr-xr-x 102 ./Contents/MacOS
 drwxr-xr-x 2176 ./Contents/Resources
 drwxr-xr-x 68 ./Contents/Resources/af.lproj
 drwxr-xr-x 68 ./Contents/Resources/am.lproj
--rw-r--r-- 20294832 ./Contents/Resources/app.asar
+-rw-r--r-- 5608855 ./Contents/Resources/app.asar
 drwxr-xr-x 102 ./Contents/Resources/app.asar.unpacked
 drwxr-xr-x 102 ./Contents/Resources/app.asar.unpacked/node_modules
 drwxr-xr-x 408 ./Contents/Resources/app.asar.unpacked/node_modules/node-pty
