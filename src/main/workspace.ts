@@ -14,6 +14,7 @@ import { readingOf } from '../core/agentstate/detect'
 import { backgroundToastShown, markBackgroundToast } from '../core/background-toast'
 import { now } from '../core/clock'
 import { commandLine, mcpConfig, type Start } from '../core/command'
+import { againstMax, levelOf } from '../core/context/levels'
 import { PANE_ENV, type PaneStartSource } from '../core/context/statusline'
 import type { Reading } from '../core/context/types'
 import { type Route, route, WakeBatcher, type WakeEntry, wakesParent } from '../core/control/events'
@@ -50,6 +51,7 @@ import { followModel, modelOf, setModel } from '../core/models'
 import { followMuted, mutedList, setMuted } from '../core/mute'
 import { adopt } from '../core/orchestration/adopt'
 import { askTool, inboxTool, type WakeOutcome } from '../core/orchestration/ask'
+import { ContextCrossings, type Watched } from '../core/orchestration/context-crossings'
 import { postCounts } from '../core/orchestration/counts'
 import {
   isAbsoluteFolder,
@@ -2428,8 +2430,13 @@ function taskFor(
     setTasks(result.tasks)
     if (tool === 'task_review') noteReview(project, sessionId, args.number)
     changed()
-    if (tool === 'task_close' && typeof args.number === 'number')
+    if (tool === 'task_close' && typeof args.number === 'number') {
+      const closed = tasksOf(currentTasks(), project.id).find((x) => x.number === args.number)
+      if (closed?.assignee !== undefined)
+        for (const key of crossings.taskClosed(project.id, closed.assignee))
+          inboxes.retract(project.id, key)
       putAwayWorker(project, args.number)
+    }
   }
   return { ok: result.ok, text: result.text }
 }
@@ -2517,7 +2524,10 @@ async function configureRole(
 function orchestratorMarkMoved(projectId: string, before: string | null): void {
   const project = projects.projects.find((p) => p.id === projectId)
   const after = project ? orchestrationInfo(project).orchestrator : null
-  if (before !== null && after !== before) inboxes.moved(projectId)
+  if (before !== null && after !== before) {
+    inboxes.moved(projectId)
+    crossings.moved(projectId)
+  }
 }
 
 type MarkAction = Extract<Action, { type: 'setOrchestrator' | 'setRole' | 'setWithYou' }>
@@ -3089,7 +3099,44 @@ function listText(projectId: string, args: Readonly<Record<string, unknown>>): s
 }
 
 function publishSnapshots(): void {
+  tellCrossings()
   for (const p of projects.projects) publishSnapshot(p.id, () => snapshotOf(p.id))
+}
+
+// What each orchestrator was told of its running sessions' colours; runs wherever the snapshots
+// are republished, which every reading, pane, membership and threshold change already does.
+const crossings = new ContextCrossings()
+
+function tellCrossings(): void {
+  const thresholds = { warn: settings.ring_warn, full: settings.ring_full }
+  for (const p of projects.projects) {
+    const orchestrator = inboxOrchestrator(p)
+    const parents = keptParents(p)
+    const sessions = p.members.map((id): Watched => {
+      const running = paneOfSession(id) !== undefined
+      const reading = running ? contextReading(id) : null
+      const against =
+        reading?.source === 'statusline' ? againstMax(reading, settings.context_max) : null
+      return {
+        id,
+        name: running ? sessionName(id) : '',
+        parent: parents[id] ?? null,
+        running,
+        level: against === null ? null : levelOf(against, thresholds),
+        percentage: against?.percentage ?? null,
+        tokens: reading?.tokens ?? null,
+      }
+    })
+    const changes = crossings.observe(p.id, { orchestrator, warn: thresholds.warn, sessions })
+    for (const key of changes.retract) inboxes.retract(p.id, key)
+    for (const line of changes.add) {
+      if (!inboxes.addUnlessFull(p.id, line.key, line.text))
+        log.info('a context crossing was not told: the orchestrator’s inbox is full', {
+          project: p.id,
+          key: line.key,
+        })
+    }
+  }
 }
 
 export const controlHandlers: ControlHandlers = { handle: handleControl, turnEnded, ready }

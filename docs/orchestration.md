@@ -200,6 +200,13 @@ the statusline does not show and the posts do. `postCounts` gives them only for 
 a project with the mode on, from the same `workCounts` as the tiles; posts to any other session are
 unchanged.
 
+**Renewing by the ring's colours** (decision 1.247, the human, 2026-12-13): the orchestrator asks a
+session under it to renew past yellow at its first natural break and past red as soon as possible,
+and never stops one for context alone; the rule is the orchestrator skill's `context.md`, which reads
+`list_sessions`' `context_level` and names no percent. It hears of each crossing in its inbox, never
+by a post (1.178 kept): one line under `context:‹session›` per crossing, for its running children
+and for itself (`docs/session-control.md`, the inbox).
+
 **A post accepted while the orchestrator's pane is blocked is not yet delivered** (decision 1.242,
 2026-12-12, `src/core/orchestration/held-wakes.ts`): it waits behind the card, and a card whose
 first choice ends the session (another account's) drops it. It is held by pane until a turn starts

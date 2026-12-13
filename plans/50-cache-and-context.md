@@ -856,18 +856,18 @@ says.
 Fourth, right after the maximum (D22 (b)): it needs `context_level` and, for its colours to mean
 what 1.247 says, block 3. Block 7's D19 clause is added later to the lines this block writes.
 
-- [ ] Tests first (§4, block 4 rows).
-- [ ] `src/core/orchestration/context-crossings.ts` (pure): the highest level told per session, the
+- [x] Tests first (§4, block 4 rows).
+- [x] `src/core/orchestration/context-crossings.ts` (pure): the highest level told per session, the
       re-arm (new id, or `REARM_MARGIN` below yellow), statusline readings only, the lines' texts
       (English, for an agent).
-- [ ] Main: on each statusline reading change of a running session of a mode-on project whose
+- [x] Main: on each statusline reading change of a running session of a mode-on project whose
       parent is its orchestrator, or of the orchestrator, the crossing goes to the inbox under
       `context:‹session›` while the inbox has room; retracted on a new id, a stop, parking, leaving
       or the task closing; the memory starts empty at each start and when the mark moves.
-- [ ] `plugin/skills/orchestrator/context.md` (new, named from `SKILL.md`): "Renewing" and "Your own
+- [x] `plugin/skills/orchestrator/context.md` (new, named from `SKILL.md`): "Renewing" and "Your own
       context" as §3.7 says, with the colours' mapping and the last-step exception; the restart
       line; `workers.md`'s renew-before-parking line (D24); their R10 copies refreshed.
-- [ ] `docs/orchestration.md` (the inbox's keys gain `context:‹session›`), `docs/session-control.md`
+- [x] `docs/orchestration.md` (the inbox's keys gain `context:‹session›`), `docs/session-control.md`
       (the inbox's keys), `plans/00-STATUS.md` 1.247's row points to the docs.
 - Verify: `npm run ci`.
 
@@ -922,6 +922,9 @@ what 1.247 says, block 3. Block 7's D19 clause is added later to the lines this 
       the re-check, the direct post, the self-check after a nudged turn.
 - [ ] The away post and `human_away`'s reply; `docs/orchestration.md`, "The human's presence".
 - [ ] D19's lines in the team block and the skills.
+- [ ] The floor is readable by the orchestrator (e.g. `nudge_floor` in `list_sessions`' header, or
+      the line names where it is read), and `workers.md`'s D24 line ("a worker past the floor")
+      points to it (`set`, 2026-12-13, task 329).
 - [ ] `plans/00-STATUS.md`: 1.178/1.186 amended (the nudge and the away post; block 8 adds the
       topic-session post), old text to history.
 - [ ] `docs/orchestration.md`, "The cache-expiry nudge"; `docs/session-control.md`, the post;
@@ -1297,3 +1300,52 @@ answer), replaced lines to their histories.
 - Nothing on the site captures the Context section; no capture changed. README's feature line and
   the site's pages on the ring and Settings wait for PR #83 (held files).
 
+### Block 4 — `menkar-t329` (task 329), 2026-12-13
+
+**Built.** `src/core/orchestration/context-crossings.ts` (pure, no clock): `ContextCrossings`
+keeps per project the highest colour told per session (`yellow`, `red`); `observe(project,
+{ orchestrator, warn, sessions })` returns the lines to add and the keys to retract;
+`taskClosed` and `moved`; `REARM_MARGIN` 10; the lines' texts, the orchestrator's own wording for
+itself. Main (`tellCrossings` in `workspace.ts`) runs it inside `publishSnapshots`, which every
+reading, pane, membership, mark and threshold change already reaches, with each member's
+statusline reading against the maximum (`againstMax`, `levelOf`); a session without a pane, or
+with an estimate, gives no level. `Inboxes.addUnlessFull` adds a line only while the inbox has
+room or in place of its own pending entry; a refused crossing is logged. `task_close` retracts the
+assignee's line; `orchestratorMarkMoved` empties the memory beside `Inboxes.moved`.
+`plugin/skills/orchestrator/context.md` (new): the colours' mapping, renewing others and itself
+by colour, the last-step exception, never a stop for context alone, the consultant's topic, and
+"Your own context" moved from `SKILL.md` (193 lines now); `SKILL.md` names it, its "Renewing"
+item is two lines, the restart line gains "and the sessions past yellow", and the inbox list
+gains the crossing line; `workers.md` gains D24's line. R10 copies refreshed (the list, `SKILL.md`,
+`workers.md`, `context.md`). `docs/session-control.md` (the inbox's `context:‹session›` key; the
+skills plugin's `context.md`), `docs/orchestration.md` (a paragraph after the posts' three
+kinds), `plans/00-STATUS.md` 1.247's row points to both docs, its old row to the history.
+
+**Answers from `set` (2026-12-13), applied:**
+- An expert's line is retracted when its task closes, and it stays told: no new line until it
+  re-arms (the plan names "its task closes").
+- At a full inbox (30) a crossing is logged once and counts as told; no retry.
+- A re-arm by a fall of 10 points below yellow also retracts the unread line.
+- A red line replacing an unread yellow one goes in even at 30 (the inbox does not grow).
+- The main-side design as one reconcile (a session told before that is no longer a running child
+  or the orchestrator is retracted and forgotten) is accepted.
+- D24's line says "past the floor" as 1.248 words it, though the floor is block 7's setting; block 7
+  gains a checkbox to make the floor readable and point the line at it. All blocks ship together.
+
+**Deviations and what the plan did not anticipate.**
+- §4's "main's unit with `Inboxes`" row is split: the retractions (renew, stop, park, leave, task
+  close, the mark moving) are cases of the pure test, since the reconcile is the pure module's;
+  `tests/main/inbox.test.ts` holds the full-inbox cases on the real `Inboxes`. `tellCrossings` is
+  wiring in `workspace.ts`, which no unit test loads.
+- `docs/orchestration.md` has no list of the inbox's keys: the key went into a new paragraph
+  there, and into `docs/session-control.md`'s key list as a bullet of its own (an insertion, so the
+  existing "Keys:" line is unchanged).
+- The tests' package listings under `tests/data/package/` are recorded from a real package and
+  were not touched: `context.md` reaches the package through `extraResources` like the other
+  reference files.
+
+**My choices.** The memory is keyed by session id, so a renew's new id starts untold and the old
+id's line is retracted by the reconcile; an orchestrator's own renew keeps its children's memory
+(only a mark moving empties it). The lines round the percentage and give tokens in thousands
+("(62%, 248K tokens)"), or the percentage alone without tokens. The log line for a refused
+crossing is at info level.

@@ -2955,3 +2955,7 @@ Deviations and what the plan did not anticipate:
 | 1.22 | The context ring's levels: yellow from 60 %, red from 80 % by default (the human, 2026-12-11; red was 90), both editable in Preferences (yellow below red); a yellow of 80 to 89 saved alone keeps its red of 90; one definition for the ring, the level, notifications and when a session is told to renew | 2026-11-09 | `docs/context.md` |
 
 | 1.228 | **The context percentage follows Claude Code's** (the human, 2026-12-07, topic 129): since 2.1.336 it counts against the auto-compact window, so the ring says how close a session is to compacting; the estimate and the tooltip use that window. For 1.0.1 | 2026-12-07 | `docs/context.md` |
+
+## 2026-12-13 — 1.247 before its docs (plan 50, block 4; `menkar-t329`)
+
+| 1.247 | **The orchestrator renews by the ring's colors** (the human, 2026-12-13, topic 145): past the ring's yellow (`ring_warn`, a percent of the maximum wanted) the orchestrator asks a session to renew at its first natural break, when nothing important would be lost; past the red (`ring_full`) as soon as possible; never a stop for context alone, since a renew carries the task. An inbox line tells the orchestrator when a session it parents crosses yellow and red. `list_sessions` gives tokens beside the percent, and **returns only running sessions by default**, with a parameter for all, so Menkar adds little to the orchestrator's context. Part of plan 50 | 2026-12-13 | `plans/50-cache-and-context.md` |

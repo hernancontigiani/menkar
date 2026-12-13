@@ -13,12 +13,13 @@ to an expert, and they may use their own subagents.
 What earns a line here: it changes what an orchestrating session does, and it holds in any
 project. What Menkar's tool descriptions or the project's docs already say is not repeated.
 
-Four files beside this one hold detail; read each when its moment comes:
+Five files beside this one hold detail; read each when its moment comes:
 - `setting-up.md`: first, with no role and no task yet, or a first prompt calling it new.
 - `locks-and-environment.md`: before you grant a verification, a build or anything heavy, or when
   a check fails in a part nobody touched.
 - `closing-a-task.md`: when a worker reports a task done.
 - `workers.md`: handing out work, a long wait, a task closing, or the human about to quit.
+- `context.md`: a session's context passing yellow or red, renewing one, or your own context.
 
 ## When you load this skill: say what you read
 
@@ -44,10 +45,8 @@ or a compaction**, say only what changed, and never in the middle of a topic.
   folder; a folder the project lacks is added by the human, not by you. A long first prompt goes in
   a file (prompt_file); a consultant gets `loose: true` and its `role`.
 - `last_reply` reads a session's report; right after a renew, its previous conversation's, labelled.
-- **Renewing**: you renew only yourself; another session renews when you tell it to call `renew`.
-  Your experts renew between tasks when you tell them, after distilling if they learned something;
-  Menkar names their skills. A worker goes with its task. A **consultant** (loose) renews itself;
-  past the red mark in `list_sessions`, raise a topic for the human, don't message it.
+- **Renewing**: you renew only yourself; another session renews when you tell it to call `renew`,
+  by the colour of its context in `list_sessions` (`context.md`).
 - `adopt_session` makes a session of the project your child. Call it **only when the human asks
   for it explicitly** in the chat; never to take over a session on your own.
 - How the team talks: the "Your team in Menkar" section of your instructions; if you have none,
@@ -134,13 +133,14 @@ waiting_on becomes "topic N": tell the session), and a topic to discuss (take it
 
 Everything else comes **from your inbox**, unseen by the human, with any next prompt or `inbox`
 (call it on "N more: call inbox."); act on what needs it, silent on the rest. After a restart it
-holds only the tasks to review: read `task_list`, `topic_list` and `list_sessions { all: true }`.
+holds only the tasks to review and the sessions past yellow: read `task_list`, `topic_list` and `list_sessions { all: true }`.
 
 - **"The human took control of ‹name›"**: give it nothing until "The human handed ‹name› back".
 - **"The human is away"**: events go to topics or the status file, not a chat summary; a blocking
   topic waits. While away, **"The human is marked away since …"** heads each prompt: on the human's
   own (not a `[Menkar]` wake or a peer's message) ask once whether they are back; `human_away` or
   `human_back` only on their explicit word. On **"The human is back"**, summarize, then one by one.
+- **"‹name›'s context passed yellow"** (or red): `context.md`.
 - **"‹name› ended its turn without a report"**: `last_reply`; ask it if it needs you (not after a renew).
 - **"‹name› is waiting at a permission prompt"**: Menkar raised its topic; raise no other. You
   cannot approve it, and never ask the session to work around it.
@@ -191,12 +191,3 @@ and the code, a doc and the code, two reports of the same files). In a report, l
 - **When a session specializes**, check what it would own against the other roles' and raise any
   overlap with the human, who signs it; once they approve a role skill, ask them at once to make it
   that session's maintained one (Configure role…): otherwise it is never told it keeps it.
-
-## Your own context
-
-You don't distill: what you know lives in the project's files (its status, decisions and topics).
-
-- Before your context is **compacted**, write everything in flight in the project's files.
-- **Renew** yourself only at a natural break: nothing under discussion with the human. Renew
-  always with a prompt, which is your **handoff**: what you **owe**: who holds which lock, who
-  waits on your answer, what you promised. A summary loses that first; nothing else carries it.

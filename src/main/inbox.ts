@@ -1,7 +1,7 @@
 import { stat } from 'node:fs/promises'
 import { now } from '../core/clock'
 import { log } from '../core/log'
-import { Inbox, sequence } from '../core/orchestration/inbox'
+import { INBOX_MAX, Inbox, sequence } from '../core/orchestration/inbox'
 import { type SentDeps, sentWithoutTask } from '../core/orchestration/reminders'
 import type { PromptInbox } from './agents/types'
 
@@ -99,6 +99,16 @@ export class Inboxes {
     if (!this.locate().has(projectId)) return
     this.entryOf(projectId).inbox.add(key, text)
     this.kick(projectId)
+  }
+
+  // A line that must never push an older one out: refused, returning false, while the inbox is full,
+  // unless it takes the place of its own pending entry.
+  addUnlessFull(projectId: string, key: string, text: string): boolean {
+    if (!this.locate().has(projectId)) return true
+    const entries = this.entryOf(projectId).inbox.entries
+    if (entries.length >= INBOX_MAX && !entries.some((x) => x.key === key)) return false
+    this.add(projectId, key, text)
+    return true
   }
 
   // Removed unread: what the entry said no longer holds.
