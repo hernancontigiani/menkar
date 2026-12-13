@@ -120,6 +120,7 @@ function passOver(sources: readonly AgentSource[], memberships: Memberships, pat
   try {
     for (const { agent, source } of ingested) history.write(source, memberships, agent)
     history.backfillAgents(ingested)
+    history.backfillRewrites(ingested)
     history.rederive({
       turnUsage: (sessionId, uuid) => {
         for (const { source } of sources) {

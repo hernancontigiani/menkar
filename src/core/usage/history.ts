@@ -11,15 +11,25 @@ import { type ActivityImport, activityDir, batchFiles, importBatch } from './act
 import type { ActivityRows, PresenceKind } from './bursts'
 import type { HourTokens } from './cache'
 import type { TaskStateRow } from './flow'
-import { addModels, addTokens, type ModelUsage, type Tokens, ZERO_TOKENS } from './nodes'
+import {
+  addModels,
+  addRewrites,
+  addTokens,
+  type ModelUsage,
+  type Rewrites,
+  type Tokens,
+  ZERO_REWRITES,
+  ZERO_TOKENS,
+} from './nodes'
 import type { PaneReading, StoredPaneState, StoredSign } from './panes'
 import { cost, shownModel } from './prices'
+import { type IdleRewrite, rewriteCost } from './rewrites'
 
 export { addTokens, type Tokens, totalTokens, ZERO_TOKENS } from './nodes'
 
 // The one file whose loss loses what no transcript can rebuild: one row per turn, never pruned. A
 // file from a newer Menkar is left untouched; an unreadable one is moved aside, never deleted.
-export const HISTORY_VERSION = 6
+export const HISTORY_VERSION = 7
 export const BUSY_TIMEOUT_MS = 30_000
 
 const ACTIVITY_SCHEMA = `
@@ -56,6 +66,19 @@ CREATE TABLE IF NOT EXISTS watch_signs (id TEXT PRIMARY KEY, at REAL NOT NULL, s
 CREATE INDEX IF NOT EXISTS watch_signs_time ON watch_signs (at);
 `
 
+// Each rewrite after idle, per request, written with its turn: the agent's cache that can tell one
+// dies with the transcripts. The queue holds the turns written before it existed.
+const REWRITE_SCHEMA = `
+CREATE TABLE IF NOT EXISTS idle_rewrites (
+  message_id TEXT NOT NULL, request_id TEXT NOT NULL, uuid TEXT NOT NULL, session_id TEXT NOT NULL,
+  at REAL NOT NULL, model TEXT NOT NULL, tokens INTEGER NOT NULL, tokens_1h INTEGER NOT NULL,
+  gap REAL NOT NULL, PRIMARY KEY (message_id, request_id)
+);
+CREATE INDEX IF NOT EXISTS idle_rewrites_uuid ON idle_rewrites (uuid);
+CREATE INDEX IF NOT EXISTS idle_rewrites_time ON idle_rewrites (at);
+CREATE TABLE IF NOT EXISTS rewrite_backfill (uuid TEXT PRIMARY KEY);
+`
+
 export const HISTORY_SCHEMA = `
 CREATE TABLE turns (
   uuid TEXT PRIMARY KEY, session_id TEXT NOT NULL, origin TEXT NOT NULL, opened REAL NOT NULL,
@@ -75,7 +98,7 @@ CREATE TABLE tokens (
 CREATE INDEX tokens_hour ON tokens (hour);
 CREATE TABLE names (session_id TEXT PRIMARY KEY, name TEXT NOT NULL, claude INTEGER NOT NULL);
 CREATE TABLE rederive (uuid TEXT PRIMARY KEY);
-${ACTIVITY_SCHEMA}${AGENT_SCHEMA}${PANE_SCHEMA}`
+${ACTIVITY_SCHEMA}${AGENT_SCHEMA}${PANE_SCHEMA}${REWRITE_SCHEMA}`
 
 // Each step takes a file from the version it is keyed by to the next.
 const MIGRATIONS: Readonly<Record<number, string>> = {
@@ -93,6 +116,9 @@ INSERT INTO rederive SELECT uuid FROM turns;`,
   4: `${AGENT_SCHEMA}
 INSERT OR IGNORE INTO agent_backfill SELECT uuid FROM turns;`,
   5: PANE_SCHEMA,
+  // As 4: a queue the pass works through while the agents' caches still hold the turns.
+  6: `${REWRITE_SCHEMA}
+INSERT OR IGNORE INTO rewrite_backfill SELECT uuid FROM turns;`,
 }
 
 export function historyPath(): string {
@@ -122,6 +148,7 @@ export interface Usage {
   models: Record<string, ModelUsage>
   cost: number
   allPriced: boolean
+  rewrites: Rewrites
 }
 
 // One turn as the export reads it, whole.
@@ -147,6 +174,26 @@ export interface ExportedTurn {
   seconds: number
   blocked: number
   readonly tokens: { readonly model: string; readonly hour: number; readonly tokens: Tokens }[]
+  // its rewrites after idle
+  readonly rewrites: StoredRewrite[]
+}
+
+// A rewrite after idle as the history keeps it.
+export interface StoredRewrite {
+  readonly messageId: string
+  readonly at: number
+  readonly model: string
+  readonly tokens: number
+  readonly tokens1h: number
+  readonly gap: number
+}
+
+// A rewrite after idle with what the export names it by.
+export interface ExportedRewrite extends StoredRewrite {
+  readonly uuid: string
+  readonly sessionId: string
+  readonly projectId: string | null
+  readonly agent: string | null
 }
 
 // (project id, session, category) → its usage; category is null without categories.
@@ -289,7 +336,7 @@ export class UsageHistory {
   // keeps the project it was written with; one written with none takes its session's project once
   // it has one.
   write(
-    cache: Pick<TurnSource, 'pending' | 'turnUsage' | 'names' | 'written'>,
+    cache: Pick<TurnSource, 'pending' | 'turnUsage' | 'names' | 'written' | 'idleRewrites'>,
     memberships: Memberships,
     agent: AgentId,
   ): void {
@@ -301,9 +348,17 @@ export class UsageHistory {
       const kept = raw.prepare(
         'SELECT project_id, project_name, category, category_tries FROM turns WHERE uuid = ?',
       )
-      const removes = ['turns', 'spans', 'tokens', 'rederive', 'turn_agents', 'agent_backfill'].map(
-        (table) => raw.prepare(`DELETE FROM ${table} WHERE uuid = ?`),
-      )
+      const removes = [
+        'turns',
+        'spans',
+        'tokens',
+        'rederive',
+        'turn_agents',
+        'agent_backfill',
+        'idle_rewrites',
+        'rewrite_backfill',
+      ].map((table) => raw.prepare(`DELETE FROM ${table} WHERE uuid = ?`))
+      const insertRewrite = rewriteInsert(raw)
       const insertTurn = raw.prepare('INSERT INTO turns VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
       const insertSpan = raw.prepare('INSERT INTO spans VALUES (?, ?, ?, ?)')
       const insertTokens = raw.prepare('INSERT INTO tokens VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
@@ -345,6 +400,8 @@ export class UsageHistory {
             t.cacheRead,
           )
         }
+        for (const r of cache.idleRewrites?.(sessionId, uuid) ?? [])
+          insertRewrite(r, uuid, sessionId)
       }
       const adopt = raw.prepare(
         'UPDATE turns SET project_id = ?, project_name = ? WHERE session_id = ? AND project_id IS NULL',
@@ -400,6 +457,61 @@ export class UsageHistory {
     })
     const named = [...found.values()].filter((a) => a !== null).length
     log.info('usage history: agents backfilled', { named, unknown: found.size - named })
+  }
+
+  // Writes the rewrites after idle of each turn queued by the version-7 migration, from the source
+  // of its agent (any source, for a turn whose agent is not known). One the cache no longer holds,
+  // or whose agent keeps no cache writes with a life, gets none, and is not looked for again.
+  backfillRewrites(
+    sources: readonly {
+      readonly agent: AgentId
+      readonly source: Pick<TurnSource, 'idleRewrites'>
+    }[],
+  ): void {
+    const db = this.db
+    if (db === null) return
+    const raw = db.raw
+    const queued = raw
+      .prepare(
+        'SELECT q.uuid AS uuid, t.session_id AS s, a.agent AS a FROM rewrite_backfill q' +
+          ' LEFT JOIN turns t ON t.uuid = q.uuid LEFT JOIN turn_agents a ON a.uuid = q.uuid',
+      )
+      .all()
+    if (queued.length === 0) return
+    const found = new Map<string, { sessionId: string; rows: readonly IdleRewrite[] }>()
+    const lost: string[] = []
+    for (const q of queued) {
+      const uuid = String(q.uuid)
+      const sessionId = nullableStr(q, 's')
+      const agent = nullableStr(q, 'a')
+      let rows: readonly IdleRewrite[] | null = null
+      if (sessionId !== null) {
+        for (const { source } of sources.filter((s) => agent === null || s.agent === agent)) {
+          rows = source.idleRewrites?.(sessionId, uuid) ?? null
+          if (rows !== null) break
+        }
+      }
+      if (sessionId === null || rows === null) lost.push(uuid)
+      else found.set(uuid, { sessionId, rows })
+    }
+    const removeRows = raw.prepare('DELETE FROM idle_rewrites WHERE uuid = ?')
+    const insertRewrite = rewriteInsert(raw)
+    const done = raw.prepare('DELETE FROM rewrite_backfill WHERE uuid = ?')
+    db.transaction(() => {
+      for (const [uuid, { sessionId, rows }] of found) {
+        removeRows.run(uuid)
+        for (const r of rows) insertRewrite(r, uuid, sessionId)
+        done.run(uuid)
+      }
+      for (const uuid of lost) done.run(uuid)
+    })
+    let rewrites = 0
+    for (const { rows } of found.values()) rewrites += rows.length
+    log.info('usage history: rewrites after idle backfilled', {
+      turns: found.size,
+      rewrites,
+      lost: lost.length,
+    })
   }
 
   // Rewrites the tokens of each turn queued by the version-3 migration from the cache's requests,
@@ -492,6 +604,7 @@ export class UsageHistory {
             models: {},
             cost: 0,
             allPriced: true,
+            rewrites: ZERO_REWRITES,
           },
         }
         found.set(id, entry)
@@ -535,6 +648,23 @@ export class UsageHistory {
       u.models = addModels(u.models, {
         [shownModel(String(r.m))]: { tokens, cost: priced ?? 0, priced: priced !== null },
       })
+    }
+    for (const r of raw
+      .prepare(
+        `SELECT t.project_id AS p, t.session_id AS s, ${category} AS c, r.model AS m, r.at AS a,` +
+          ' r.tokens AS k, r.tokens_1h AS k1 FROM idle_rewrites r JOIN turns t ON t.uuid = r.uuid' +
+          ' WHERE r.at >= ? AND r.at < ?',
+      )
+      .all(low, high)) {
+      const u = row(nullableStr(r, 'p'), String(r.s), nullableStr(r, 'c'))
+      const tokens = num(r, 'k')
+      const priced = rewriteCost({
+        model: String(r.m),
+        at: num(r, 'a'),
+        tokens,
+        tokens1h: num(r, 'k1'),
+      })
+      u.rewrites = addRewrites(u.rewrites, { count: 1, tokens, cost: priced ?? 0 })
     }
     return found
   }
@@ -683,6 +813,7 @@ export class UsageHistory {
         seconds: 0,
         blocked: 0,
         tokens: [],
+        rewrites: [],
       })
     }
     for (const r of raw
@@ -716,7 +847,37 @@ export class UsageHistory {
         },
       })
     }
+    for (const r of raw
+      .prepare(
+        `SELECT r.uuid AS u, ${REWRITE_COLUMNS} FROM idle_rewrites r` +
+          ' JOIN turns t ON t.uuid = r.uuid WHERE t.opened >= ? AND t.opened < ?' +
+          ' ORDER BY r.at, r.message_id, r.request_id',
+      )
+      .all(low, high)) {
+      turns.get(String(r.u))?.rewrites.push(storedRewrite(r))
+    }
     return [...turns.values()]
+  }
+
+  // Every rewrite after idle in [low, high) by its moment, oldest first, with its turn's session,
+  // project and agent.
+  rewritesAt(low: number, high: number): ExportedRewrite[] {
+    if (this.db === null) return []
+    return this.db.raw
+      .prepare(
+        `SELECT r.uuid AS u, r.session_id AS s, t.project_id AS p, a.agent AS ag, ${REWRITE_COLUMNS}` +
+          ' FROM idle_rewrites r JOIN turns t ON t.uuid = r.uuid' +
+          ' LEFT JOIN turn_agents a ON a.uuid = r.uuid WHERE r.at >= ? AND r.at < ?' +
+          ' ORDER BY r.at, r.message_id, r.request_id',
+      )
+      .all(low, high)
+      .map((r) => ({
+        ...storedRewrite(r),
+        uuid: String(r.u),
+        sessionId: String(r.s),
+        projectId: nullableStr(r, 'p'),
+        agent: nullableStr(r, 'ag'),
+      }))
   }
 
   name(sessionId: string): string | null {
@@ -1005,6 +1166,34 @@ const firstTurnAfter = (session: string, at: string) =>
 const nextTurn = (t: string) =>
   `SELECT x.uuid FROM turns x WHERE x.session_id = ${t}.session_id AND (x.opened > ${t}.opened` +
   ` OR (x.opened = ${t}.opened AND x.uuid > ${t}.uuid)) ORDER BY x.opened, x.uuid LIMIT 1`
+const REWRITE_COLUMNS =
+  'r.message_id AS mid, r.at AS at, r.model AS m, r.tokens AS k, r.tokens_1h AS k1, r.gap AS g'
+const storedRewrite = (r: Row): StoredRewrite => ({
+  messageId: String(r.mid),
+  at: num(r, 'at'),
+  model: String(r.m),
+  tokens: num(r, 'k'),
+  tokens1h: num(r, 'k1'),
+  gap: num(r, 'g'),
+})
+// A request belongs to one turn; a turn whose bounds moved may take it from another.
+const rewriteInsert = (raw: Db['raw']) => {
+  const insert = raw.prepare(
+    'INSERT OR REPLACE INTO idle_rewrites VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+  )
+  return (r: IdleRewrite, uuid: string, sessionId: string) =>
+    insert.run(
+      r.messageId,
+      r.requestId,
+      uuid,
+      sessionId,
+      r.at,
+      r.model,
+      r.tokens,
+      r.tokens1h,
+      r.gap,
+    )
+}
 const sqlList = (kinds: readonly string[]) => `(${kinds.map((k) => `'${k}'`).join(', ')})`
 
 // Execution spans that touch become one: the two-hour rule makes most of a turn contiguous.

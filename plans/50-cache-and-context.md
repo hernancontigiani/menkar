@@ -873,23 +873,23 @@ what 1.247 says, block 3. Block 7's D19 clause is added later to the lines this 
 
 ### Block 5 — rewrites after idle, measured and stored
 
-- [ ] Tests first (§4, block 5 rows).
-- [ ] `prices.ts`: `claude-fable-5-2` and `claude-mythos-5-2` from `SOURCE`, with the day copied.
-- [ ] `src/core/usage/rewrites.ts`: the definition; `REWRITE_SHARE`, `GAP_SLACK_S`.
-- [ ] `UsageCache.idleRewrites(sessionId, uuid)`; `TurnSource.idleRewrites?`; Claude's source wires
+- [x] Tests first (§4, block 5 rows).
+- [x] `prices.ts`: `claude-fable-5-2` and `claude-mythos-5-2` from `SOURCE`, with the day copied.
+- [x] `src/core/usage/rewrites.ts`: the definition; `REWRITE_SHARE`, `GAP_SLACK_S`.
+- [x] `UsageCache.idleRewrites(sessionId, uuid)`; `TurnSource.idleRewrites?`; Claude's source wires
       it.
-- [ ] `MIGRATIONS[6]` (`idle_rewrites`, `rewrite_backfill`), `HISTORY_VERSION` 7, the delete list,
+- [x] `MIGRATIONS[6]` (`idle_rewrites`, `rewrite_backfill`), `HISTORY_VERSION` 7, the delete list,
       the pass writing rows with each turn it copies, the backfill beside `backfillAgents`.
-- [ ] Report nodes' `rewrites`; `menkar usage --json`; `menkar usage export --rows rewrites` and the
+- [x] Report nodes' `rewrites`; `menkar usage --json`; `menkar usage export --rows rewrites` and the
       `turns` rows' `rewrite_usd` (§3.2's table); the text report unchanged; `docs/usage.md`'s
       export section gains the rows.
-- [ ] Print once, from the human's history, read only: the rewrites after idle split by profile
+- [x] Print once, from the human's history, read only: the rewrites after idle split by profile
       (orchestrator, expert, consultant, worker, other), by "first request after Menkar started" and
       by "after `resume_session`", and both break-evens of §3.3 with the measured `c0`; the figures go
       in the report for D22 and D25.
-- [ ] Measure `c0` (§3.2) on the human's history, read only, and write it in `docs/usage.md` with
+- [x] Measure `c0` (§3.2) on the human's history, read only, and write it in `docs/usage.md` with
       the floor's reasoning.
-- [ ] `docs/usage.md`: "Rewrites after idle".
+- [x] `docs/usage.md`: "Rewrites after idle".
 - Verify: `npm run ci`; `menkar usage --json` on a fixture history with one idle gap shows
   `rewrites`.
 
@@ -925,6 +925,10 @@ what 1.247 says, block 3. Block 7's D19 clause is added later to the lines this 
 - [ ] The floor is readable by the orchestrator (e.g. `nudge_floor` in `list_sessions`' header, or
       the line names where it is read), and `workers.md`'s D24 line ("a worker past the floor")
       points to it (`set`, 2026-12-13, task 329).
+- [ ] Decision 1.250: `workers.md` (beside D24's line) and `context.md` gain the rule "when a child
+      reports a long wait (`pr-approval`, `pr-merge`, a topic) past the floor, decide then: renew it
+      with its task in the handoff, or leave it; the cache nudge is only the safety net"; their R10
+      copies and the plugin texts' test.
 - [ ] `plans/00-STATUS.md`: 1.178/1.186 amended (the nudge and the away post; block 8 adds the
       topic-session post), old text to history.
 - [ ] `docs/orchestration.md`, "The cache-expiry nudge"; `docs/session-control.md`, the post;
@@ -1027,6 +1031,15 @@ a token count or a window.
   session rewrites its whole context. Note the cost line: a worker waiting on `pr-merge` is often
   never reused (its task closes and stops it), and then a renew is pure cost; D14 is where to weigh
   that.
+  **Kept, with the orchestrator deciding first (the human, 2026-12-13, topic 148, decision 1.250).**
+  When a child reports a long wait (`pr-approval`, `pr-merge`, a topic) past the floor, the
+  orchestrator decides then, while it reads that report: renew it with its task in the handoff, or
+  leave it. D5 (a)'s direct nudge stays as the safety net when the child is still idle near expiry.
+  Not taken: Menkar posting the child's nudge to the orchestrator (option A of topic 148; reviewed in
+  `prompts/reports/review-50-topic148.md`): it needed a fallback for an orchestrator cold, busy, at a
+  card or not running, an earlier lead, a deadline and one post per tick — more than the rule above
+  and the existing nudge together. `pr-merge` stays among D14's waits: a worker is kept to fix a
+  review, and a renewed one can, its task following it.
 - **D6 — The away post as the stretch's nudge.** **Decided 2026-12-13 (the human, topic 144, decision 1.246): as recommended.** (a) It counts: no 10-minute nudge follows it in
   the same stretch. (b) It does not: the 10-minute nudge can still come once. **Recommended: (a)**
   — two asks in one stretch is what "once per stretch" rules out; a "stay" to the first is the
@@ -1349,3 +1362,70 @@ id's line is retracted by the reconcile; an orchestrator's own renew keeps its c
 (only a mark moving empties it). The lines round the percentage and give tokens in thousands
 ("(62%, 248K tokens)"), or the percentage alone without tokens. The log line for a refused
 crossing is at info level.
+
+### Block 5 — `menkar-t331` (task 331), 2026-12-13
+
+**Built.** `prices.ts` gains `claude-fable-5-2` and `claude-mythos-5-2`, p(8, 10, 16, 0.2, 40),
+copied from `SOURCE` on 2026-12-13 (answered by `claude-cli`, read from the page that day; it gives
+no start day, so the rows apply to earlier days too, as every row copied without one).
+`src/core/usage/rewrites.ts`: `REWRITE_SHARE` 0.5, `GAP_SLACK_S` 30, `lifeOf`,
+`findIdleRewrites(requests, before)`, `rewriteCost`. `UsageCache.idleRewrites(sessionId, uuid)`
+over `entries` (main chain only: the turn's requests, the session's request before the turn and
+the last write at or before it, three indexed queries); `turnUsage`'s range moved into a private
+`turnRange` both use. `TurnSource.idleRewrites?`; Claude's source wires it. History version 7:
+`MIGRATIONS[6]` adds `idle_rewrites` (with indexes on `uuid` and `at`) and `rewrite_backfill`
+filled with every turn; `write` deletes both by turn and writes the turn's rows;
+`backfillRewrites` beside `backfillAgents`, called by the pass. Report nodes carry `rewrites:
+{ count, tokens, cost }` (`Rewrites`, `ZERO_REWRITES`, `addRewrites` in `nodes.ts`), summed by
+`sum`; `history.usage` adds them by the request's moment and its turn's key. `--json` gives
+`rewrites: { count, tokens, cost_usd }`; the text report is unchanged. `menkar usage export --rows
+rewrites` (`REWRITE_EXPORT_KEYS`, `exportRewriteRows`, `exportRewriteCsv`, `history.rewritesAt`);
+the turns rows gain `rewrite_usd` (`ExportedTurn.rewrites`); the CLI's usage line and
+`usage.cli.exportHelp` (both languages) name the new rows. `docs/usage.md`: a section "Rewrites
+after idle" with "Rewrite rows", `c0` and the floor's reasoning; `rewrite_usd` in the turns'
+table; the replaced synopsis line in `docs/history/usage.md`.
+
+**Measured on the human's history** (a copy of `history.sqlite` and of the usage cache, read only,
+deleted afterwards; the backfill over the copy took 5 s for 20,039 turns). Last 30 days: 538
+rewrites after idle, 209.7M tokens, 1,736 USD at list price (57.87 USD a day); last 7 days: 177,
+77.5M, 641 USD (91.59 a day). Every one had a 1-hour life. By profile, 30 days: orchestrator 336
+USD (90), expert 369 (105), consultant 652 (208), worker 177 (81), other 204 (54). By moment, 30
+days: the first request after Menkar started 801 USD (234), after a prompted resume 16 (7), within
+one Menkar run 920 (297); 7 days: 341 (93), 0, 300 (84). Of 150K or more: 466 of 538, 1,683 USD.
+`c0` = 24,182 tokens (median first-request write of 344 sessions Menkar started with a prompt in 30
+days; quartiles 22K and 29K; that request also read a median 30K another session had cached, its
+whole prompt a median 53K). Break-evens: at 150K, 0.161 (warm reuse) and 0.192 (idle reuse); at
+200K, 0.121 and 0.138; at 363K, 0.067 and 0.071. **Both floor break-evens are well under one half,
+so D25 does not fire**; with the shared prefix counted cold (`c0` 53K) they would be 0.354 and
+0.547, the second above one half.
+
+**Deviations and what the plan did not anticipate.**
+- The measurement copied the usage cache (200 MB, the per-request rows derived from the
+  transcripts) instead of the transcripts (5 GB): the same data, read the way the pass reads it.
+- Profiles are the projects' current marks (orchestrator, a child with or without a role, a loose
+  session with a role), extended by name to earlier ids of a renewed session; a session with no
+  mark is "other". "After `resume_session`" can only be read as a prompted start of a session
+  that had requests before (a resume with a prompt): a resume without one leaves no event, so it
+  falls in the other two moments.
+- `test integrity` fails locally on exactly two lines of the version-5-to-6 test,
+  `expect(HISTORY_VERSION).toBe(6)` and `expect(history.handle?.userVersion()).toBe(6)`, now
+  `toBe(7)`: the migration to 7 makes "6" untrue; the test keeps its meaning (version 5 migrates,
+  every row kept). The PR needs the human's override line.
+- `report-parity.test.ts` hashes the reports without the new `rewrites` key, so its hashes still
+  say "the figures as before"; the new test there has a fixture of its own.
+- `chart.test.ts`'s node factory gains `rewrites` (the field is required).
+- The CSV header assertion of the turns' export gains `rewrite_usd` (not an `expect(` line).
+- No test sees a turn's rows left behind if `idle_rewrites` left the delete list (`INSERT OR
+  REPLACE` hides it unless a rewrite disappears from a turn); every other new test was seen red
+  against an injected defect (the slack, the share, the life, the previous request, the
+  main-chain filter) or before its code existed.
+
+**My choices.** `--json` names the cost `cost_usd`, as every other cost there. A request with no
+cache write, or whose session wrote nothing at or before its previous request, is never a rewrite.
+`rewrite_usd` follows `cost_exact` in the JSONL rows and the CSV, so the CSV keeps
+`response_seconds` last as existing readers and tests expect. "Rewrites after idle" sits after "By
+model" in `docs/usage.md`, before the activity sections, since the export tests cut that file by
+its headings. The backfill asks the source of the turn's agent, any source when the agent is not
+known. `c0`'s sessions are those whose first main-chain request came within 10 minutes after a
+prompted start of them.
+

@@ -26,6 +26,7 @@ const node = (label: string, seconds: number, kind: Node['kind'] = 'project'): N
   cost: seconds / 100,
   costExact: false,
   allPriced: true,
+  rewrites: { count: 0, tokens: 0, cost: 0 },
   children: [],
 })
 

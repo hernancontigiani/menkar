@@ -229,3 +229,10 @@ for it; a line of a newer journal version keeps its batch, renamed `newer-*`.
 > Replaced 2026-11-23 (task 218): main re-runs its own binary under `ELECTRON_RUN_AS_NODE` for `menkar usage`, with no wrapper.
 - **Electron's main process for `menkar usage` instead of `ELECTRON_RUN_AS_NODE`**: the same
   binary, and no wrapper for the package to install.
+
+## Exporting for analysis
+
+> Replaced 2026-12-13 (plan 50, block 5): `--rows` gained `rewrites`, the rewrites after idle.
+```
+                    [--project NAME] [--rows turns|activity|tasks|panes] [--format jsonl|csv] [--output FILE]
+```

@@ -3,8 +3,10 @@ import type { ExportedTurn, UsageHistory } from './history'
 import { addTokens, type Tokens, ZERO_TOKENS } from './nodes'
 import type { PaneWindow } from './panes'
 import type { Bounds } from './periods'
+import { localDay } from './periods'
 import { cost } from './prices'
 import { isoLocal, tokensJson } from './report'
+import { rewriteCost } from './rewrites'
 import { statuslineIncrements } from './statusline'
 
 // `menkar usage export`: one row per turn, for an LLM session or a spreadsheet to analyse. The
@@ -27,6 +29,7 @@ export const EXPORT_KEYS = [
   'models',
   'cost_usd',
   'cost_exact',
+  'rewrite_usd',
   'agent',
   'response_seconds',
 ] as const
@@ -48,6 +51,7 @@ export interface ExportRow {
   readonly models: Readonly<Record<string, ModelJson>>
   readonly cost_usd: number
   readonly cost_exact: boolean
+  readonly rewrite_usd: number
   readonly agent: string | null
   readonly response_seconds: number | null
 }
@@ -129,6 +133,7 @@ export function exportRows(
       models,
       cost_usd: isExact ? (exact.get(turn.uuid) ?? 0) : estimate,
       cost_exact: isExact,
+      rewrite_usd: turn.rewrites.reduce((c, r) => c + (rewriteCost(r) ?? 0), 0),
       agent: turn.agent,
       response_seconds: responseSeconds(turn, away),
     })
@@ -151,7 +156,13 @@ export function responseSeconds(
 }
 
 export function exportJsonl(
-  rows: readonly (ExportRow | ActivityExportRow | TaskExportRow | PaneExportRow)[],
+  rows: readonly (
+    | ExportRow
+    | ActivityExportRow
+    | TaskExportRow
+    | PaneExportRow
+    | RewriteExportRow
+  )[],
 ): string {
   return rows.map((row) => `${JSON.stringify(row)}\n`).join('')
 }
@@ -176,6 +187,7 @@ export const CSV_COLUMNS = [
   'models',
   'cost_usd',
   'cost_exact',
+  'rewrite_usd',
   'agent',
   'response_seconds',
 ] as const
@@ -214,6 +226,7 @@ export function exportCsv(rows: readonly ExportRow[]): string {
       Object.keys(row.models).join(';'),
       row.cost_usd,
       row.cost_exact,
+      row.rewrite_usd,
       row.agent,
       row.response_seconds,
     ]
@@ -388,5 +401,71 @@ const nullable = (seconds: number | undefined) =>
 export function exportPaneCsv(rows: readonly PaneExportRow[]): string {
   const lines = [PANE_EXPORT_KEYS.join(',')]
   for (const row of rows) lines.push(PANE_EXPORT_KEYS.map((k) => csvField(row[k])).join(','))
+  return `${lines.join('\n')}\n`
+}
+
+// `--rows rewrites`: one row per rewrite after idle, in the range by its moment, with its own
+// schema. Never a text or a path.
+export const REWRITE_EXPORT_SCHEMA = 1
+
+export const REWRITE_EXPORT_KEYS = [
+  'schema',
+  'turn',
+  'session_id',
+  'session_name',
+  'project',
+  'day',
+  'at',
+  'at_epoch',
+  'gap_seconds',
+  'model',
+  'tokens',
+  'tokens_1h',
+  'cost_usd',
+  'priced',
+  'agent',
+] as const
+
+export type RewriteExportRow = {
+  readonly [K in (typeof REWRITE_EXPORT_KEYS)[number]]: string | number | boolean | null
+}
+
+const pad2 = (n: number) => String(n).padStart(2, '0')
+
+export function exportRewriteRows(
+  history: UsageHistory,
+  bounds: Bounds,
+  options: Pick<ExportOptions, 'projectNames' | 'names' | 'project'>,
+): RewriteExportRow[] {
+  const labels = history.projectLabels(options.projectNames ?? new Map())
+  return history
+    .rewritesAt(bounds.start, bounds.end)
+    .filter((r) => options.project === undefined || r.projectId === options.project)
+    .map((r) => {
+      const day = localDay(r.at)
+      const priced = rewriteCost(r)
+      return {
+        schema: REWRITE_EXPORT_SCHEMA,
+        turn: r.uuid,
+        session_id: r.sessionId,
+        session_name: options.names?.get(r.sessionId) || history.name(r.sessionId) || null,
+        project: r.projectId === null ? null : (labels.get(r.projectId) ?? r.projectId),
+        day: `${day.year}-${pad2(day.month)}-${pad2(day.day)}`,
+        at: isoLocal(r.at),
+        at_epoch: r.at,
+        gap_seconds: r.gap,
+        model: r.model,
+        tokens: r.tokens,
+        tokens_1h: r.tokens1h,
+        cost_usd: priced ?? 0,
+        priced: priced !== null,
+        agent: r.agent,
+      }
+    })
+}
+
+export function exportRewriteCsv(rows: readonly RewriteExportRow[]): string {
+  const lines = [REWRITE_EXPORT_KEYS.join(',')]
+  for (const row of rows) lines.push(REWRITE_EXPORT_KEYS.map((k) => csvField(row[k])).join(','))
   return `${lines.join('\n')}\n`
 }

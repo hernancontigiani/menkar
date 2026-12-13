@@ -14,6 +14,7 @@ import {
   exportPaneRows,
   PANE_EXPORT_KEYS,
   PANE_EXPORT_SCHEMA,
+  REWRITE_EXPORT_KEYS,
   TASK_EXPORT_KEYS,
 } from '../../../src/core/usage/export'
 import { UsageHistory } from '../../../src/core/usage/history'
@@ -170,7 +171,7 @@ describe('menkar usage export', () => {
     expect(lines[0]).toBe(
       'schema,turn,session_id,session_name,project,category,origin,opened,opened_epoch,' +
         'execution_seconds,blocked_seconds,input,output,cache_write,cache_write_1h,cache_read,' +
-        'models,cost_usd,cost_exact,agent,response_seconds',
+        'models,cost_usd,cost_exact,rewrite_usd,agent,response_seconds',
     )
     expect(lines).toHaveLength(2)
     expect(lines[1]).toContain(',"fix ""auth"", again",,,human,2026-11-08T10:00:00-03:00,')
@@ -498,6 +499,83 @@ describe('menkar usage export', () => {
       `1,k2,2026-11-08T10:05:00-03:00,${epoch('10:05:00')},Side,4,to review,pr-merge,,,false`,
     )
     expect(csv).toHaveLength(3)
+  })
+
+  // D3 (1.248): every rewrite after idle is readable outside the window, per turn, session and day.
+  test('--rows rewrites gives each rewrite after idle with every documented field; the turns carry rewrite_usd', () => {
+    const dirs = usageDirs('export-rewrites')
+    const idle = (session: string, first: [string, string], second: [string, string]) => [
+      { ...prompt(first[1]), uuid: `${session}-a`, timestamp: at(first[1], first[0]) },
+      {
+        ...response(first[1], {
+          id: `${session}-m1`,
+          tokens: { cacheWrite: 180_000, cacheWrite1h: 180_000 },
+        }),
+        timestamp: at(first[1], first[0]),
+      },
+      { ...prompt(second[1]), uuid: `${session}-b`, timestamp: at(second[1], second[0]) },
+      {
+        ...response(second[1], {
+          id: `${session}-m2`,
+          tokens: { input: 10, cacheWrite: 290_000, cacheWrite1h: 290_000, cacheRead: 20_000 },
+        }),
+        timestamp: at(second[1], second[0]),
+      },
+    ]
+    dirs.transcript('s1', idle('s1', ['2026-11-07', '23:00:00'], ['2026-11-08', '00:10:00']))
+    dirs.transcript('s2', idle('s2', ['2026-11-08', '09:00:00'], ['2026-11-08', '10:30:00']))
+    projects(dirs, [
+      { id: 'a', name: 'Client work', members: ['s1'] },
+      { id: 'b', name: 'Blog', members: ['s2'] },
+    ])
+    const found = rows(cli(dirs, ['--period', '7d', '--rows', 'rewrites']).out)
+    expect(found).toHaveLength(2)
+    for (const row of found) expect(Object.keys(row)).toEqual([...REWRITE_EXPORT_KEYS])
+    expect(found[0]).toMatchObject({
+      schema: 1,
+      turn: 's1-b',
+      session_id: 's1',
+      session_name: null,
+      project: 'Client work',
+      day: '2026-11-08',
+      at: '2026-11-08T00:10:00-03:00',
+      at_epoch: new Date(at('00:10:00', '2026-11-08')).getTime() / 1000,
+      gap_seconds: 4200,
+      model: 'claude-opus-5-5',
+      tokens: 290_000,
+      tokens_1h: 290_000,
+      priced: true,
+      agent: 'claude',
+    })
+    expect(found[0]?.cost_usd).toBeCloseTo((290_000 * 8) / 1e6, 12)
+    expect(found[1]).toMatchObject({ turn: 's2-b', project: 'Blog', gap_seconds: 5400 })
+    const csv = cli(dirs, ['--period', '7d', '--rows', 'rewrites', '--format', 'csv']).out.split(
+      '\n',
+    )
+    expect(csv[0]).toBe(REWRITE_EXPORT_KEYS.join(','))
+    expect(csv.filter(Boolean)).toHaveLength(3)
+    expect(
+      rows(cli(dirs, ['--period', '7d', '--rows', 'rewrites', '--project', 'Blog']).out).map(
+        (r) => r.turn,
+      ),
+    ).toEqual(['s2-b'])
+    const turns = rows(cli(dirs, ['--period', '7d']).out)
+    const usd = Object.fromEntries(turns.map((r) => [r.turn, r.rewrite_usd]))
+    expect(usd['s1-a']).toBe(0)
+    expect(usd['s2-a']).toBe(0)
+    expect(usd['s1-b']).toBeCloseTo((290_000 * 8) / 1e6, 12)
+    expect(Number(usd['s2-b'])).toBeGreaterThan(0)
+  })
+
+  test("the documentation's rewrite table names exactly the rewrite row's keys, in order", () => {
+    const doc = readFileSync('docs/usage.md', 'utf8')
+    const section = doc.slice(
+      doc.indexOf('### Rewrite rows'),
+      doc.indexOf("## The human's activity and the task flow"),
+    )
+    const documented = [...section.matchAll(/^\| `([a-z_0-9]+)` \|/gm)].map((m) => m[1])
+    expect(documented.length).toBeGreaterThan(0)
+    expect(documented).toEqual([...REWRITE_EXPORT_KEYS])
   })
 
   test("the documentation's task table names exactly the task row's keys, in order", () => {

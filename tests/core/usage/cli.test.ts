@@ -74,6 +74,24 @@ describe('menkar usage', () => {
     ])
   })
 
+  test('--json gives each node its rewrites after idle: count, cache-write tokens and their cost', () => {
+    const dirs = usageDirs('rewrites-json')
+    dirs.transcript('s1', [
+      prompt('10:00:00'),
+      response('10:00:10', { tokens: { cacheWrite: 180_000, cacheWrite1h: 180_000 } }),
+      prompt('11:05:00'),
+      response('11:05:10', {
+        tokens: { input: 10, cacheWrite: 290_000, cacheWrite1h: 290_000, cacheRead: 20_000 },
+      }),
+    ])
+    config(dirs, { projects: [{ id: 'p', name: 'Client work', members: ['s1'] }] })
+    const json = JSON.parse(cli(dirs, ['--period', 'today', '--json']).out)
+    const project = json.nodes[0] as NodeJson
+    expect(project.rewrites).toMatchObject({ count: 1, tokens: 290_000 })
+    expect(project.rewrites.cost_usd).toBeCloseTo((290_000 * 8) / 1e6, 12)
+    expect(project.children[0]?.rewrites).toEqual(project.rewrites)
+  })
+
   test('--json gives each node its tokens and list-price cost by model, in snake_case', () => {
     const dirs = usageDirs('models-json')
     dirs.transcript('s1', [

@@ -208,6 +208,10 @@ const BEFORE: Record<string, string> = {
   'true/a/all by month': '01b5499814cab8e640b783ca28a9be20bbdc6c95c296aa2cfbf49f1fc244e149',
 }
 
+// The rewrites after idle came later, as a field of their own: the figures hashed are the ones
+// that were there before them.
+const withoutRewrites = (key: string, value: unknown) => (key === 'rewrites' ? undefined : value)
+
 describe('the report is the same as before reading the logs once', () => {
   test.each([
     [false, undefined],
@@ -222,7 +226,7 @@ describe('the report is the same as before reading the logs once', () => {
     const hashes = Object.fromEntries(
       found.map((c) => [
         `${categories}/${project}/${c.name}`,
-        createHash('sha256').update(JSON.stringify(c)).digest('hex'),
+        createHash('sha256').update(JSON.stringify(c, withoutRewrites)).digest('hex'),
       ]),
     )
     for (const [key, hash] of Object.entries(hashes)) expect(hash).toBe(BEFORE[key])
@@ -259,6 +263,69 @@ test('a request prepares each per-line lookup once, however many lines the logs 
     )
     expect(lookups.length).toBeGreaterThan(0)
     expect(lookups.length).toBeLessThanOrEqual(4)
+  } finally {
+    history.close()
+  }
+})
+
+// Rewrites after idle are summed as every figure is: the days' nodes add up to the period's.
+test("rewrites after idle add up across a period's days and its Totals", () => {
+  const dirs = usageDirs('parity-rewrites')
+  const idle = (session: string, times: [string, string][]): Line[] =>
+    times.flatMap(([day, time], i) => [
+      { type: 'user', uuid: `${session}-${i}`, timestamp: at(time, day), turnOrigin: 'human' },
+      {
+        ...response(time, {
+          id: `m-${session}-${i}`,
+          tokens: { cacheWrite: 100_000 + i, cacheWrite1h: 100_000 + i, cacheRead: 10 },
+        }),
+        timestamp: at(time, day),
+      },
+    ])
+  dirs.transcript(
+    's1',
+    idle('s1', [
+      ['2026-11-06', '09:00:00'],
+      ['2026-11-06', '11:00:00'],
+      ['2026-11-07', '23:00:00'],
+      ['2026-11-08', '00:30:00'],
+    ]),
+  )
+  dirs.transcript(
+    's2',
+    idle('s2', [
+      ['2026-11-07', '08:00:00'],
+      ['2026-11-07', '10:00:00'],
+    ]),
+  )
+  runPass(memberships({ s1: ['a', 'Alpha'] }, { a: 'Alpha' }), {
+    claudeProjects: dirs.claudeProjects,
+    cache: dirs.cache,
+    history: dirs.history,
+  })
+  const history = new UsageHistory(dirs.history)
+  try {
+    const bounds = periodBounds('7d', NOW)
+    const sum = (nodes: readonly { rewrites: { count: number; tokens: number; cost: number } }[]) =>
+      nodes.reduce(
+        (t, n) => ({
+          count: t.count + n.rewrites.count,
+          tokens: t.tokens + n.rewrites.tokens,
+          cost: t.cost + n.rewrites.cost,
+        }),
+        { count: 0, tokens: 0, cost: 0 },
+      )
+    const totals = sum(buildReport(history, bounds, { statuslineLogs: [] }).nodes)
+    const days = buildSeries(history, bounds, 'day', { statuslineLogs: [] }).map((r) =>
+      sum(r.nodes),
+    )
+    expect(totals.count).toBe(4)
+    expect(days.filter((d) => d.count > 0).map((d) => d.count)).toEqual([1, 2, 1])
+    expect(sum(days.map((d) => ({ rewrites: d })))).toMatchObject({
+      count: totals.count,
+      tokens: totals.tokens,
+    })
+    expect(sum(days.map((d) => ({ rewrites: d }))).cost).toBeCloseTo(totals.cost, 12)
   } finally {
     history.close()
   }

@@ -6,6 +6,7 @@ import { type Db, openDb } from '../db'
 import { appDirs } from '../paths'
 import { listTranscripts } from './files'
 import { requestModel } from './prices'
+import { findIdleRewrites, type IdleRewrite, lifeOf, type MainRequest } from './rewrites'
 import {
   type ClosedSpan,
   dumpTurn,
@@ -334,6 +335,50 @@ export class UsageCache {
     return [...found.values()]
   }
 
+  // A turn's span of its session's responses: from its opening to the next turn's; a `pre:` turn
+  // takes every response before the session's first turn. Null when the cache has nothing of it.
+  private turnRange(
+    sessionId: string,
+    uuid: string,
+  ): { turn: CachedTurn; low: number; high: number; spans: CachedSpan[] } | null {
+    const raw = this.db.raw
+    if (uuid.startsWith('pre:')) {
+      const first = raw
+        .prepare('SELECT MIN(opened) AS first FROM turns WHERE session_id = ?')
+        .get(sessionId)
+      const firstOpened = first?.first
+      const high =
+        firstOpened === null || firstOpened === undefined
+          ? Number.POSITIVE_INFINITY
+          : Number(firstOpened)
+      const earliest = raw
+        .prepare('SELECT MIN(at) AS at FROM entries WHERE session_id = ? AND at < ?')
+        .get(sessionId, high)
+      if (earliest?.at === null || earliest?.at === undefined) return null
+      const turn = { uuid, sessionId, origin: 'unknown', opened: Number(earliest.at) }
+      return { turn, low: Number.NEGATIVE_INFINITY, high, spans: [] }
+    }
+    const row = raw.prepare('SELECT origin, opened FROM turns WHERE uuid = ?').get(uuid)
+    if (!row) return null
+    const turn = { uuid, sessionId, origin: str(row, 'origin'), opened: num(row, 'opened') }
+    const after = raw
+      .prepare(
+        'SELECT opened FROM turns WHERE session_id = ? AND (opened > ? OR (opened = ? AND uuid > ?))' +
+          ' ORDER BY opened, uuid',
+      )
+      .get(sessionId, turn.opened, turn.opened, uuid)
+    const spans = raw
+      .prepare('SELECT kind, start, end FROM spans WHERE turn = ? ORDER BY start, rowid')
+      .all(uuid)
+      .map((s) => ({ kind: str(s, 'kind'), start: num(s, 'start'), end: num(s, 'end') }))
+    return {
+      turn,
+      low: turn.opened,
+      high: after ? num(after, 'opened') : Number.POSITIVE_INFINITY,
+      spans,
+    }
+  }
+
   // A turn as the cache has it now: its spans, and every response of its session from its opening
   // to the next turn's, summed per (model, UTC hour), each request under the key its own size
   // prices it at. Null when the cache has nothing of it.
@@ -342,42 +387,9 @@ export class UsageCache {
     uuid: string,
   ): { turn: CachedTurn; spans: CachedSpan[]; tokens: HourTokens[] } | null {
     const raw = this.db.raw
-    let turn: CachedTurn
-    let low: number
-    let high: number
-    let spans: CachedSpan[] = []
-    if (uuid.startsWith('pre:')) {
-      const first = raw
-        .prepare('SELECT MIN(opened) AS first FROM turns WHERE session_id = ?')
-        .get(sessionId)
-      const firstOpened = first?.first
-      low = Number.NEGATIVE_INFINITY
-      high =
-        firstOpened === null || firstOpened === undefined
-          ? Number.POSITIVE_INFINITY
-          : Number(firstOpened)
-      const earliest = raw
-        .prepare('SELECT MIN(at) AS at FROM entries WHERE session_id = ? AND at < ?')
-        .get(sessionId, high)
-      if (earliest?.at === null || earliest?.at === undefined) return null
-      turn = { uuid, sessionId, origin: 'unknown', opened: Number(earliest.at) }
-    } else {
-      const row = raw.prepare('SELECT origin, opened FROM turns WHERE uuid = ?').get(uuid)
-      if (!row) return null
-      turn = { uuid, sessionId, origin: str(row, 'origin'), opened: num(row, 'opened') }
-      const after = raw
-        .prepare(
-          'SELECT opened FROM turns WHERE session_id = ? AND (opened > ? OR (opened = ? AND uuid > ?))' +
-            ' ORDER BY opened, uuid',
-        )
-        .get(sessionId, turn.opened, turn.opened, uuid)
-      low = turn.opened
-      high = after ? num(after, 'opened') : Number.POSITIVE_INFINITY
-      spans = raw
-        .prepare('SELECT kind, start, end FROM spans WHERE turn = ? ORDER BY start, rowid')
-        .all(uuid)
-        .map((s) => ({ kind: str(s, 'kind'), start: num(s, 'start'), end: num(s, 'end') }))
-    }
+    const range = this.turnRange(sessionId, uuid)
+    if (range === null) return null
+    const { turn, low, high, spans } = range
     const sums = new Map<string, HourTokens>()
     for (const e of raw
       .prepare(
@@ -411,6 +423,56 @@ export class UsageCache {
       a.model < b.model ? -1 : a.model > b.model ? 1 : a.hour - b.hour,
     )
     return { turn, spans, tokens }
+  }
+
+  // The rewrites after idle among a turn's main-chain requests, each against its session's
+  // previous main-chain request, which may belong to the turn before. Null when the cache has
+  // nothing of the turn.
+  idleRewrites(sessionId: string, uuid: string): IdleRewrite[] | null {
+    const range = this.turnRange(sessionId, uuid)
+    if (range === null) return null
+    const raw = this.db.raw
+    const columns =
+      'message_id, request_id, at, model, input, output, cache_write AS cw,' +
+      ' cache_write_1h AS cw1h, cache_read AS cr'
+    const toRequest = (e: Row): MainRequest => ({
+      messageId: str(e, 'message_id'),
+      requestId: str(e, 'request_id'),
+      at: num(e, 'at'),
+      model: str(e, 'model'),
+      input: num(e, 'input'),
+      output: num(e, 'output'),
+      cacheWrite: num(e, 'cw'),
+      cacheWrite1h: num(e, 'cw1h'),
+      cacheRead: num(e, 'cr'),
+    })
+    const order = 'ORDER BY at DESC, message_id DESC, request_id DESC LIMIT 1'
+    const previous = raw
+      .prepare(
+        `SELECT ${columns} FROM entries WHERE session_id = ? AND sidechain = 0 AND at < ? ${order}`,
+      )
+      .get(sessionId, finite(range.low))
+    let before: { at: number; life: number | null } | null = null
+    if (previous !== undefined) {
+      const write = raw
+        .prepare(
+          `SELECT ${columns} FROM entries WHERE session_id = ? AND sidechain = 0 AND at <= ?` +
+            ` AND cache_write > 0 ${order}`,
+        )
+        .get(sessionId, num(previous, 'at'))
+      before = {
+        at: num(previous, 'at'),
+        life: write === undefined ? null : lifeOf(toRequest(write)),
+      }
+    }
+    const requests = raw
+      .prepare(
+        `SELECT ${columns} FROM entries WHERE session_id = ? AND sidechain = 0 AND at >= ? AND at < ?` +
+          ' ORDER BY at, message_id, request_id',
+      )
+      .all(sessionId, finite(range.low), finite(range.high))
+      .map(toRequest)
+    return findIdleRewrites(requests, before)
   }
 
   // Claude's name for each of these sessions it has one for, and whether it was given (1).
