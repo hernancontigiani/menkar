@@ -274,6 +274,87 @@ stored.
 - **`menkar usage --json`** gives each node `models`, keyed by model id as stored, with the token
   fields in snake_case as `tokens` has them, `cost_usd` and `priced`. The text report is unchanged.
 
+## Rewrites after idle
+
+A prompt cache lives a short while after the request that wrote or read it (5 minutes or an hour,
+by how Claude Code asked). A session that idles past it pays, at its next request, a cache write of
+its whole context again, at the write price, instead of a read at a fortieth of it. Those writes
+are what a renew before the expiry would save, so they are measured (decision 1.245, 2026-12-13)
+and kept, since the transcripts that show them are deleted with time.
+
+- **The definition, one** (`rewrites.ts`, per main-chain request of a session): a request is a
+  rewrite after idle when the session's previous main-chain request exists, the gap between them
+  is at least that request's cache life less `GAP_SLACK_S` (30 s: the timestamps are the
+  responses', not the requests'), and its cache write is at least `REWRITE_SHARE` (half) of its
+  prompt (input, cache write and cache read). The share and not "nothing read": a cold session
+  still reads a prefix another session cached within its life (the system prompt, the tools), and
+  that read must not hide a 300K rewrite. **The life** is the last write at or before the previous
+  request: a 1-hour part and no 5-minute part is an hour, anything else 5 minutes, so a cache is
+  never taken for warm longer than it is. The history has no statusline report for the past, so
+  the life is read from the writes themselves; the live reading takes Claude Code's own expiry
+  first (`docs/context.md`). A session's first request, a fork's first, a `/compact` right after a
+  turn and a model switch with no gap are never one. Subagents' requests (`sidechain`) are not the
+  main chain: they neither are rewrites nor refresh the main cache.
+- **Its cost** is the 1-hour part at the model's 1-hour write price and the rest at the 5-minute
+  price, under the request's own key (`requestModel`: Haiku 5.5's long prompts at their long row),
+  at the row in force on its day. Only the write: the rest of the turn would have been paid warm.
+  A model with no price adds 0, as its tokens already make the node's `all_priced` false.
+- **Stored per request** since history version 7: `idle_rewrites (message_id, request_id, uuid,
+  session_id, at, model, tokens, tokens_1h, gap)`, written by the pass with the turn it belongs
+  to (an agent's `TurnSource.idleRewrites`; Claude Code's reads its cache's `entries`; an agent
+  without it writes none). A turn written again replaces its rows. The migration queues every turn
+  already written in `rewrite_backfill`; the next pass works the queue from each turn's agent's
+  cache and dequeues each turn either way, so one whose transcript is gone keeps no rows and is not
+  looked for again: rewrites before the transcripts Claude Code still keeps are lost.
+- **Reported**: every report node carries `rewrites`, their count, cache-write tokens and cost,
+  summed as `tokens` and `cost` are, by the request's moment (its local day in a By-day bar) and
+  its turn's project, session and category. `menkar usage --json` gives it as `rewrites: { count,
+  tokens, cost_usd }`. The text report is unchanged. Where the window shows them is decision 1.248
+  (D3): a line under Totals, and each row's cost tooltip.
+- **For agents**: `menkar usage export --rows rewrites` gives each one (below), and each turn's row
+  carries `rewrite_usd`. Per session and per day the sums are `--json`'s nodes or a grouping of the
+  rows.
+
+- **A fresh start's size, `c0`** (measured 2026-12-13 on a copy of the human's history and usage
+  cache, read only): the median cache write of the first main-chain request of the 344 sessions
+  Menkar started with a prompt in the 30 days before was **24K tokens** (quartiles 22K and 29K).
+  That request also read a median 30K from a cache another session had written (the system prompt
+  and the tools), at the read price; its whole prompt was a median 53K. **The floor's reasoning**:
+  a renew before the expiry pays a read of the context `C` and a fresh start's `c0` at the write
+  price, and saves `C` at the write price only if the session is used again. It breaks even at a
+  chance of reuse of about `c0 / C` when the renewed session is reused warm, and `c0 / (C − c0)`
+  when it idles past its own life first: with `c0` 24K, 0.16 and 0.19 at the 150K floor, 0.07 at
+  363K. Were the shared prefix cold too (`c0` 53K), they would be 0.35 and 0.55 at the floor. In
+  the same 30 days the history held 538 rewrites after idle, 210M tokens, about 1,740 USD at list
+  price, all with a 1-hour life; 466 of them, nearly all the cost, were of contexts of 150K or
+  more, and 234 were a session's first request after Menkar started.
+
+### Rewrite rows
+
+`--rows rewrites` writes one row per rewrite after idle, oldest first, in the range by its moment,
+with its own `schema`, 1, under the export's rule ("Exporting for analysis"); the period,
+`--project`, `--format` and `--output` flags are the turns'. Never in a row: any text, any path.
+
+| Field | What it holds |
+|---|---|
+| `schema` | The row format's version: 1 |
+| `turn` | The turn the request belongs to |
+| `session_id` | Its session's id |
+| `session_name` | The session's name, or `null` |
+| `project` | The project its turn was filed under, by its current name, or `null` |
+| `day` | The request's local day, `YYYY-MM-DD` |
+| `at` | The request's moment, local time with its offset |
+| `at_epoch` | The same moment in Unix seconds |
+| `gap_seconds` | Seconds since the session's previous main-chain request |
+| `model` | The request's price key as stored (Haiku 5.5's long prompts as `claude-haiku-5-5@long`) |
+| `tokens` | Its cache write |
+| `tokens_1h` | The 1-hour part of it |
+| `cost_usd` | Its list-price cost, 0 for a model with no price |
+| `priced` | Whether the model is in the price table |
+| `agent` | The id of the agent whose files it was read from, or `null` |
+
+The CSV has the same columns, `null` as an empty field.
+
 ## The human's activity and the task flow
 
 Decision 1.180 (2026-11-18): Menkar records, with no text, what the human does and how each task
@@ -665,7 +746,7 @@ answer such questions directly is deferred (`docs/NOT_BUILT_YET.md`).
 
 ```
 menkar usage export [--period today|7d|30d|all | --month YYYY-MM | --from YYYY-MM-DD --to YYYY-MM-DD]
-                    [--project NAME] [--rows turns|activity|tasks|panes] [--format jsonl|csv] [--output FILE]
+                    [--project NAME] [--rows turns|activity|tasks|panes|rewrites] [--format jsonl|csv] [--output FILE]
 ```
 
 - **Which turns.** The period flags are the report's, parsed by the same code; 7 days by default.
@@ -696,6 +777,7 @@ menkar usage export [--period today|7d|30d|all | --month YYYY-MM | --from YYYY-M
 | `models` | By model id as stored, with Haiku 5.5's long-prompt requests apart as `claude-haiku-5-5@long`: `input`, `output`, `cache_write`, `cache_write_1h`, `cache_read`, `cost_usd` (list price) and `priced` |
 | `cost_usd` | The turn's cost: the statusline's exact figure when its session reported one, else the list-price estimate |
 | `cost_exact` | Whether `cost_usd` is the statusline's figure |
+| `rewrite_usd` | The list-price cost of the turn's rewrites after idle ("Rewrites after idle"), 0 with none |
 | `agent` | The id of the agent whose files the turn was read from, as the agents' registry names it (`claude`, `codex`…), or `null` |
 | `response_seconds` | The human's response latency: seconds from the turn's end to their next message in its session, or `null` |
 
@@ -730,6 +812,7 @@ menkar usage export [--period today|7d|30d|all | --month YYYY-MM | --from YYYY-M
   turning blocked to the human's answer, with its session and moment.
 - **CSV**: the same scalar fields, one row per turn, with the turn's token totals as columns
   (`input` … `cache_read`) and `models` the model ids joined by `;`. Analysis by model uses JSONL.
+  `rewrite_usd` follows `cost_exact` in both, as the table orders the fields.
 - **Never in a row**: prompt or answer text (the history does not keep it, and the export does not
   reach for the transcripts), and any path. A test holds the keys to exactly the table above.
 

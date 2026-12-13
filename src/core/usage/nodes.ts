@@ -51,6 +51,20 @@ export function addTokens(a: Tokens, b: Tokens): Tokens {
   }
 }
 
+// The rewrites after idle under a node: how many, their cache write, its list-price cost (a model
+// with no price adds 0, as the node's `allPriced` already says of the same tokens).
+export interface Rewrites {
+  readonly count: number
+  readonly tokens: number
+  readonly cost: number
+}
+
+export const ZERO_REWRITES: Rewrites = { count: 0, tokens: 0, cost: 0 }
+
+export function addRewrites(a: Rewrites, b: Rewrites): Rewrites {
+  return { count: a.count + b.count, tokens: a.tokens + b.tokens, cost: a.cost + b.cost }
+}
+
 export function totalTokens(t: Tokens): number {
   return t.input + t.output + t.cacheWrite + t.cacheRead
 }
@@ -81,6 +95,7 @@ export interface Node {
   readonly costExact: boolean
   // every model under it was in the price table
   readonly allPriced: boolean
+  readonly rewrites: Rewrites
   readonly children: readonly Node[]
   // a category node's: one of CATEGORIES, null for "(unclassified)"
   readonly category?: string | null

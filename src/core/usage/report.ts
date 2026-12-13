@@ -1,6 +1,7 @@
 import { keyOf, type UsageHistory } from './history'
 import {
   addModels,
+  addRewrites,
   addTokens,
   CATEGORIES,
   formatCost,
@@ -11,11 +12,13 @@ import {
   NO_PROJECT,
   type Node,
   type Report,
+  type Rewrites,
   type Tokens,
   totalExecution,
   totalTokens,
   UNCLASSIFIED,
   type UsageView,
+  ZERO_REWRITES,
   ZERO_TOKENS,
 } from './nodes'
 import { type Bounds, type Bucket, buckets, localDay } from './periods'
@@ -42,8 +45,10 @@ function sum(label: string, kind: Node['kind'], children: Node[], category?: str
   let models: Models = {}
   let blocked = 0
   let cost = 0
+  let rewrites = ZERO_REWRITES
   for (const child of children) {
     models = addModels(models, child.models)
+    rewrites = addRewrites(rewrites, child.rewrites)
     for (const [origin, seconds] of Object.entries(child.execution)) {
       execution[origin] = (execution[origin] ?? 0) + seconds
     }
@@ -61,6 +66,7 @@ function sum(label: string, kind: Node['kind'], children: Node[], category?: str
     cost,
     costExact: children.every((c) => c.costExact),
     allPriced: children.every((c) => c.allPriced),
+    rewrites,
     children,
     ...(category === undefined ? {} : { category }),
   }
@@ -137,6 +143,7 @@ export function buildReport(
       cost: exactCost ?? usage.cost,
       costExact: exactCost !== undefined,
       allPriced: usage.allPriced,
+      rewrites: usage.rewrites,
       children: [],
     }
     const list = byProject.get(key.projectId) ?? []
@@ -244,7 +251,18 @@ export interface NodeJson {
   cost_usd: number
   cost_exact: boolean
   all_priced: boolean
+  rewrites: RewritesJson
   children: NodeJson[]
+}
+
+interface RewritesJson {
+  count: number
+  tokens: number
+  cost_usd: number
+}
+
+function rewritesJson(rewrites: Rewrites): RewritesJson {
+  return { count: rewrites.count, tokens: rewrites.tokens, cost_usd: rewrites.cost }
 }
 
 interface TokensJson {
@@ -282,6 +300,7 @@ export function nodeJson(node: Node): NodeJson {
     cost_usd: node.cost,
     cost_exact: node.costExact,
     all_priced: node.allPriced,
+    rewrites: rewritesJson(node.rewrites),
     children: node.children.map(nodeJson),
   }
 }

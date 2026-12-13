@@ -10,6 +10,7 @@ import type { DiscoveredSession } from '../sessions/scanner'
 import type { TeamAgent } from '../team/block'
 import type { TeamText } from '../team/posts'
 import type { CachedSpan, CachedTurn, HourTokens, PendingRow } from '../usage/cache'
+import type { IdleRewrite } from '../usage/rewrites'
 import type { AgentId } from './ids'
 import type { Names, ReadRange } from './shared/jsonl'
 
@@ -304,6 +305,9 @@ export interface TurnSource extends TurnTexts {
   readonly catchUp: (() => Promise<void>) | null
   pending(): PendingRow[]
   turnUsage(sessionId: string, uuid: string): TurnUsage | null
+  // The turn's rewrites after idle, null when the cache has nothing of it; absent for an agent
+  // whose files keep no cache writes with a life, which then has none.
+  idleRewrites?(sessionId: string, uuid: string): readonly IdleRewrite[] | null
   // The agent's name for each of these sessions it has one for, and whether it was given (1).
   names(sessions: Iterable<string>): Map<string, { name: string; given: number }>
   written(rows: readonly PendingRow[]): void

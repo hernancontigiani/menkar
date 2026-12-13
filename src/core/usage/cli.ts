@@ -14,6 +14,8 @@ import {
   exportJsonl,
   exportPaneCsv,
   exportPaneRows,
+  exportRewriteCsv,
+  exportRewriteRows,
   exportRows,
   exportTaskCsv,
   exportTaskRows,
@@ -161,9 +163,9 @@ function checkPeriodFlags(values: ReadonlyMap<string, string>): void {
 
 const exportUsage = () =>
   `${flavorFacts().command} usage export [--period today|7d|30d|all | --month YYYY-MM | --from YYYY-MM-DD` +
-  ' --to YYYY-MM-DD] [--project NAME] [--rows turns|activity|tasks|panes] [--format jsonl|csv] [--output FILE]'
+  ' --to YYYY-MM-DD] [--project NAME] [--rows turns|activity|tasks|panes|rewrites] [--format jsonl|csv] [--output FILE]'
 const FORMATS = ['jsonl', 'csv'] as const
-const ROWS = ['turns', 'activity', 'tasks', 'panes'] as const
+const ROWS = ['turns', 'activity', 'tasks', 'panes', 'rewrites'] as const
 
 export interface ExportArgs {
   readonly which: Which
@@ -426,6 +428,12 @@ function runExport(argv: readonly string[], output: Output, deps: CliDeps): numb
         ...(project === undefined ? {} : { project }),
       })
       text = args.format === 'csv' ? exportTaskCsv(rows) : exportJsonl(rows)
+    } else if (args.rows === 'rewrites') {
+      const rows = exportRewriteRows(history, bounds, {
+        projectNames: memberships.projectNames,
+        ...(project === undefined ? {} : { project }),
+      })
+      text = args.format === 'csv' ? exportRewriteCsv(rows) : exportJsonl(rows)
     } else {
       const rows = exportRows(history, bounds, {
         projectNames: memberships.projectNames,

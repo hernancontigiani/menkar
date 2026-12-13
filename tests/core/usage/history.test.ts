@@ -268,8 +268,8 @@ describe('the history file', () => {
       const history = new UsageHistory(dirs.history)
       const count = (table: string) =>
         history.handle?.raw.prepare(`SELECT count(*) AS n FROM ${table}`).get()?.n
-      expect(HISTORY_VERSION).toBe(6)
-      expect(history.handle?.userVersion()).toBe(6)
+      expect(HISTORY_VERSION).toBe(7)
+      expect(history.handle?.userVersion()).toBe(7)
       expect([
         count('turns'),
         count('activity'),
@@ -283,7 +283,7 @@ describe('the history file', () => {
     }
   })
 
-  test.each([0, 1, 2, 3, 4, 5])(
+  test.each([0, 1, 2, 3, 4, 5, 6])(
     'a step read at version %i but already done by another opener is skipped',
     (stale) => {
       const dirs = usageDirs(`stale${stale}`)
@@ -295,9 +295,104 @@ describe('the history file', () => {
       expect(db.raw.prepare('SELECT count(*) AS n FROM turns').get()?.n).toBe(1)
       expect(db.raw.prepare('SELECT count(*) AS n FROM rederive').get()?.n).toBe(0)
       expect(db.raw.prepare('SELECT count(*) AS n FROM agent_backfill').get()?.n).toBe(0)
+      expect(db.raw.prepare('SELECT count(*) AS n FROM rewrite_backfill').get()?.n).toBe(0)
       db.close()
     },
   )
+
+  // Version 7 keeps each rewrite after idle per request, since the cache that can tell one dies
+  // with the transcripts. Every turn already written is queued; the pass works the queue while the
+  // cache still holds the turn.
+  test('a version-6 history migrates to 7 with every turn queued; the pass writes their rewrites once', () => {
+    const dirs = usageDirs('v6to7')
+    dirs.transcript('s1', [
+      prompt('10:00:00'),
+      response('10:00:10', { tokens: { cacheWrite: 180_000, cacheWrite1h: 180_000 } }),
+      prompt('11:05:00'),
+      response('11:05:10', {
+        tokens: { input: 10, cacheWrite: 290_000, cacheWrite1h: 290_000, cacheRead: 20_000 },
+      }),
+    ])
+    pass(dirs)
+    const db = openDb(dirs.history)
+    db.raw.exec('DROP TABLE idle_rewrites; DROP TABLE rewrite_backfill;')
+    db.raw
+      .prepare("INSERT INTO turns VALUES ('u-gone', 'gone', 'human', ?, NULL, NULL, NULL, 0)")
+      .run(NOV_8.start + 100)
+    db.setUserVersion(6)
+    db.close()
+    const read = () => {
+      const history = new UsageHistory(dirs.history)
+      try {
+        expect(history.handle?.userVersion()).toBe(HISTORY_VERSION)
+        const raw = history.handle?.raw
+        return {
+          rows: raw
+            ?.prepare(
+              'SELECT message_id, uuid, session_id, model, tokens, tokens_1h, gap FROM idle_rewrites',
+            )
+            .all(),
+          queued: raw?.prepare('SELECT uuid FROM rewrite_backfill ORDER BY uuid').all(),
+        }
+      } finally {
+        history.close()
+      }
+    }
+    expect(read()).toEqual({
+      rows: [],
+      queued: [{ uuid: 'u-10:00:00' }, { uuid: 'u-11:05:00' }, { uuid: 'u-gone' }],
+    })
+    pass(dirs)
+    const written = {
+      rows: [
+        {
+          message_id: 'msg_11:05:10',
+          uuid: 'u-11:05:00',
+          session_id: 's1',
+          model: 'claude-opus-5-5',
+          tokens: 290_000,
+          tokens_1h: 290_000,
+          gap: 3900,
+        },
+      ],
+      queued: [],
+    }
+    expect(read()).toEqual(written)
+    const again = openDb(dirs.history)
+    again.raw.exec("INSERT INTO rewrite_backfill VALUES ('u-11:05:00')")
+    again.close()
+    pass(dirs)
+    expect(read()).toEqual(written)
+  })
+
+  test("a turn rewritten by a pass replaces its rewrites' rows", () => {
+    const dirs = usageDirs('rewrites-rewritten')
+    const path = dirs.transcript('s1', [
+      prompt('10:00:00'),
+      response('10:00:10', { tokens: { cacheWrite: 180_000, cacheWrite1h: 180_000 } }),
+      prompt('11:05:00'),
+      response('11:05:10', { tokens: { cacheWrite: 290_000, cacheWrite1h: 290_000 } }),
+    ])
+    pass(dirs)
+    dirs.append(path, [
+      response('12:10:00', { tokens: { cacheWrite: 300_000, cacheWrite1h: 300_000 } }),
+    ])
+    pass(dirs)
+    const history = new UsageHistory(dirs.history)
+    try {
+      expect(
+        history.handle?.raw
+          .prepare('SELECT message_id, uuid FROM idle_rewrites ORDER BY at')
+          .all()
+          .map((r) => [r.message_id, r.uuid]),
+      ).toEqual([
+        ['msg_11:05:10', 'u-11:05:00'],
+        ['msg_12:10:00', 'u-11:05:00'],
+      ])
+    } finally {
+      history.close()
+    }
+  })
 
   test('USG-35 a history at an older version is migrated in place, every row kept', () => {
     const dirs = usageDirs('usg35')

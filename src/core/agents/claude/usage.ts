@@ -12,6 +12,7 @@ export const usage: UsageSource = {
       catchUp: null,
       pending: () => opened.pending(),
       turnUsage: (sessionId, uuid) => opened.turnUsage(sessionId, uuid),
+      idleRewrites: (sessionId, uuid) => opened.idleRewrites(sessionId, uuid),
       names: (sessions) => opened.names(sessions),
       written: (rows) => opened.written(rows),
       turnText: (uuid) => opened.turnText(uuid),

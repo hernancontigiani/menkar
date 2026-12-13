@@ -64,6 +64,9 @@ const openai = (
 }
 
 export const TABLE: Readonly<Record<string, Rows>> = {
+  // From SOURCE on 2026-12-13, after COPIED: the page gives no day they took effect.
+  'claude-fable-5-2': p(8, 10, 16, 0.2, 40),
+  'claude-mythos-5-2': p(8, 10, 16, 0.2, 40),
   'claude-fable-5-1': p(10, 12.5, 20, 0.25, 50),
   'claude-mythos-5-1': p(10, 12.5, 20, 0.25, 50),
   'claude-fable-5': p(10, 12.5, 20, 1, 50),
