@@ -143,7 +143,7 @@ its kind — build, ci, release, pr-approval, pr-merge or other — with the det
   every folder its sessions work in, and the ones you add under "Folders" in the project's
   orchestration settings (the gear beside its mode icon). A plan that touches several
   repositories becomes one task per session, each in its folder. The orchestrator reads them, and
-  each session's folder, in `list_sessions`.
+  each running session's folder, in `list_sessions` (with `all: true`, the stopped ones' too).
 - **When a task closes**, its worker is hung up and its row is hidden from the sidebar. Once it
   is reviewed, the orchestrator moves the worker's files (its screenshots and logs) from the
   project's files folder to the system's trash with `trash_files`: only files of that folder, by
@@ -228,7 +228,8 @@ mode off, or with no orchestrator marked, any session Menkar started may start o
 
 `list_sessions` tells an agent, for each session of the project, its role, whether it is the
 orchestrator, whether its current task has the ★ and whether it is with the person, and whether
-the mode is on.
+the mode is on. It lists the running sessions; `all: true` adds the stopped ones, and `hidden:
+true` the hidden ones too.
 
 ## Skills to load
 

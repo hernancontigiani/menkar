@@ -201,6 +201,11 @@ async function open(
 
 const said = (page: Page, text: string) =>
   expect.poll(() => terminalText(page), { timeout: 15_000 }).toContain(text)
+// A long line wraps across the terminal's rows: read them joined, as the eye reads them.
+const screenText = async (page: Page) =>
+  (await page.locator('.xterm-rows:visible').textContent()) ?? ''
+const shown = (page: Page, text: string) =>
+  expect.poll(() => screenText(page), { timeout: 15_000 }).toContain(text)
 
 test('renew: once the turn ends, a fresh session with the same name and the prompt starts in the same tab; the old one is its earlier conversation, its group and Remote Control follow', async () => {
   const { launched, page, saved, argLines, remote } = await open()
@@ -264,10 +269,37 @@ test('start_session opens the new session right after the caller’s tab without
       .poll(() => (existsSync(snapshot) ? readFileSync(snapshot, 'utf8') : ''))
       .toContain('"name":"worker"')
     await page.keyboard.type('LISTS')
-    await said(page, '"name": "worker"')
-    await said(page, '"parent": "api"')
+    await shown(page, '"name":"worker"')
+    await shown(page, '"parent":"api"')
     await page.keyboard.type('REPLY')
     await said(page, 'TOOL last_reply: "worker" has not replied yet.')
+  } finally {
+    await launched.close()
+  }
+})
+
+// Decisions 1.247, 1.248 (D23) and 1.249: list_sessions lists the running sessions; a stopped one
+// is counted and comes with all: true, as a short row with its context.
+test('list_sessions lists the running sessions and counts the stopped one, which all: true adds as a short row', async () => {
+  const { launched, page } = await open({ stoppedWorker: true })
+  try {
+    const snapshot = join(
+      launched.root,
+      'cache',
+      'menkar',
+      'control',
+      'snapshot',
+      `${CLIENT_WORK}.json`,
+    )
+    await expect
+      .poll(() => (existsSync(snapshot) ? readFileSync(snapshot, 'utf8') : ''))
+      .toContain('"running":true')
+    await page.keyboard.type('LISTS')
+    await shown(page, '"not_running":1}')
+    expect(await screenText(page)).not.toContain('"name":"worker"')
+    await page.keyboard.type('LISTALL')
+    await shown(page, '{"name":"worker","role":"Worker","parent":null,"parked":false,"context":')
+    await shown(page, '"not_running":0}')
   } finally {
     await launched.close()
   }

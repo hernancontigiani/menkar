@@ -10,7 +10,11 @@ import { AGENT_IDS, type AgentId } from '../../../../src/core/agents/ids'
 import { inProcessReads, useReads } from '../../../../src/core/agents/opencode/reads'
 import { kitOf } from '../../../../src/core/agents/registry'
 import { readRange } from '../../../../src/core/agents/shared/jsonl'
-import type { DeclaredWrites, SessionCatalog } from '../../../../src/core/agents/types'
+import type {
+  ContextSource,
+  DeclaredWrites,
+  SessionCatalog,
+} from '../../../../src/core/agents/types'
 import { DATA, type Entry, filesOf, undeclared } from './nowrite-harness'
 
 let n = 0
@@ -96,8 +100,9 @@ test('only an agent still to be built is left out', () => {
   for (const id of Object.keys(LANDS_IN)) expect(AGENT_IDS).toContain(id)
 })
 
-// Everything a catalog reads its sessions with; it finds at least one.
-async function readAll(catalog: SessionCatalog): Promise<void> {
+// Everything a catalog reads its sessions with, and the agent's context reading; it finds at least
+// one.
+async function readAll(catalog: SessionCatalog, context: ContextSource | null): Promise<void> {
   const root = catalog.root()
   await catalog.watchTargets(root)
   const found = await catalog.find(root)
@@ -112,6 +117,7 @@ async function readAll(catalog: SessionCatalog): Promise<void> {
     catalog.trash?.target(item.locator)
     await catalog.turnEnd?.onlyTeamUpdates(item.locator)
     await catalog.turnEnd?.reportedTo(item.locator, 'a-parent')
+    await context?.read(item.id, item.locator)
   }
   reader.retain(new Set())
 }
@@ -123,7 +129,7 @@ describe.each(BUILT.map((id) => [id]))('%s', (id) => {
     const home = homeOf(id)
     const before = filesOf(home)
     expect(before.size).toBeGreaterThan(0)
-    await readAll(kit.catalog)
+    await readAll(kit.catalog, kit.context)
     expect(undeclared(before, filesOf(home), kit.writes)).toEqual([])
   })
 })
@@ -161,7 +167,7 @@ describe("OpenCode's database", () => {
     const before = filesOf(home)
     expect([...before.keys()].filter((path) => !path.endsWith('/'))).toEqual([DB])
     expect(await titles()).toEqual(['Rename the cart module', 'checkout-fix', 'payment refactor'])
-    await readAll(kit.catalog)
+    await readAll(kit.catalog, kit.context)
     expect(undeclared(before, filesOf(home), NONE)).toEqual([])
   })
 
@@ -179,7 +185,7 @@ describe("OpenCode's database", () => {
         `${DB}-wal`,
       ])
       expect(await titles()).toContain('payment, live')
-      await readAll(kit.catalog)
+      await readAll(kit.catalog, kit.context)
       expect(undeclared(before, filesOf(home), NONE)).toEqual([])
     } finally {
       writer.close()
@@ -190,7 +196,7 @@ describe("OpenCode's database", () => {
     const home = stateHome('killed')
     const before = filesOf(home)
     expect(await titles()).toContain('checkout-fix, with tests')
-    await readAll(kit.catalog)
+    await readAll(kit.catalog, kit.context)
     expect(undeclared(before, filesOf(home), NONE)).toEqual([])
   })
 

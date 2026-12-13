@@ -897,6 +897,10 @@ Red, for block 7: the five above, and TRM-23/24, whose find bar did not scroll t
 **#79's run on the Mac (48994829049):** `unit` green (the package targets' default is Linux's). `cursor.spec.ts:570`
 passed: 3 of 3, settled. Red, all of them block 7's list above: TRM-11, LOOK-56, `ui-size`, `work-view` ×2.
 
+**#84's run on the Mac (49120595391, plans and probes only):** the five above, and PRF-7's Menlo twin
+(`preferences-rows.spec.ts:95`): the Font select never offered Menlo within 30 s ("did not find some options"),
+green in #77. For block 7: whether the font list can come late or without Menlo on a Mac.
+
 ### Block 5 (menkar-t310, 2026-12-12)
 
 - Three probes on `macos-26` (runs 48988613909, 48989481383, 48990564331), each read before the next:

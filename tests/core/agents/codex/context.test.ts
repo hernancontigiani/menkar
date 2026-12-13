@@ -54,6 +54,9 @@ describe("a Codex session's reading", () => {
       percentage: 15,
       window: 258_400,
       source: 'statusline',
+      tokens: 50_000,
+      baseline: BASELINE_TOKENS,
+      activeAt: T0 + 2,
     })
   })
 

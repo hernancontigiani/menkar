@@ -737,7 +737,7 @@ test file that does not exist yet.
 | The away post | the presence test of `src/core/presence.ts` or the tick's unit · away, orchestrator warm at 212K with 40 minutes left → one direct post starting `Cache:`, no inbox `presence` line; with 4 minutes left → inbox line; cold at 212K → inbox line, no post; warm at 90K → inbox line; working → posted at its turn end while still away, inbox line if back first; `human_away` warm at 212K → reply carries the sentence, mark set, and still set after the end of the turn that called it | 7 |
 | The topic-session post is not the orchestrator's nudge | `lastreply.test.ts` · an opener `[Menkar] Topic session: …` is not taken for the stretch's nudge by the scan | 7 |
 | The self-check logs a nudge that arrived cold | the tick's unit · a nudged turn whose first request is a rewrite by §3.2's rule → one warning with the session and tokens; a read → none | 7 |
-| The snapshot follows the new fields | the reading tracker's unit · `tokens` moving by 1,500 → no republish; by 2,000 across a thousand → one; `until` changing → one | 1 |
+| The snapshot follows the new fields | the reading tracker's unit · `tokens` 212,100 → 212,400 (same thousand) → no republish; → 213,600 (another thousand) → one; `until` changing → one | 1 |
 | The worker's and maintainer's variants of the line | `nudge.test.ts` · per D19's answer, the text for a child and for a maintainer | 7 |
 | A topic session is tied, followed, not a worker | `tests/core/orchestration/workers.test.ts` and the tool's test · `{topic:4}` → mark; with `task` or `loose` → refused; closed topic → refused; renew, `/clear` and resume re-key it; leaving the project drops it; `startsWorker`, `isWorker`, `backgroundable` false; cap ignores it; `park_session` accepts it with no task | 8 |
 | Its `list_sessions` field and team line | `files.test.ts` · `topic` 4; `tests/core/team/block.test.ts` · the topic line | 8 |
@@ -800,35 +800,35 @@ install.**
 
 ### Block 1 — the reading carries tokens, baseline, last activity and cache (after D1)
 
-- [ ] Tests first (§4, block 1 rows), seen failing.
-- [ ] `Reading` gains `tokens?`, `baseline?`, `activeAt?`, `cache?: { until, ttl }`.
-- [ ] The statusline writes `cache_ttl` and `cache_expires_at`; `SESSION_KEYS`, `CONTEXT_READ_KEYS`
+- [x] Tests first (§4, block 1 rows), seen failing.
+- [x] `Reading` gains `tokens?`, `baseline?`, `activeAt?`, `cache?: { until, ttl }`.
+- [x] The statusline writes `cache_ttl` and `cache_expires_at`; `SESSION_KEYS`, `CONTEXT_READ_KEYS`
       and their parity test.
-- [ ] Claude's reader: skip sidechain records, read `cache_creation`'s parts, take the report's
+- [x] Claude's reader: skip sidechain records, read `cache_creation`'s parts, take the report's
       expiry when fresh, else the fallback.
-- [ ] OpenCode's database read gains the last step's time; OpenCode and Codex fill `tokens`,
+- [x] OpenCode's database read gains the last step's time; OpenCode and Codex fill `tokens`,
       `baseline`, `activeAt`.
-- [ ] `sameReading` unchanged; main republishes snapshots when `tokens` (to the thousand),
+- [x] `sameReading` unchanged; main republishes snapshots when `tokens` (to the thousand),
       `activeAt` or `until` change.
-- [ ] `docs/context.md`, "The reading"; `docs/agent-versions.md`: the dependence on `prompt_cache`
+- [x] `docs/context.md`, "The reading"; `docs/agent-versions.md`: the dependence on `prompt_cache`
       and `cache_creation`, and the probe `scripts/agent-probes/claude/cache-ttl.mjs` that checks it.
 - Verify: `npm run ci`.
 
 ### Block 2 — `list_sessions` gives context tokens, last activity, cache
 
-- [ ] Tests first (§4, block 2 rows).
-- [ ] `SnapshotSession` gains optional `contextTokens`, `activeAt`, `cacheUntil`, `cacheTtl`,
+- [x] Tests first (§4, block 2 rows).
+- [x] `SnapshotSession` gains optional `contextTokens`, `activeAt`, `cacheUntil`, `cacheTtl`,
       `contextLevel`, `running`; `snapshotOf` fills them (the level from `level()` and the settings).
-- [ ] `sessionsAnswer(snapshot, now, args)`; the server and main's handler (`listText`) pass the
+- [x] `sessionsAnswer(snapshot, now, args)`; the server and main's handler (`listText`) pass the
       clock's `now` and the call's arguments; sessions with a pane only by default, `not_running`,
       compact JSON, `all: true` and `hidden: true` as D23 decided; the tool's `inputSchema` and description; the
       tools-list snapshots (`d3`, R10) and `server.test.ts`'s whole answers refreshed (1.247).
-- [ ] A change of `ring_warn`/`ring_full` republishes the snapshots (1.247).
-- [ ] The OpenCode worker probe and the three sentences of §3.7's table.
-- [ ] The readers of §3.7's table: `setting-up.md`, the orchestrator skill's lines 31-33, 55, 137,
+- [x] A change of `ring_warn`/`ring_full` republishes the snapshots (1.247).
+- [x] The OpenCode worker probe and the three sentences of §3.7's table.
+- [x] The readers of §3.7's table: `setting-up.md`, the orchestrator skill's lines 31-33, 55, 137,
       the guide's two sentences (their R10 copies refreshed); `e2e/session-control.spec.ts` gains a
       stopped session.
-- [ ] `docs/session-control.md`, `list_sessions`; `plugin/guide/orchestration-mode.md`'s
+- [x] `docs/session-control.md`, `list_sessions`; `plugin/guide/orchestration-mode.md`'s
       `list_sessions` paragraph.
 - Verify: `npm run ci`; one `list_sessions` call from a session of a throwaway project under
   `npm run ui-check`'s app, its answer pasted in the report.
@@ -1146,6 +1146,9 @@ Screenshots 1–4 were taken on 2026-12-13 (task 325, `prompts/reports/menkar-t3
   out its null and false keys. **Recommended: (b)** — the readers moved off the default are the
   orchestrator's load step and restart, which run at every renew; one project has 222 hidden
   workers of 261 members; (c) changes the keys every reader can count on.
+  **Completed 2026-12-13 (the human, topic 147, decision 1.249):** `all: true` adds every stopped,
+  not-hidden session, and its short row carries `context` and `context_tokens` too; `hidden: true`
+  implies `all: true`; `not_running` counts what the answer left out.
 - **D24 — Workers renew before they are parked.** **Decided 2026-12-13 (the human, topic 146, decision 1.248): as recommended.** (a) A worker past the floor renews with its task
   in the handoff before the orchestrator parks it on a long wait (one line in `workers.md`). (b) As
   today: parked with its context, resumed cold. **Recommended: (a)** — a resume of a 300K worker
@@ -1201,3 +1204,52 @@ at 60/80, no stopgap; all parts built and tested together.
 ## Execution log
 
 *(Written by the executing session.)*
+
+### Blocks 1 and 2 — `menkar-t327` (task 327), 2026-12-13
+
+**Built.** Block 1: `Reading` gains `tokens`, `baseline`, `activeAt`, `cache`; the statusline
+writes `cache_ttl` and `cache_expires_at`; Claude's reader skips subagent records, reads
+`cache_creation`'s split and takes Claude Code's expiry when the report is fresh, else the last
+main-chain write; OpenCode's context query gains the last step's `time.completed` (answered by
+`opencode`: set in the same write as the step's tokens; `time.created` and the row's
+`time_created` stay as fallbacks for an odd row); Codex fills tokens, baseline 12,000 and the token
+count's timestamp. `ReadingTracker.onSnapshotChange` beside `onChange`: the windows are pushed
+only what they draw, the snapshot is republished on tokens to the thousand, `activeAt` or the
+cache. Block 2: the snapshot carries the context's numbers, `contextLevel` (computed in main,
+`contextFields`), `running`, `parked`, `hidden`; `sessionsAnswer(snapshot, at, args)`
+behind one `listSessionsText` that both the MCP server and main's handler call; compact JSON,
+running sessions by default, `not_running`, `all`, `hidden`; the tool's schema; a change of the
+ring's thresholds republishes the snapshots (`levelsMayChange` in `workspace.ts`).
+
+**Deviations and what the plan did not anticipate.**
+- §4's tracker row said "tokens moving by 1,500 → no republish; by 2,000 across a thousand → one",
+  which does not hold for rounding to the thousand; `menkar-t322` corrected the row to the cases
+  tested (212,100 → 212,400 none; → 213,600 one).
+- `test integrity` refuses any edited `expect(` line, so the old readings' assertions on the three
+  drawn fields stay verbatim: those tests' `read` helper now returns the drawn fields only, and
+  the new fields have their own tests (`reading.test.ts`, `opencode/context.test.ts`).
+- Compact JSON breaks three assertions of `e2e/codex-worker.spec.ts` (§3.7's table said none);
+  rewritten to the compact form by `set`'s decision (option A), so local `npm run ci` fails its
+  integrity step on exactly those three lines until the PR carries the human's override.
+- D23's two contradictions with §3.7's table (stopped rows filtered to three kinds; short rows
+  without `context`) went to the human as topic 147: decision 1.249, `all: true` adds every
+  stopped session that is not hidden, as a short row carrying `context` and `context_tokens`.
+  Built so; the snapshot's `openTask` field, needed only by the three-kind filter, was dropped.
+- The OpenCode worker probe (`scripts/agent-probes/opencode/worker.spec.ts`) now asks
+  `list_sessions { all: true }` and finds the stopped worker's short row by name. It runs outside
+  `npm run ci` and was not run here (it needs the release's package and OpenCode): **named for the
+  next release check**. It type-checks.
+- `hidden: true` implies `all`; `not_running` counts the sessions the answer left out (decided
+  with topic 147, 1.249).
+- The snapshot needs `parked` and `hidden` for the server's rows: two fields the block's list did
+  not name.
+- `hidden: true` keeps the stopped rows short; only the hidden ones are full.
+- `e2e/fixtures.ts` gains `LISTALL`; `e2e/session-control.spec.ts` reads long answers from the
+  visible terminal joined (`shown`), since a compact answer wraps across rows.
+- No unit test for the republish on a threshold change: it is wiring in `workspace.ts`, which no
+  unit test loads; `contextFields` (the level against the thresholds) is tested.
+- A write of the cache before the transcript's 256 KiB tail is not looked for (every request
+  writes its new tokens, so the last write is almost always the last message): a design detail of
+  mine, written in `docs/context.md`.
+- Trap: opening a fixture database in place with `node:sqlite`, even read only, leaves `-shm` and
+  `-wal` beside it and breaks `nowrite.test.ts`'s fixture; probes copy the fixture first.

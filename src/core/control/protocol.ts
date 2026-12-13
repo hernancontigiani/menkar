@@ -89,8 +89,21 @@ const TOOLS: readonly (Tool & { name: ToolName })[] = [
   {
     name: 'list_sessions',
     description:
-      "Lists the sessions of your Menkar project: name, id, shown state (working, blocked, idle, done), context used, parent, whether it is running (tab) and its folder; in the orchestration mode also its role, marks and the skills the human set for it. Also the project's folders (folders), where start_session { folder } may start a session.",
-    inputSchema: { type: 'object', properties: {} },
+      "Lists the running sessions of your Menkar project: name, id, shown state (working, blocked, idle, done), context used (percent, tokens, and its level: ok, warn, full), last activity, whether its prompt cache is still warm, parent and its folder; in the orchestration mode also its role, marks and the skills the human set for it. not_running counts the sessions left out. Also the project's folders (folders), where start_session { folder } may start a session.",
+    inputSchema: {
+      type: 'object',
+      properties: {
+        all: {
+          type: 'boolean',
+          description:
+            'Also the stopped sessions, hidden ones aside, as short rows: name, role, parent, parked, context, context_tokens, folder.',
+        },
+        hidden: {
+          type: 'boolean',
+          description: 'Also the hidden sessions, in full; implies all.',
+        },
+      },
+    },
   },
   {
     name: 'last_reply',

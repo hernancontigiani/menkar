@@ -73,7 +73,7 @@ const usageLines = (d: Dirs) =>
     ? readFileSync(join(d.cache, 'usage.jsonl'), 'utf8').trim().split('\n').filter(Boolean)
     : []
 
-test('CTX-17 the bar, the session file with its nine keys, and one usage line', () => {
+test('CTX-17 the bar, the session file with its eleven keys, and one usage line', () => {
   const d = dirs()
   const stdin =
     '{"session_id":"s1","session_name":"fix-login","context_window":{"used_percentage":47.4},"cost":{"total_cost_usd":1.234}}'
@@ -85,6 +85,23 @@ test('CTX-17 the bar, the session file with its nine keys, and one usage line', 
   const lines = usageLines(d)
   expect(lines).toHaveLength(1)
   expect(JSON.parse(lines[0] ?? '{}')).toMatchObject({ session_id: 's1', cost_usd: 1.234 })
+})
+
+// Claude Code's own report of the prompt cache comes first; a payload without it, or with a value
+// Menkar does not take, writes null and still prints its bar.
+test.each([
+  [{ ttl: '1h', expires_at: 1_765_634_640 }, 3600, 1_765_634_640],
+  [{ ttl: '5m', expires_at: 1_765_634_640.5 }, 300, 1_765_634_640.5],
+  [undefined, null, null],
+  [{ ttl: '2h', expires_at: 1_765_634_640 }, null, 1_765_634_640],
+  [{ ttl: '1h', expires_at: 'x' }, 3600, null],
+  ['warm', null, null],
+])('the cache %j is written as ttl %j, expiry %j', (promptCache, ttl, expires) => {
+  const d = dirs()
+  const payload = { session_id: 's1', session_name: 'n', prompt_cache: promptCache }
+  expect(run(d, JSON.stringify(payload))).toMatchObject({ out: 'n\n', code: 0 })
+  const session = JSON.parse(readFileSync(join(d.cache, 'sessions', 's1.json'), 'utf8'))
+  expect(session).toMatchObject({ cache_ttl: ttl, cache_expires_at: expires })
 })
 
 test('CTX-18 with no name the bar is the first 8 characters of the id', () => {

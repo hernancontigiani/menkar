@@ -111,13 +111,13 @@ test('worker: tools, load_skill, a team update mid-turn, a wake behind a card', 
     await expect.poll(() => sees('PROBE-ROLE-BODY'), { timeout: 20_000 }).toBe(true)
 
     // list_sessions gives its context: 1,010 tokens of the 50,000 of a model known only from the
-    // user's configuration.
+    // user's configuration. A stopped session is a short row, by name, in all: true (1.249).
     const listed = async () => {
-      const answer = JSON.parse(await callAsClaude(app.home(), 'list_sessions', {})) as {
-        sessions: { id: string; context: number | null; tab: boolean }[]
+      const answer = JSON.parse(await callAsClaude(app.home(), 'list_sessions', { all: true })) as {
+        sessions: { id?: string; name: string; context: number | null; tab?: boolean }[]
       }
-      const row = answer.sessions.find((s) => s.id === id)
-      return { tab: row?.tab, context: row?.context }
+      const row = answer.sessions.find((s) => s.id === id || s.name === WORKER)
+      return { tab: row?.tab ?? false, context: row?.context }
     }
     await expect.poll(listed, { timeout: 30_000 }).toEqual({ tab: true, context: 2 })
 
@@ -165,7 +165,7 @@ test('worker: tools, load_skill, a team update mid-turn, a wake behind a card', 
     )
     expect(/<context key=/.test(textOf(off?.body.messages?.[0]?.content))).toBe(false)
 
-    // Stopped, the worker keeps its context in list_sessions.
+    // Stopped, the worker keeps its context in list_sessions { all: true }.
     await act(app.page, { type: 'stopSession', session: id })
     await expect.poll(listed, { timeout: 20_000 }).toEqual({ tab: false, context: 2 })
   } finally {

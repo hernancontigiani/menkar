@@ -48,10 +48,12 @@ export interface Answers {
 }
 
 // What the session's model window holds after its last request, the model, and the folder it runs
-// in. The window's size is not here: the database's catalog of models changes its key and its
-// format between versions.
+// in, and when that step finished (epoch milliseconds, null when the row has no time). The window's
+// size is not here: the database's catalog of models changes its key and its format between
+// versions.
 export interface ContextUse {
   readonly tokens: number
+  readonly at: number | null
   readonly folder: string
   readonly provider: string | null
   readonly model: string | null
@@ -292,6 +294,9 @@ function context(db: DatabaseSync, id: string): ContextUse | null {
          json_extract(data, '$.tokens.cache.write') AS cache_write,
          json_extract(data, '$.model.providerID') AS provider,
          json_extract(data, '$.model.id') AS model,
+         json_extract(data, '$.time.completed') AS completed,
+         json_extract(data, '$.time.created') AS created,
+         time_created,
          (SELECT directory FROM session_v2 WHERE id = session_id) AS folder
        FROM session_message WHERE session_id = ? AND type = 'assistant' AND seq > ?
        AND json_extract(data, '$.tokens') IS NOT NULL ORDER BY seq DESC LIMIT 1`,
@@ -302,8 +307,13 @@ function context(db: DatabaseSync, id: string): ContextUse | null {
     (sum, key) => sum + num(last[key]),
     0,
   )
+  // A finished step's tokens are written with its completion; the others stand in for an odd row.
+  const at = [last.completed, last.created, last.time_created].find(
+    (value): value is number => typeof value === 'number' && Number.isFinite(value),
+  )
   return {
     tokens,
+    at: at ?? null,
     folder: str(last.folder) ?? '',
     provider: str(last.provider),
     model: str(last.model),

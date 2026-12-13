@@ -20,9 +20,10 @@ import { type Route, route, WakeBatcher, type WakeEntry, wakesParent } from '../
 import {
   type ControlAnswer,
   type ControlRequest,
+  contextFields,
   controlPaths,
+  listSessionsText,
   type Snapshot,
-  sessionsAnswer,
   writeTextAtomic,
 } from '../core/control/files'
 import { lastReplyAnswer, sessionOfProject } from '../core/control/lastreply'
@@ -1026,6 +1027,16 @@ const teamContext = () => ({ warn: settings.ring_warn, full: settings.ring_full 
 // transcript write: only a change of these restarts the panes' settle, or a busy team would keep
 // putting a post off.
 let teamFactsKey = ''
+// A session's level in the snapshots is read against the ring's thresholds: a change of them
+// republishes every snapshot.
+let levelsKey = ''
+function levelsMayChange(): void {
+  const key = JSON.stringify([settings.ring_warn, settings.ring_full])
+  if (key === levelsKey) return
+  levelsKey = key
+  publishSnapshots()
+}
+
 function teamFactsMayChange(): void {
   const key = JSON.stringify([
     settings.ring_warn,
@@ -2034,7 +2045,7 @@ async function handleControl(request: ControlRequest): Promise<ControlAnswer> {
     case 'start_session':
       return startForAgent(pane, sessionId, project.id, request)
     case 'list_sessions':
-      return { ok: true, text: listText(project.id) }
+      return { ok: true, text: listText(project.id, request.args) }
     case 'last_reply':
       return lastReplyFor(project.id, request.args.name)
     case 'topic_add':
@@ -3045,29 +3056,36 @@ function snapshotOf(projectId: string): Snapshot {
     agentStates().panes.flatMap((s) => (s.sessionId ? [[s.sessionId, s.state] as const] : [])),
   )
   const parents = p ? keptParents(p) : {}
+  const tasks = p ? tasksOf(currentTasks(), p.id) : []
+  const parked = p ? orchestrationInfo(p).parked : []
+  const thresholds = { warn: settings.ring_warn, full: settings.ring_full }
   return {
     project: { id: projectId, name: p?.name ?? '' },
     orchestration: p ? orchestrationInfo(p).on : false,
     folders: p ? presentFolders(foldersOfProject(p), goneFolders) : [],
     sessions: projectSessions(projectId).map((id) => {
       const parent = parents[id]
+      const pane = paneOfSession(id)?.id ?? null
       return {
-        ...(p ? sessionMarks(p, id, onStarredTask(tasksOf(currentTasks(), p.id), id)) : {}),
+        ...(p ? sessionMarks(p, id, onStarredTask(tasks, id)) : {}),
         name: sessionName(id),
         id,
         state: states.get(id) ?? null,
-        context: contextReading(id)?.percentage ?? null,
+        ...contextFields(contextReading(id), thresholds),
         parent: parent ? sessionName(parent) : null,
         tab: inSomeTab(id),
-        pane: paneOfSession(id)?.id ?? null,
+        pane,
+        running: pane !== null,
+        parked: parked.includes(id),
+        hidden: p?.hidden?.includes(id) ?? false,
         folder: sessionFolder(id),
       }
     }),
   }
 }
 
-function listText(projectId: string): string {
-  return sessionsAnswer(snapshotOf(projectId))
+function listText(projectId: string, args: Readonly<Record<string, unknown>>): string {
+  return listSessionsText(snapshotOf(projectId), args, now())
 }
 
 function publishSnapshots(): void {
@@ -3990,6 +4008,7 @@ export async function startWorkspace(): Promise<void> {
       namedIds = new Set(agentNamedList(state))
       push()
       teamFactsMayChange()
+      levelsMayChange()
     })
   })
   layout = reopen(projects, { reopenTabs: settings.reopen_tabs, isFile, newId })

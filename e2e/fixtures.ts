@@ -14,7 +14,8 @@ export const CLEARED_SESSION = '9e9e9e9e-0000-4000-8000-0000000000c1'
 // Menkar's MCP tools are called through the real server its --mcp-config names, started
 // as Claude Code starts it: RENEW calls renew, then ends the turn (the Stop hook its --settings
 // declares); SPAWN1 starts "worker" in the group "pair" with a prompt; SPAWN2 asks for "worker"
-// again; SPAWN3 names a group that does not exist; LISTS lists the project; REPLY asks for
+// again; SPAWN3 names a group that does not exist; LISTS lists the project's running sessions,
+// LISTALL the stopped ones that still matter too; REPLY asks for
 // worker's last reply; TOPIC raises a topic "Pick a port". A worker per task (decision 1.118):
 // TASKADD adds an unassigned task, WORKT starts its worker, STEPS and WAITS (which ends the turn)
 // report on task 1, PARK parks "client-work-t1", WAKEW resumes it with a prompt, CLOSE1 closes
@@ -231,6 +232,7 @@ process.stdin.on('data', (d) => {
     SPAWN2: ['start_session', { name: 'worker' }],
     SPAWN3: ['start_session', { name: 'other', group: 'no such group' }],
     LISTS: ['list_sessions', {}],
+    LISTALL: ['list_sessions', { all: true }],
     REPLY: ['last_reply', { name: 'worker' }],
     TOPIC: ['topic_add', { title: 'Pick a port', context: 'Which port should the API use?' }],
     TASKADD: ['task_add', { title: 'Fix the login' }],
