@@ -58,6 +58,14 @@ describe('the cache nudge floor is in the answer, for the orchestrator to read',
   })
 })
 
+describe('the topic a session was started for', () => {
+  test('topic 4 → 4; none, or an older snapshot → null', () => {
+    expect(only([session('notes', { topic: 4 })])?.topic).toBe(4)
+    expect(only([session('expert', { topic: null })])?.topic).toBeNull()
+    expect(only([session('old')])?.topic).toBeNull()
+  })
+})
+
 describe('the cache is warm or cold at the moment of the answer', () => {
   const until = seconds(local(2026, 12, 13, 15, 4))
   const warm = session('a', { cacheUntil: until, cacheTtl: 3600 })

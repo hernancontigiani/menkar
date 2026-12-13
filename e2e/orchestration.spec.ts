@@ -168,6 +168,7 @@ test('the row menu’s block sits after Group only while the mode is on; marks a
       parked: [],
       workersCap: null,
       folders: [],
+      topicSessions: {},
     }
     await expect.poll(() => shown(page)).toEqual(marks)
 

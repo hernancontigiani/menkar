@@ -65,7 +65,15 @@ import {
   toast,
   unsavedQuestion,
 } from './ui'
-import { boardButton, doneSection, modeTop, syncBoardButton, teamTaskLine, waitsOn } from './work'
+import {
+  boardButton,
+  doneSection,
+  modeTop,
+  syncBoardButton,
+  teamTaskLine,
+  teamTopicLine,
+  waitsOn,
+} from './work'
 
 let state: WindowState | undefined
 // Per tab: the pane that had the focus last, and whether it is zoomed (neither is saved).
@@ -1079,6 +1087,7 @@ function teamText(info: SessionInfo, folder: string | null, project: ProjectInfo
         : null,
     ),
     teamTaskLine(task),
+    teamTopicLine(o.topicSessions[info.id], state?.topicTitles[o.topicSessions[info.id] ?? 0]),
     under ? el('div', { class: `folder dim${role ? ' role' : ''}` }, under) : null,
   )
 }
@@ -1092,6 +1101,7 @@ function weightOf(sessionId: string, project: ProjectInfo): RowWeight | null {
     orchestrator: o.on ? o.orchestrator : null,
     parents: project.parents,
     roles: o.roles,
+    topicSessions: o.topicSessions,
   }
   const worker = backgroundable(team, o.withYou, sessionId)
   const tab = state?.tabs.find((tb) => tb.panes.some((p) => p.sessionId === sessionId))

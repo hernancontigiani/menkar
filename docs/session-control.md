@@ -43,8 +43,8 @@ ends a turn. The skills that teach agents to use these tools ship with Menkar as
   `/clear` gives it a new id, and an id an agent kept would name nothing.
   - **`renew { prompt? }`:** once this turn ends, the session is hung up as closing a tab does, and
     a fresh session starts in the same tab with the same name and the optional first prompt.
-  - **`start_session { name?, task?, prompt? | prompt_file?, remote_control?, group?, model?,
-    loose?, role?, folder? }`:** a new Claude session in the caller's project, not selected: a
+  - **`start_session { name?, task?, topic?, prompt? | prompt_file?, remote_control?, group?,
+    model?, loose?, role?, folder? }`:** a new Claude session in the caller's project, not selected: a
     worker in the background (decision 1.176, `docs/window.md`), any other session in a tab right
     after the caller's; the reply says which. The caller becomes its parent, unless `loose` is true.
     - **`folder`** (decision 1.124, 2026-11-14): an absolute path where it starts, one of the
@@ -59,6 +59,14 @@ ends a turn. The skills that teach agents to use these tools ship with Menkar as
       `name` may then be omitted, and a given one must be that name. Without `task`, a name is
       needed ("A name is needed to start a session: give name, or task."). A task assigned to
       another session ("Task N is assigned to ‹name›."), closed, or unknown is refused.
+    - **`topic`** (plan 50, decision 1.246's D8, 2026-12-13): the session is started for an open or
+      discussing topic of the project, a **topic session**: the caller becomes its parent, and the
+      tie is kept as `orchestration.topic_sessions` (`docs/projects.md`). It is no worker: not
+      counted by the cap, not hidden by a task's close, in an ordinary tab (`isTopicSession`,
+      `src/core/orchestration/team.ts`). Refused for a topic not open in the project ("Topic N is
+      not open in this project."), with `task` ("A session is started for a task or for a topic,
+      not both.") and with `loose` ("A topic session reports to the orchestrator; it cannot be
+      loose."); it combines with `name`, `prompt`, `role`, `model` and `folder` (`readPlacement`).
     - **The cap** (decision 1.118): when the new session would be a worker (the orchestrator's
       child, no role, not loose) and the project runs its `workers_cap` of them, it is refused:
       "This project runs at most N workers at once; N are running. Leave the task queued and start
@@ -100,6 +108,8 @@ ends a turn. The skills that teach agents to use these tools ship with Menkar as
     Each session also carries `skills`, `[{ name, maintainer }]` as the human stored them for it
     (decision 1.152), `[]` with the mode off, so the orchestrator can name an expert's skill, read
     only, in a worker's task.
+    Each session carries `topic`, the number of the topic it was started for, or null (null with
+    the mode off).
     Each session carries its `folder` (where its pane runs, else the one its transcript records;
     null when neither is known), and the answer the project's `folders` (decision 1.163): its
     sessions' folders and the ones the human added, minus those gone from disk — what
@@ -142,7 +152,9 @@ ends a turn. The skills that teach agents to use these tools ship with Menkar as
     set by hand is "open" or "discussing"; only `topic_close` closes. `topic_list` gives one topic
     per two lines — number, ★ when its task has the ★, title, who raised it by name, blocking, its
     task, status, decision when closed, then the context — in the sidebar's order (`topicTool`,
-    `src/core/orchestration/topics.ts`).
+    `src/core/orchestration/topics.ts`). Closing a topic whose topic session still runs adds, per
+    such session, "‹name› was started for this topic and still runs: park it, or tell it to
+    renew." to the reply.
   - **The task tools** (decision 1.113, `taskTool`, `src/core/orchestration/tasks.ts`), kept by main
     in `tasks.json`. Who may call each is part of the decision, and the refusals are our own
     sentences:
@@ -183,7 +195,8 @@ ends a turn. The skills that teach agents to use these tools ship with Menkar as
     child, no role) whose current task is waiting, or whose task is in To review waiting on a PR
     (`mayPark`, decision 1.164). Once the worker's turn is over — its
     shown state idle or done, or the Stop hook's record — Menkar stops it as
-    Stop does, never mid-turn, and marks it parked (`orchestration.parked`).
+    Stop does, never mid-turn, and marks it parked (`orchestration.parked`). A topic session is
+    parked at any time: it has no task to wait on; the reply names its topic.
   - **`resume_session { name, prompt? }`** (decision 1.118): the orchestrator only, with the mode on;
     a parked or stopped Claude Code session of the project, refused while it runs. A worker opens
     in the background, any other session in a tab after the orchestrator's; not selected, as
@@ -464,7 +477,15 @@ ends a turn. The skills that teach agents to use these tools ship with Menkar as
   "; " join would put another entry before the marker, and not under the `orch:` key, whose
   fallback would leave a stale expiry in the inbox; not held behind a card. Undelivered, it is
   logged and dropped (the away post falls back to the inbox line). A turn only own posts opened —
-  team updates and cache posts (`ownPost`) — is passed over by `last_reply` and wakes nobody.
+  team updates, cache posts and topic-session posts (`ownPost`) — is passed over by `last_reply`
+  and wakes nobody.
+- **The topic-session post** (plan 50, block 8, D15): when a topic session is nudged, its
+  orchestrator gets "[Menkar] Topic session: ‹name› (topic N: ‹title›, open|closed) has 212K tokens
+  and its cache expires at about HH:MM: close the topic or park the session, unless it is still
+  needed." directly through `wakeSession`, only while it is idle (or done) with its own cache warm
+  for at least `NUDGE_MIN_LEFT_S`; otherwise, or undelivered, an inbox line under
+  `topic-session:‹name›` without the time. Its prefix is not "Cache:", so the orchestrator's own
+  stretch is never read as nudged by it, and it sets no mark of the orchestrator's.
 
 ## The skills plugin
 

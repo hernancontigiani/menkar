@@ -337,3 +337,12 @@ turn end, main reads its transcript (`onlyTeamUpdates`, beside `lastReply`): whe
 that opened the turn is a team update, its parent is not woken (`wakesParent`). A pane delivered
 no team post reads nothing. A team update is a user line with `origin.kind` `peer` and
 `origin.from` `menkar` whose delivered text (after the line Claude Code puts before a peer's)
+
+## The tools
+
+> Left on 2026-12-13: topic sessions — start_session's topic, park_session for them, topic_close's reply, their post as an own post (plan 50, block 8, task 338).
+  - **`start_session { name?, task?, prompt? | prompt_file?, remote_control?, group?, model?,
+    loose?, role?, folder? }`:** a new Claude session in the caller's project, not selected: a
+    `src/core/orchestration/topics.ts`).
+    Stop does, never mid-turn, and marks it parked (`orchestration.parked`).
+  team updates and cache posts (`ownPost`) — is passed over by `last_reply` and wakes nobody.

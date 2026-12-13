@@ -196,6 +196,20 @@ export function teamTaskLine(task: TaskView | undefined): HTMLElement | null {
   )
 }
 
+// Under a topic session's name, where a task shows: the topic it was started for.
+export function teamTopicLine(
+  topic: number | undefined,
+  title: string | undefined,
+): HTMLElement | null {
+  if (topic === undefined) return null
+  const text = t('orch.topicSessionLine', { n: topic, title: title ?? '' })
+  return el(
+    'div',
+    { class: 'team-task team-topic dim', title: text },
+    el('span', { class: 'team-task-title' }, text),
+  )
+}
+
 // Per window, not saved: the Board's "Done before" unfolded.
 let doneBeforeOpen = false
 

@@ -296,6 +296,8 @@ export interface TopicCall {
   readonly starred: readonly number[]
   readonly nameOf: (id: string) => string
   readonly at: string
+  // The names of the running sessions started for this topic.
+  readonly runningFor?: (topic: number) => readonly string[]
 }
 
 // A topic tool's answer, in English for the agent that called, and the topics to keep when they
@@ -344,9 +346,11 @@ export function topicTool(
   if (tool === 'topic_close') {
     if (!text('decision')) return refuse('Closing a topic needs its decision.')
     const closed = closeTopic(call.topics, call.projectId, number, text('decision'), call.at)
-    return closed
-      ? { ok: true, text: `Topic ${number} closed.`, topics: closed.topics }
-      : refuse(notFound)
+    if (!closed) return refuse(notFound)
+    const still = (call.runningFor?.(number) ?? []).map(
+      (name) => ` ${name} was started for this topic and still runs: park it, or tell it to renew.`,
+    )
+    return { ok: true, text: `Topic ${number} closed.${still.join('')}`, topics: closed.topics }
   }
   const status = args.status
   if (status !== undefined && status !== 'open' && status !== 'discussing')

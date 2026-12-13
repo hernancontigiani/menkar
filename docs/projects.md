@@ -152,13 +152,17 @@ built and why.
   text }` is dropped alone, a repeated name keeps the first, and a name two sessions claim to
   maintain (a hand-edited file) stays maintained by the first in member order only. A stored name
   no longer found is kept until the human removes it. No `skills` key while every list is empty.
+- **`orchestration.topic_sessions`** (plan 50, D8, 2026-12-13): session id → the number of the
+  topic `start_session { topic }` started it for (`setTopicSession`). Kept after the topic closes,
+  until the session leaves; written only while one is left. Read leniently: a value that is not a
+  whole number from 1 is dropped alone.
 - **Switching the mode off keeps every mark** (`on: false` with the rest), so switching it on finds
   the team as it was.
 - **What always holds** (`keptOrchestration`): every id is a member. A member leaving the project
   (`leave`, so also `removeMember` and `forgetSession`) takes its marks with it; the orchestrator
   leaving leaves none.
 - **It follows new ids:** `followNewId` and `followResume` give the new id the old one's role,
-  stored skills, orchestrator mark and "with you" (`followOrchestration`), as they give it the old
+  stored skills, topic, orchestrator mark and "with you" (`followOrchestration`), as they give it the old
   one's place; the old id keeps none. Its tasks follow too, in `tasks.json`
   (`docs/orchestration.md`).
 - In `projects.json` it sits after `parents`, snake_case like the other keys, written only when

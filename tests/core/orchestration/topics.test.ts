@@ -254,6 +254,20 @@ describe('the topic tools', () => {
     )
   })
 
+  // A topic closed while the session started for it still runs: the reply reminds the caller.
+  test('topic_close with its session running → the reply carries the sentence; with none → plain', () => {
+    const t =
+      topicTool('topic_add', { title: 'Notes', context: '' }, call(emptyTopics())).topics ??
+      emptyTopics()
+    const running = { ...call(t), runningFor: (n: number) => (n === 1 ? ['notes'] : []) }
+    expect(topicTool('topic_close', { number: 1, decision: 'd' }, running).text).toBe(
+      'Topic 1 closed. notes was started for this topic and still runs: park it, or tell it to renew.',
+    )
+    expect(topicTool('topic_close', { number: 1, decision: 'd' }, call(t)).text).toBe(
+      'Topic 1 closed.',
+    )
+  })
+
   test('topic_list puts the discussing topic first: 1 (★ task 2), 2 (blocking), 3 discussing → 3, 1, 2', () => {
     let t = add(emptyTopics(), 'A', 'one', false, 'p1', 2)
     t = add(t, 'A', 'two', true)

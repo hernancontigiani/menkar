@@ -488,3 +488,10 @@ the orchestrator ("waiting on PR approval #436 · PR open", decision 1.164). A c
 the human, 2026-11-17, and 1.186, the human, 2026-11-19): every post is a line in the human's chat
 with the orchestrator, so it is posted to when a task is set to review, when a session asks it
 something and when the human wants to discuss a topic; everything else — a turn ended without a
+
+## Topic sessions
+
+> Left on 2026-12-13: topic sessions join the marks, the workers' exceptions and the nudge (plan 50, block 8, task 338).
+  "with you", `parked`, `workers_cap` (decision 1.118) and the added `folders` (decision 1.124) — and `topics_collapsed`,
+  the human, who gives it a role or keeps it a worker.
+  `other` do not qualify.

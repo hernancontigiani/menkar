@@ -4,7 +4,7 @@
 
 import type { ShownState } from '../agentstate/shown'
 import { parkingTask, type Task } from './tasks'
-import { isWorker, type WorkerTeam } from './team'
+import { isTopicSession, isWorker, type WorkerTeam } from './team'
 import type { Topic } from './topics'
 
 // About ten minutes before the cache expires, and never in its last five: a long answer before
@@ -20,6 +20,9 @@ export const NUDGE_SCAN_BYTES = 8 * 1024 * 1024
 
 // What every text of this plan's posts starts with, after the "[Menkar] " the frame adds.
 export const CACHE_MARKER = 'Cache:'
+// What the orchestrator's post about a topic session starts with: not CACHE_MARKER, so the
+// orchestrator's own stretch is never taken as nudged by it.
+export const TOPIC_SESSION_MARKER = 'Topic session:'
 
 // The waits a worker may be renewed on: the long ones another party ends. `build`, `release` and
 // `other` are not among them.
@@ -32,7 +35,7 @@ function waitQualifies(on: string): boolean {
   return !OUTSIDE_WAITS.has(on) && on.trim() !== ''
 }
 
-export type NudgeProfile = 'orchestrator' | 'expert' | 'consultant' | 'worker'
+export type NudgeProfile = 'orchestrator' | 'expert' | 'consultant' | 'worker' | 'topic'
 
 export interface NudgeSession {
   readonly id: string
@@ -64,6 +67,7 @@ export interface NudgeInput {
 export function nudgeProfile(team: WorkerTeam, id: string): NudgeProfile | null {
   if (team.orchestrator === null) return null
   if (id === team.orchestrator) return 'orchestrator'
+  if (isTopicSession(team, id)) return 'topic'
   if (isWorker(team, id)) return 'worker'
   const role = team.roles[id]
   if (role === undefined) return null
@@ -85,6 +89,7 @@ function heldByTopic(project: NudgeProject, id: string): boolean {
   for (const topic of project.topics) {
     if (topic.status !== 'discussing') continue
     if (id === project.team.orchestrator || topic.from === id) return true
+    if (project.team.topicSessions?.[id] === topic.number) return true
     if (topic.task !== undefined) {
       const task = project.tasks.find((x) => x.number === topic.task)
       if (task?.assignee === id) return true
@@ -193,6 +198,35 @@ export function nudgeText(expires: string, tokens: number, variant: NudgeVariant
 // The post an orchestrator gets when the human goes away, in place of the inbox line.
 export function awayNudgeText(since: string, tokens: number): string {
   return `${CACHE_MARKER} the human is away since ${since}; your context is ${thousands(tokens)} tokens. ${renewAsk({ child: false, distill: null })}`
+}
+
+// What the orchestrator is told when a topic session is nudged: posted when it is idle and warm,
+// else an inbox line, without the time a later reading would find stale.
+export interface TopicSessionNews {
+  readonly name: string
+  readonly topic: number
+  readonly title: string
+  readonly closed: boolean
+  readonly tokens: number
+}
+
+export function topicSessionText(news: TopicSessionNews, expires: string): string {
+  return `${TOPIC_SESSION_MARKER} ${news.name} (topic ${news.topic}: ${news.title}, ${news.closed ? 'closed' : 'open'}) has ${thousands(news.tokens)} tokens and its cache expires at about ${expires}: close the topic or park the session, unless it is still needed.`
+}
+
+export function topicSessionInboxText(news: TopicSessionNews): string {
+  return `${news.name} (topic ${news.topic}) was idle with ${thousands(news.tokens)} tokens: close the topic or park it.`
+}
+
+// Whether the orchestrator gets the topic session's news as a post: idle, its cache warm with
+// five minutes left; never a post to a cold or busy one.
+export function topicSessionPosted(orchestrator: NudgeSession | null, now: number): boolean {
+  return (
+    orchestrator !== null &&
+    orchestrator.wakeable &&
+    (orchestrator.state === 'idle' || orchestrator.state === 'done') &&
+    warmFor(orchestrator.cache, now, NUDGE_MIN_LEFT_S)
+  )
 }
 
 // The same sentence, for human_away's reply to the orchestrator that called it.

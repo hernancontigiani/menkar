@@ -12,6 +12,10 @@ import {
   type NudgeVariant,
   nudgeCandidates,
   nudgeText,
+  type TopicSessionNews,
+  topicSessionInboxText,
+  topicSessionPosted,
+  topicSessionText,
 } from '../core/orchestration/nudge'
 
 // What the nudge needs from the rest of main; the workspace gives it, a test fakes it.
@@ -31,6 +35,13 @@ export interface NudgeDeps {
   clock(at: number): string
   // The human is away, and this orchestrator was not posted: the inbox line as before.
   awayInbox(session: string): void
+  // A topic session's news for its orchestrator, and that orchestrator as the nudge reads it;
+  // null when the session is tied to no topic.
+  topicNews(
+    session: string,
+  ): { readonly news: TopicSessionNews; readonly orchestrator: NudgeSession | null } | null
+  // The inbox line under `topic-session:‹name›`, in the topic session's project.
+  topicInbox(session: string, key: string, text: string): void
 }
 
 // The orchestrator a human's going away concerns, and when they went.
@@ -75,17 +86,19 @@ export class CacheNudger {
         }
         const session = input.projects[due.project]?.sessions.find((s) => s.id === due.session)
         if (!session?.cache || session.tokens === null) continue
-        await this.nudge(session, now)
+        if ((await this.nudge(session, now)) && due.profile === 'topic')
+          await this.tellOrchestrator(session, now)
       }
     } finally {
       this.running = false
     }
   }
 
-  private async nudge(session: NudgeSession, now: number): Promise<void> {
+  // Whether it was tried: a pane that turned busy since the look is left for a later tick.
+  private async nudge(session: NudgeSession, now: number): Promise<boolean> {
     const state = this.deps.shown(session.id)
-    if (state !== 'idle' && state !== 'done') return
-    if (!session.cache || session.tokens === null) return
+    if (state !== 'idle' && state !== 'done') return false
+    if (!session.cache || session.tokens === null) return false
     // Whatever the outcome: a post that failed is not tried again in this stretch.
     this.marks.set(session.id, true)
     const text = nudgeText(
@@ -100,6 +113,32 @@ export class CacheNudger {
       this.checking.set(session.id, session.tokens)
       log.info('an idle session was asked about its cache', { session: session.id, at: now })
     } else log.warn('a cache nudge was not delivered', { session: session.id, outcome })
+    return true
+  }
+
+  // A topic session was nudged: its orchestrator is posted when idle and warm, else told by its
+  // inbox. The post is Menkar's own and sets no mark of the orchestrator's.
+  private async tellOrchestrator(session: NudgeSession, now: number): Promise<void> {
+    const found = this.deps.topicNews(session.id)
+    if (!found) return
+    const { news, orchestrator } = found
+    if (
+      orchestrator &&
+      session.cache &&
+      topicSessionPosted(orchestrator, now) &&
+      topicSessionPosted(
+        { ...orchestrator, state: this.deps.shown(orchestrator.id) ?? 'working' },
+        now,
+      )
+    ) {
+      this.deps.posting(orchestrator.id)
+      const text = topicSessionText(news, this.deps.clock(session.cache.until + CACHE_MARGIN_S))
+      if ((await this.deps.post(orchestrator.id, text)) === 'posted') return
+      log.warn('a topic session post was not delivered; the inbox tells it', {
+        session: session.id,
+      })
+    }
+    this.deps.topicInbox(session.id, `topic-session:${news.name}`, topicSessionInboxText(news))
   }
 
   // A turn of the session ended. A stretch ends at a turn someone other than Menkar opened, but

@@ -285,6 +285,14 @@ Menkar needs no extra mark for this: a session with a role under the orchestrato
 one with a role that is loose is a consultant, and one with no role under the orchestrator is a
 generalist.
 
+Besides the four, a **topic session**: one the orchestrator starts with `start_session` and a
+topic's number, to work through that topic with the person. It is under the orchestrator but no
+worker: it does not count toward the workers at once, a task's close does not hide it, and it keeps
+an ordinary tab. Its row shows "Item N" and the topic's title under its name. The orchestrator
+parks it with `park_session` once the topic is settled (closing the topic reminds it while the
+session still runs), and Menkar's cache line tells the orchestrator when such a session sits idle
+with a large context near its cache's expiry. `list_sessions` gives its `topic`.
+
 ## Three shapes of an orchestration
 
 What changes between projects is how much the orchestrator itself knows, and so how much the

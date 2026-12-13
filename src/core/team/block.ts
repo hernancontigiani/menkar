@@ -30,6 +30,8 @@ export interface TeamInput {
   readonly filesFolder?: string
   /** Its current task's number while that task has no steps. */
   readonly noSteps?: number
+  /** The topic it was started for. */
+  readonly topic?: { readonly number: number; readonly title: string }
 }
 
 export interface TeamAgent {
@@ -135,6 +137,10 @@ function decisions(input: TeamInput, role: string): string | null {
 export function teamFacts(input: TeamInput, agent: TeamAgent): string {
   const role = cleanRole(input.role ?? '')
   const lines = ['# Your team in Menkar', who(input, role)]
+  if (input.topic)
+    lines.push(
+      `You were started for topic ${input.topic.number} (${cleanRole(input.topic.title)}); the orchestrator parks you when it is settled.`,
+    )
   if (input.filesFolder && agent.files) lines.push(agent.files(input.filesFolder))
   const load = skills(input, agent)
   if (load) lines.push(load)

@@ -23,6 +23,8 @@ export interface TeamInputArgs {
   readonly filesFolder?: string
   // Its current task's number while that task has no steps.
   readonly noSteps?: number
+  // A topic's title by its number, open or closed.
+  readonly topicTitle?: (topic: number) => string | undefined
   readonly context: TeamInput['context']
 }
 
@@ -56,6 +58,8 @@ export function teamInput(args: TeamInputArgs): TeamInput | null {
   const name = named(session)
   const role = o.roles?.[session]
   const parent = keptParents(project)[session]
+  const tied = o.topicSessions?.[session]
+  const title = tied === undefined ? undefined : args.topicTitle?.(tied)
   const stored = o.skills ?? {}
   const maintainerOf = (skill: string) =>
     Object.entries(stored).find(
@@ -84,6 +88,7 @@ export function teamInput(args: TeamInputArgs): TeamInput | null {
     context,
     ...own,
     ...(args.noSteps !== undefined && o.orchestrator !== session ? { noSteps: args.noSteps } : {}),
+    ...(tied !== undefined && title !== undefined ? { topic: { number: tied, title } } : {}),
   }
 }
 

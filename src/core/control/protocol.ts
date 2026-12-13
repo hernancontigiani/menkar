@@ -56,6 +56,11 @@ const TOOLS: readonly (Tool & { name: ToolName })[] = [
           description:
             "A task's number: Menkar names the session <project>-t<number> and assigns it the task. Only a task with no assignee.",
         },
+        topic: {
+          type: 'integer',
+          description:
+            "An open topic's number: the session is started for that topic, reports to you and is no worker; park it when the topic is settled. Not with task or loose.",
+        },
         prompt: { type: 'string', description: 'Its first prompt.' },
         prompt_file: {
           type: 'string',

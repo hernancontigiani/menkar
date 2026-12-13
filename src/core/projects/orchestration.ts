@@ -63,6 +63,8 @@ function compact(o: Orchestration): Orchestration | undefined {
   const parked = o.parked && o.parked.length > 0 ? o.parked : undefined
   const cap = o.workersCap
   const folders = o.folders && o.folders.length > 0 ? o.folders : undefined
+  const topicSessions =
+    o.topicSessions && Object.keys(o.topicSessions).length > 0 ? o.topicSessions : undefined
   if (
     !o.on &&
     !o.orchestrator &&
@@ -71,7 +73,8 @@ function compact(o: Orchestration): Orchestration | undefined {
     !withYou &&
     !parked &&
     cap === undefined &&
-    !folders
+    !folders &&
+    !topicSessions
   )
     return undefined
   return {
@@ -83,8 +86,12 @@ function compact(o: Orchestration): Orchestration | undefined {
     ...(parked ? { parked } : {}),
     ...(cap !== undefined ? { workersCap: cap } : {}),
     ...(folders ? { folders } : {}),
+    ...(topicSessions ? { topicSessions } : {}),
   }
 }
+
+const isTopicNumber = (value: unknown): value is number =>
+  typeof value === 'number' && Number.isInteger(value) && value >= 1
 
 // What holds of a project's marks, whatever changed its members since: every id is a member.
 export function keptOrchestration(
@@ -95,6 +102,9 @@ export function keptOrchestration(
   const set = new Set(members)
   const roles: Record<string, string> = {}
   for (const [id, label] of Object.entries(o.roles ?? {})) if (set.has(id)) roles[id] = label
+  const topicSessions: Record<string, number> = {}
+  for (const [id, n] of Object.entries(o.topicSessions ?? {}))
+    if (set.has(id) && isTopicNumber(n)) topicSessions[id] = n
   return compact({
     on: o.on,
     ...(o.orchestrator && set.has(o.orchestrator) ? { orchestrator: o.orchestrator } : {}),
@@ -104,6 +114,7 @@ export function keptOrchestration(
     parked: ids(o.parked, set),
     ...(o.workersCap !== undefined ? { workersCap: o.workersCap } : {}),
     ...(o.folders ? { folders: o.folders } : {}),
+    topicSessions,
   })
 }
 
@@ -124,6 +135,10 @@ export function parseOrchestration(
   const skills: Record<string, StoredSkill[]> = {}
   if (isObject(value.skills))
     for (const [id, list] of Object.entries(value.skills)) skills[id] = skillList(list)
+  const topicSessions: Record<string, number> = {}
+  if (isObject(value.topic_sessions))
+    for (const [id, n] of Object.entries(value.topic_sessions))
+      if (isTopicNumber(n)) topicSessions[id] = n
   return keptOrchestration(
     {
       on: value.on === true,
@@ -142,6 +157,7 @@ export function parseOrchestration(
             ),
           ]
         : [],
+      topicSessions,
     },
     members,
   )
@@ -159,6 +175,7 @@ export function serializeOrchestration(p: Project): Record<string, unknown> | un
     ...(o.parked ? { parked: o.parked } : {}),
     ...(o.workersCap !== undefined ? { workers_cap: o.workersCap } : {}),
     ...(o.folders ? { folders: o.folders } : {}),
+    ...(o.topicSessions ? { topic_sessions: o.topicSessions } : {}),
   }
 }
 
@@ -181,7 +198,16 @@ export function followOrchestration(p: Project, from: string, to: string): Proje
   const roles = fromRole === undefined ? others : { ...others, [to]: fromRole }
   const { [from]: fromSkills, ...otherSkills } = o.skills ?? {}
   const skills = fromSkills === undefined ? otherSkills : { ...otherSkills, [to]: fromSkills }
-  const { roles: _roles, skills: _skills, withYou: _withYou, parked: _parked, ...base } = o
+  const { [from]: fromTopic, ...otherTopics } = o.topicSessions ?? {}
+  const topicSessions = fromTopic === undefined ? otherTopics : { ...otherTopics, [to]: fromTopic }
+  const {
+    roles: _roles,
+    skills: _skills,
+    withYou: _withYou,
+    parked: _parked,
+    topicSessions: _topicSessions,
+    ...base
+  } = o
   const withYou = swap(o.withYou)
   const parked = swap(o.parked)
   return withOrchestration(p, {
@@ -189,6 +215,7 @@ export function followOrchestration(p: Project, from: string, to: string): Proje
     ...(o.orchestrator === from ? { orchestrator: to } : {}),
     roles,
     skills,
+    topicSessions,
     ...(withYou ? { withYou } : {}),
     ...(parked ? { parked } : {}),
   })
@@ -301,6 +328,19 @@ export function setParked(
   return change(state, projectId, (o) => ({ ...o, parked: toggled(o.parked, sessionId, on) }))
 }
 
+// A session start_session started for a topic: tied to it until it leaves the project.
+export function setTopicSession(
+  state: Projects,
+  projectId: string,
+  sessionId: string,
+  topic: number,
+): Projects {
+  return change(state, projectId, (o) => ({
+    ...o,
+    topicSessions: { ...o.topicSessions, [sessionId]: topic },
+  }))
+}
+
 // null, or anything but a whole number from 1, is unlimited.
 export function setWorkersCap(state: Projects, projectId: string, cap: number | null): Projects {
   return change(state, projectId, (o) => {
@@ -369,6 +409,7 @@ export function orchestrationInfo(p: Project): ProjectInfo['orchestration'] {
     parked: o?.parked ?? [],
     workersCap: o?.workersCap ?? null,
     folders: o?.folders ?? [],
+    topicSessions: o?.topicSessions ?? {},
   }
 }
 
@@ -384,10 +425,18 @@ export function sessionMarks(
   readonly priority: boolean
   readonly withYou: boolean
   readonly skills: readonly { readonly name: string; readonly maintainer: boolean }[]
+  readonly topic: number | null
 } {
   const o = keptOrchestration(p.orchestration, p.members)
   if (!o?.on)
-    return { role: null, orchestrator: false, priority: false, withYou: false, skills: [] }
+    return {
+      role: null,
+      orchestrator: false,
+      priority: false,
+      withYou: false,
+      skills: [],
+      topic: null,
+    }
   return {
     role: o.roles?.[sessionId] ?? null,
     orchestrator: o.orchestrator === sessionId,
@@ -397,6 +446,7 @@ export function sessionMarks(
       name: s.name,
       maintainer: s.maintainer === true,
     })),
+    topic: o.topicSessions?.[sessionId] ?? null,
   }
 }
 

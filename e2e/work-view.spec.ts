@@ -111,6 +111,8 @@ interface SeedMore {
   readonly files?: number
   // Sessions hidden in the project (decision 1.25).
   readonly hidden?: readonly (keyof typeof TEAM)[]
+  // "notes" started by the orchestrator for this topic: a topic session.
+  readonly topicSession?: number
 }
 
 function seed(
@@ -160,7 +162,11 @@ function seed(
           name: 'Team',
           members: Object.values(TEAM),
           groups: [],
-          parents: { [TEAM.w1]: TEAM.orch, [TEAM.w2]: TEAM.orch },
+          parents: {
+            [TEAM.w1]: TEAM.orch,
+            [TEAM.w2]: TEAM.orch,
+            ...(more.topicSession ? { [TEAM.plain]: TEAM.orch } : {}),
+          },
           ...(orchestratorOpen ? { orchestrator_open: true } : {}),
           ...(more.hidden ? { hidden: more.hidden.map((k) => TEAM[k]) } : {}),
           ...(more.files ? { files_folder: 'team' } : {}),
@@ -168,6 +174,7 @@ function seed(
             on: true,
             orchestrator: TEAM.orch,
             roles: { [TEAM.expert]: 'Fabric expert' },
+            ...(more.topicSession ? { topic_sessions: { [TEAM.plain]: more.topicSession } } : {}),
           },
         },
       ],
@@ -1112,6 +1119,32 @@ for (const language of ['en', 'es'] as const)
       expect(await oneLine(page, '.files-label')).toMatchObject({ lines: true })
       const files = process.env.MENKAR_FILES
       if (files) await page.screenshot({ path: join(files, `menkar-t52-min-270-${language}.png`) })
+    } finally {
+      await launched.close()
+    }
+  })
+
+// A session started for a topic shows "Item N · ‹title›" under its name, where a worker's task
+// shows, also once its topic closed; it is no worker, so no pin mark.
+for (const language of ['en', 'es'] as const)
+  test(`a topic session's row: its topic under its name, closed topics too, no pin mark (${language}, screenshot)`, async () => {
+    const tasks = BASE_TASKS.filter((x) => x.assignee !== TEAM.plain)
+    const { launched, page } = await open(tasks, true, undefined, { topicSession: 3, language })
+    try {
+      // A stopped child of the orchestrator is folded under "N earlier".
+      await page.locator(`.earlier-row[data-parent="${TEAM.orch}"]`).click()
+      const line = row(page, 'plain').locator('.team-topic')
+      await expect(line).toHaveText(
+        language === 'es' ? 'Pendiente 3 · Release date' : 'Item 3 · Release date',
+      )
+      await expect(row(page, 'plain').locator('.pin-mark')).toHaveCount(0)
+      await expect(row(page, 'w2').locator('.team-topic')).toHaveCount(0)
+      const files = process.env.MENKAR_FILES
+      if (files)
+        await page.screenshot({
+          path: join(files, `menkar-t338-topic-session-row-${language}.png`),
+        })
+      else await shot(page, `topic-session-row-${language}.png`)
     } finally {
       await launched.close()
     }

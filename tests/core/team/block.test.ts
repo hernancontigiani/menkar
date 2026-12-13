@@ -199,6 +199,15 @@ describe('the facts', () => {
     expect(lines().join('\n')).not.toContain('has no steps')
   })
 
+  // A session started for a topic is told so, under who it is; others are not.
+  test('a topic session → its topic line after line 2; none without one', () => {
+    const told = lines({ topic: { number: 12, title: 'Release notes' } })
+    expect(told[2]).toBe(
+      'You were started for topic 12 (Release notes); the orchestrator parks you when it is settled.',
+    )
+    expect(lines().join('\n')).not.toContain('started for topic')
+  })
+
   // Line 5: 1.109's context policy, one line per profile, at the human's ring thresholds (1.154 Q1).
   const MAINTAINED = [{ name: 'packager', maintainer: true, found: true }]
   const READ_ONLY = [{ name: 'review-branch', maintainer: false, found: true }]

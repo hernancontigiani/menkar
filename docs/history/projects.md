@@ -137,3 +137,7 @@ keeps how they are built and why.
   written only while true and cleared when the mode goes off, and `board_height`, its last height
   in pixels, written only once dragged or picked (Default size removes it). Read leniently: a
   height that is not a positive number is dropped alone.
+
+> Left on 2026-12-13: the topic tie follows new ids too (plan 50, block 8, task 338).
+- **It follows new ids:** `followNewId` and `followResume` give the new id the old one's role,
+  stored skills, orchestrator mark and "with you" (`followOrchestration`), as they give it the old
