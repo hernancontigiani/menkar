@@ -5,7 +5,7 @@ import { describe, expect, test } from 'vitest'
 import { TOOL_NAMES } from '../../src/core/control/protocol'
 
 const PLUGIN = join(import.meta.dirname, '..', '..', 'plugin')
-const SKILLS = ['distill', 'orchestrator', 'specialize', 'worker']
+const SKILLS = ['distill', 'maintain', 'orchestrator', 'specialize', 'worker']
 
 function skill(name: string): { frontmatter: Record<string, string>; body: string } {
   const text = readFileSync(join(PLUGIN, 'skills', name, 'SKILL.md'), 'utf8')
@@ -29,7 +29,7 @@ describe("Menkar's skills plugin", () => {
     expect(manifest.name).toBe('menkar')
   })
 
-  test('exactly four skills: orchestrator, worker, distill, specialize', () => {
+  test('exactly five skills: orchestrator, worker, distill, specialize, maintain', () => {
     expect(readdirSync(join(PLUGIN, 'skills')).sort()).toEqual(SKILLS)
   })
 
@@ -325,6 +325,36 @@ describe("Menkar's skills plugin", () => {
       "a worker renews when told to, or when Menkar's cache line asks it",
     )
     expect(normalized(skill('orchestrator').body)).toMatch(/or when Menkar's cache line asks it/)
+  })
+
+  // Plan 50, D13 and D21 (1.246) completed by 1.252: a lesson for a skill a session does not
+  // maintain goes to its lessons/ folder, one file each; the maintainer reads it when it distills;
+  // with none, the orchestrator proposes a pass and the human grants the mark.
+  test('the maintainer pass: lessons/ one file each, the mark the human’s, its callers name it', () => {
+    const maintain = normalized(skill('maintain').body)
+    expect(maintain).toContain('`<YYYY-MM-DD>-<session>.md`')
+    expect(maintain).toMatch(/team instructions must say you maintain the skill/)
+    expect(maintain).toMatch(/Only the human grants that/)
+    expect(maintain).toMatch(/distill skill's \(steps 2 and 3\)/)
+    expect(maintain).toMatch(/specialize skill's/)
+    expect(maintain).toMatch(/Delete each lesson file you handled/)
+    expect(maintain).toMatch(/do not renew unless you are told to/)
+    const distill = normalized(skill('distill').body)
+    expect(distill).toMatch(
+      /skill you loaded read only\*\*: a file of its own in a `lessons\/` folder beside its `SKILL\.md` \(create it if missing\), `<YYYY-MM-DD>-<your name>\.md`/,
+    )
+    expect(distill).toMatch(
+      /files in its `lessons\/` folder[^.]*judge each[^.]*into the skill only if it passes the criterion/,
+    )
+    expect(normalized(references('orchestrator').join('\n'))).toMatch(
+      /lesson for that skill in the skill's `lessons\/` folder, which the maintainer reads when it distills/,
+    )
+    expect(normalized(skill('worker').body)).toMatch(
+      /`lessons\/` folder beside its `SKILL\.md` \(create it if missing\), `<YYYY-MM-DD>-<your name>\.md`; name the file in your report/,
+    )
+    expect(normalized(skill('orchestrator').body)).toMatch(
+      /`lessons\/` folder has files and no session maintains the skill\*\*, raise a topic[^.]*maintainer pass\. On the human's yes, start a fresh session[^.]*`menkar:maintain`; the human gives it the skill's maintainer mark/,
+    )
   })
 
   test('no skill and not the guide says "keeper"; the guide gives consultants tasks', () => {

@@ -957,9 +957,9 @@ what 1.247 says, block 3. Block 7's D19 clause is added later to the lines this 
 
 ### Block 9 — the maintainer-pass skill (after D13, D21)
 
-- [ ] `plugin/skills/maintain/SKILL.md` (§3.5), under 200 lines, with its admission criterion line.
-- [ ] The lines in `worker`, `distill` and `orchestrator` (§3.5).
-- [ ] `package:check`'s list and `tests/data/package/*` file lists gain the skill;
+- [x] `plugin/skills/maintain/SKILL.md` (§3.5), under 200 lines, with its admission criterion line.
+- [x] The lines in `worker`, `distill` and `orchestrator` (§3.5).
+- [x] `package:check`'s list and `tests/data/package/*` file lists gain the skill;
       `docs/session-control.md`, "The skills plugin": five skills; the guide's skills list.
 - Verify: `npm run ci` (the plugin texts' test covers it).
 
@@ -1105,6 +1105,12 @@ a token count or a window.
   living maintainer; (ii) only the orchestrator, from reports. **Recommended: (a) with (i)** — (b)
   is one file several workers would append to at once; (c) is loaded by every session that loads the
   skill; (ii) keeps the orchestrator as the bottleneck.
+  **Completed 2026-12-13 (the human, decision 1.252):** one route, whether or not the skill has a
+  living maintainer (standing experts may disappear as skills are loaded per task): every session
+  that learns something for a skill it loads without being its maintainer writes it as a file of
+  its own in the skill's `lessons/` (created if missing) and names it in its report; the session
+  holding the maintainer mark reads that folder when it distills; with none, the orchestrator
+  proposes a maintainer pass (D21 (a)). Whoever handles a lesson judges it as §3.5 step 2 says.
 - **D21 — Who starts a maintainer pass, and how it gets the right to edit the skill.** **Decided 2026-12-13 (the human, topic 144, decision 1.246): as recommended.** A skill is
   read only for a session without its maintainer mark, which only the human sets. (a) The
   orchestrator raises a topic when a skill's `lessons/` has items; on the human's yes it starts a
@@ -1596,4 +1602,39 @@ check that a topic session renewing on that line keeps its tie: `renew` → `fol
   injected defect (the exclusions, parking, the start's topic, the follow, the parse, the closed
   topic, the team line, the field, the close reply, the hold, the profile, the post's window, the
   orchestrator's mark, the profile gate, the own post); the e2e with an altered expectation.
+
+### Block 9 — `menkar-t339` (task 339), 2026-12-13
+
+**Built.** `plugin/skills/maintain/SKILL.md` (about 75 lines, its admission criterion line): step 0
+checks the team block says the session maintains the skill (only the human grants it) and that
+the skill has boundaries and a criterion, else `menkar:specialize`; then read the skill and its
+`lessons/`, decide each lesson (skill, documentation, memory, dropped with its reason; undecided
+ones keep their question), rewrite as distill step 3, delete handled files, report as distill step
+4; no commit, no renew unless told. It points to distill (steps 2–4) and specialize (step 5).
+The callers, per **decision 1.252** (the human, 2026-12-13, completing D13 while this block was
+built): `worker` SKILL.md's read-only line is unconditional (a lesson for a skill it does not
+maintain goes to the skill's `lessons/`, created if missing, `<YYYY-MM-DD>-<name>.md`, named in the
+report); `distill` gains that line for a read-only skill, and reads its own skill's `lessons/` at
+step 1, judging each by step 2; the orchestrator's `SKILL.md` (194 lines now, no move needed)
+raises a topic when a skill's `lessons/` has files and no session maintains it, and on the human's
+yes starts a fresh session naming the skill and `menkar:maintain`, the human giving it the mark;
+`workers.md`'s "A skill has one maintainer" and the guide's matching sentence follow the one
+route. `package:check` (deb and mac lists), its test's fixture and the three
+`tests/data/package/*` listings gain the skill; `docs/session-control.md`, "The skills plugin":
+five skills, a `maintain` and a distill line, the worker's lesson line (replaced lines in its
+history); the guide's skills list. `tests/core/plugin.test.ts`: five skills, and one test on the
+maintainer pass and its callers' lines (seen red: the maintain text without "Delete each lesson
+file", the worker line without "name the file in your report"; the mac listing without the file
+turned `check-package-mac`'s tests red). R10 copies refreshed (`LIST.txt`, guide, distill,
+orchestrator `SKILL.md` and `workers.md`, worker, the new maintain).
+
+**Deviations and findings.**
+- §3.5's worker line was conditional ("that has a `lessons/` folder") while D13 (i) read
+  unconditional; asked, the human chose one route for every skill (1.252), so today's "the lesson
+  goes in the report and the orchestrator hands it to the expert" is gone from `worker`,
+  `workers.md`, the guide and `docs/session-control.md`. D13 gains its "Completed" line.
+- The orchestrator's line says "no session maintains the skill" instead of §3.5's "no task touches
+  it", following 1.252 (a maintained skill's lessons are read when its maintainer distills).
+- `npm run ci` fails only at `history`, on a line of `plans/00-STATUS.md` §3 (plan 50's row)
+  changed by the orchestrator, not by this block.
 

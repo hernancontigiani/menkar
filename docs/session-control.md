@@ -489,9 +489,10 @@ ends a turn. The skills that teach agents to use these tools ship with Menkar as
 
 ## The skills plugin
 
-- **What it is:** `plugin/` in the repository, `.claude-plugin/plugin.json` named `menkar` and four
+- **What it is:** `plugin/` in the repository, `.claude-plugin/plugin.json` named `menkar` and five
   skills, `skills/<folder>/SKILL.md`. Claude Code names a skill after its folder, so they load as
-  `menkar:orchestrator`, `menkar:worker`, `menkar:distill` and `menkar:specialize`.
+  `menkar:orchestrator`, `menkar:worker`, `menkar:distill`, `menkar:specialize` and
+  `menkar:maintain`.
   - **orchestrator:** coordinating sessions. Only it starts sessions or hands out work; it adds a
     task when it delegates, names its number in the handoff, and closes it after reviewing (a
     review that is the human's goes to them as a topic).
@@ -499,14 +500,21 @@ ends a turn. The skills that teach agents to use these tools ship with Menkar as
     reports each advance and hands it to review, never closing it; the report is its last
     message.
   - The orchestrator's `workers.md` (decisions 1.118–1.120, 1.123): a worker per task, parking and
-    resuming, the cap, experts with several tasks; the worker's skill: an expert's skill it loads
-    is read only, its lesson goes in the report (one maintainer per skill, 1.119).
+    resuming, the cap, experts with several tasks; the worker's skill: a skill it loads without
+    being its maintainer is read only (one maintainer per skill, 1.119), and its lesson goes in
+    the skill's `lessons/` folder, a file of its own named in the report (1.252).
   - The orchestrator's `context.md` (decision 1.247): renewing by the colour of a session's
     context, which it reads from `list_sessions`' `context_level` and its inbox's crossing lines,
     with no percent in its text; its own context. `workers.md` gains that a worker past the floor
     renews, its task in the handoff, before it is parked (1.248).
   - **distill:** keeping a specialist's skill current when its task is closed, then renewing.
   - **specialize:** turning what a session knows into a role with a skill of its own.
+  - **distill** also reads the maintained skill's `lessons/` folder and judges each lesson (1.252).
+  - **maintain:** a fresh session holding a skill's maintainer mark folds the lessons other
+    sessions left in the skill's `lessons/` folder (one file each, `<YYYY-MM-DD>-<session>.md`)
+    into the skill, the docs or memory, and deletes the ones it handled; for a skill no session
+    maintains, the orchestrator proposes the pass as a topic and the human sets the mark (1.246,
+    1.252).
 - **How a session gets it:** every Claude command Menkar builds carries `--plugin-dir <plugin>`
   (`buildCommand`'s `pluginDir`), after `--mcp-config` and before `--settings`. Cursor gets its
   own plugin folder per pane, without Menkar's skills (`docs/agents.md`, "Cursor: starting a

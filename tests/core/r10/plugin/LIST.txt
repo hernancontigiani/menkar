@@ -1,5 +1,6 @@
 guide/orchestration-mode.md
 skills/distill/SKILL.md
+skills/maintain/SKILL.md
 skills/orchestrator/SKILL.md
 skills/orchestrator/closing-a-task.md
 skills/orchestrator/context.md

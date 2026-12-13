@@ -783,6 +783,8 @@ drwxr-xr-x 102 ./Contents/Resources/plugin/guide
 drwxr-xr-x 204 ./Contents/Resources/plugin/skills
 drwxr-xr-x 102 ./Contents/Resources/plugin/skills/distill
 -rw-r--r-- 5027 ./Contents/Resources/plugin/skills/distill/SKILL.md
+drwxr-xr-x 102 ./Contents/Resources/plugin/skills/maintain
+-rw-r--r-- 3115 ./Contents/Resources/plugin/skills/maintain/SKILL.md
 drwxr-xr-x 238 ./Contents/Resources/plugin/skills/orchestrator
 -rw-r--r-- 2248 ./Contents/Resources/plugin/skills/orchestrator/closing-a-task.md
 -rw-r--r-- 1854 ./Contents/Resources/plugin/skills/orchestrator/locks-and-environment.md

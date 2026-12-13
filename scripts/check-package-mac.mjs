@@ -37,7 +37,7 @@ export const REQUIRED = [
   ...['common', 'claude', 'codex', 'opencode', 'cursor'].map(
     (agent) => `${RESOURCES}/plugin/team/${agent}.md`,
   ),
-  ...['orchestrator', 'worker', 'distill', 'specialize'].map(
+  ...['orchestrator', 'worker', 'distill', 'specialize', 'maintain'].map(
     (skill) => `${RESOURCES}/plugin/skills/${skill}/SKILL.md`,
   ),
   `${UNPACKED}/pty.node`,

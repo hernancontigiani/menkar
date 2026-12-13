@@ -58,6 +58,7 @@ const good = (): Package => ({
     '/opt/Menkar/resources/plugin/skills/worker/SKILL.md',
     '/opt/Menkar/resources/plugin/skills/distill/SKILL.md',
     '/opt/Menkar/resources/plugin/skills/specialize/SKILL.md',
+    '/opt/Menkar/resources/plugin/skills/maintain/SKILL.md',
     '/opt/Menkar/resources/app.asar.unpacked/node_modules/node-pty/build/Release/pty.node',
     '/usr/share/applications/menkar.desktop',
     '/usr/share/icons/hicolor/512x512/apps/menkar.png',
