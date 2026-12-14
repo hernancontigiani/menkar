@@ -361,3 +361,13 @@ no team post reads nothing. A team update is a user line with `origin.kind` `pee
   - **`task_close`'s worker** (decision 1.120): the worker started for that task — the
     orchestrator's child, no role, named `<project>-t<N>` for it (`hideOnClose`) — is stopped after
     its turn, as parking does, and hidden.
+
+## The shape
+
+> Left on 2026-12-14: `trash_files` also trashes a real folder of the files folder, whole; a link is still refused (decision 1.254, task 344).
+  - **`trash_files { names }`** (decision 1.182): the orchestrator only, with the mode on, for a
+    task's closing step (Claude Code's auto mode refuses `gio trash` as destructive). Each name is
+    a file of the project's files folder, sent to the system's trash as the file menu's Move to
+    Trash does (`trashNamed`, `src/main/project-files.ts`). A path, `..` or a dotfile is refused
+    before any I/O (`trashPath`, `insideFolder`); a folder or a link is looked at without following
+    it (`lstat`) and refused, so nothing outside the folder goes. The answer names the trashed ones

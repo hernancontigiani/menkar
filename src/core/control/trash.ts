@@ -1,6 +1,8 @@
+import { lstat } from 'node:fs/promises'
 import { insideFolder } from '../files/folders'
 
-// trash_files: the orchestrator moves files of its project's files folder to the system's trash.
+// trash_files: the orchestrator moves files and folders of its project's files folder to the
+// system's trash.
 
 export type TrashCheck =
   | { readonly ok: false; readonly text: string }
@@ -24,29 +26,40 @@ export function trashCheck(
   return { ok: true, names: [...new Set(names)] }
 }
 
-// The path a name may be trashed at: a plain file name of the folder itself, never a path, a
-// parent or a dotfile.
+// The path a name may be trashed at: a plain name of the folder itself, never a path, a parent
+// or a dotfile.
 export function trashPath(folder: string, name: string): string | null {
   return insideFolder(folder, name)
 }
 
-// What was found at the path, looked at without following a link: a link is never followed out
-// of the folder, and a folder is not a file.
-export type Found = 'file' | 'missing' | 'other'
+// What was found at the path, looked at without following a link: a link, even to a folder, is
+// 'other', so nothing outside the folder goes. A real folder goes whole.
+export type Found = 'file' | 'folder' | 'missing' | 'other'
 
-export type TrashOutcome = 'trashed' | 'outside' | 'missing' | 'not-a-file' | 'failed'
+export async function lookAt(path: string): Promise<Found> {
+  try {
+    const found = await lstat(path)
+    if (found.isFile()) return 'file'
+    return found.isDirectory() ? 'folder' : 'other'
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error
+    return 'missing'
+  }
+}
+
+export type TrashOutcome = 'trashed' | 'outside' | 'missing' | 'not-trashable' | 'failed'
 
 export function outcomeBefore(path: string | null, found: Found): TrashOutcome | null {
   if (path === null) return 'outside'
   if (found === 'missing') return 'missing'
-  if (found === 'other') return 'not-a-file'
+  if (found === 'other') return 'not-trashable'
   return null
 }
 
 const WHY: Record<Exclude<TrashOutcome, 'trashed'>, string> = {
   outside: "not a file of this project's files folder",
   missing: 'no such file',
-  'not-a-file': 'a folder or a link, not a file',
+  'not-trashable': 'a link or a special file, not a file or a folder',
   failed: 'the system refused to trash it',
 }
 

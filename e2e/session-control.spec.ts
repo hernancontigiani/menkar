@@ -2,7 +2,14 @@
 // Claude Code calls them. renew (1.70) ends the session once its turn is over and starts a fresh
 // one in the same tab, the old one its earlier conversation; start_session opens a session after
 // the caller's tab without taking the focus; list_sessions and last_reply address sessions by name.
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import {
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs'
 import { createServer } from 'node:net'
 import { dirname, join } from 'node:path'
 import { type ElectronApplication, expect, type Page, test } from '@playwright/test'
@@ -1072,8 +1079,9 @@ test('with the orchestration mode off: human_back and human_away are refused, no
   }
 })
 
-// Decision 1.182: the orchestrator trashes its project's files by name, and only those.
-test("trash_files: the orchestrator's file in the project's files folder goes to the trash; a name with .. and a missing one do not; refused with the mode off", async () => {
+// Decisions 1.182 and 1.254: the orchestrator trashes its project's files and real folders by
+// name, and only those.
+test("trash_files: the orchestrator's file and folder in the project's files folder go to the trash; a name with .., a missing one, a link and a dotfolder do not; refused with the mode off", async () => {
   type Trashed = { trashed?: string[] }
   const recordTrash = (app: ElectronApplication) =>
     app.evaluate(({ shell }) => {
@@ -1093,14 +1101,22 @@ test("trash_files: the orchestrator's file in the project's files folder goes to
     expect(existsSync(folder)).toBe(true)
     writeFileSync(join(folder, 'menkar-t1-shot.png'), 'shot')
     writeFileSync(join(dirname(folder), 'outside.txt'), 'kept')
+    mkdirSync(join(folder, 'menkar-t1-captures'))
+    writeFileSync(join(folder, 'menkar-t1-captures', 'a.png'), 'a')
+    symlinkSync(dirname(folder), join(folder, 'dir-link'))
+    symlinkSync(join(dirname(folder), 'outside.txt'), join(folder, 'file-link.png'))
+    mkdirSync(join(folder, '.cache'))
     await on.page.keyboard.type('TRASHF')
     // A long answer wraps over rows.
     await expect
       .poll(async () => (await terminalText(on.page)).replace(/\n/g, ''), { timeout: 15_000 })
       .toContain(
-        "TOOL trash_files: Trashed: menkar-t1-shot.png. Not trashed: ../outside.txt (not a file of this project's files folder), gone.png (no such file).",
+        "TOOL trash_files: Trashed: menkar-t1-shot.png, menkar-t1-captures. Not trashed: ../outside.txt (not a file of this project's files folder), gone.png (no such file), dir-link (a link or a special file, not a file or a folder), file-link.png (a link or a special file, not a file or a folder), .cache (not a file of this project's files folder).",
       )
-    expect(await trashed(on.launched.app)).toEqual([join(folder, 'menkar-t1-shot.png')])
+    expect(await trashed(on.launched.app)).toEqual([
+      join(folder, 'menkar-t1-shot.png'),
+      join(folder, 'menkar-t1-captures'),
+    ])
   } finally {
     await on.launched.close()
   }

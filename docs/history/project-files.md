@@ -50,3 +50,10 @@
 > Left on 2026-12-09: the menu gained "Copy file name" and "Copy file path" (task 303).
   file can't be shown (`checkProjectFile`), "Open with the system's app", and "Move to Trash".
   Ctrl+click on a terminal link or path still opens with the system's app.
+
+## The Files section
+
+> Left on 2026-12-14: `trash_files` also trashes a real folder of the files folder, whole (decision 1.254, task 344).
+- **The orchestrator's `trash_files`** (decision 1.182) trashes files of its own project's folder
+  by name, the same way and with the same refusal of a name outside it; a folder or a link is
+  refused too. It is how a closed task's worker files go.

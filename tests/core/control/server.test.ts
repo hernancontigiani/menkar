@@ -176,6 +176,8 @@ describe('the protocol', () => {
     expect(trash?.description).toMatch(/only the orchestrator/i)
     expect(trash?.description).toMatch(/files folder/)
     expect(trash?.description).toMatch(/trash/)
+    expect(trash?.description).toMatch(/a folder goes whole/)
+    expect(trash?.description).toMatch(/a link or a dotfile is refused/)
   })
 
   // Decision 1.178: a session asks its parent with ask, which does not wait for the answer; the
