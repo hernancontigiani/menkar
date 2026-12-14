@@ -2,12 +2,12 @@
 // needed, listed while its project is shown, files brought in from where shared files arrive and
 // moved back on Undo, opened and dragged out, and old ones sent to the trash. Nothing here writes
 // anywhere but a project's folder, the root's folder names, and the files the user brings in.
-import { lstat, mkdir, readdir, rename, stat } from 'node:fs/promises'
+import { mkdir, readdir, rename, stat } from 'node:fs/promises'
 import { basename, dirname, join } from 'node:path'
 import { app, BrowserWindow, dialog, shell, type WebContents } from 'electron'
 import { now } from '../core/clock'
 import {
-  type Found,
+  lookAt,
   outcomeBefore,
   type TrashOutcome,
   trashAnswer,
@@ -392,16 +392,7 @@ export async function trashProjectFile(path: string): Promise<boolean> {
   }
 }
 
-async function found(path: string): Promise<Found> {
-  try {
-    return (await lstat(path)).isFile() ? 'file' : 'other'
-  } catch (error) {
-    if (errno(error) !== 'ENOENT') throw error
-    return 'missing'
-  }
-}
-
-// trash_files: the orchestrator names files of its project's folder, and only those go.
+// trash_files: the orchestrator names files and folders of its project's folder, and only those go.
 export async function trashNamed(
   projectId: string,
   names: readonly string[],
@@ -413,7 +404,7 @@ export async function trashNamed(
     const path = trashPath(folder, name)
     if (!path)
       log.warn('a file outside its project folder was refused', { project: projectId, name })
-    const before = outcomeBefore(path, path ? await found(path) : 'missing')
+    const before = outcomeBefore(path, path ? await lookAt(path) : 'missing')
     if (!path || before) {
       results.push({ name, outcome: before ?? 'outside' })
       continue

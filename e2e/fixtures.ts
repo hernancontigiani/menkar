@@ -252,7 +252,20 @@ process.stdin.on('data', (d) => {
     SECONDW: ['start_session', { task: 2, prompt: 'fix the docs' }],
     HUMANBACK: ['human_back', {}],
     HUMANAWAY: ['human_away', {}],
-    TRASHF: ['trash_files', { names: ['menkar-t1-shot.png', '../outside.txt', 'gone.png'] }],
+    TRASHF: [
+      'trash_files',
+      {
+        names: [
+          'menkar-t1-shot.png',
+          'menkar-t1-captures',
+          '../outside.txt',
+          'gone.png',
+          'dir-link',
+          'file-link.png',
+          '.cache',
+        ],
+      },
+    ],
     QUESTION: ['ask', { question: 'Which port should the API use?' }],
     INBOX: ['inbox', {}],
   }
