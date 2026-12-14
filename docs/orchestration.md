@@ -209,6 +209,11 @@ and never stops one for context alone; the rule is the orchestrator skill's `con
 `list_sessions`' `context_level` and names no percent. It hears of each crossing in its inbox, never
 by a post (1.178 kept): one line under `context:‹session›` per crossing, for its running children
 and for itself (`docs/session-control.md`, the inbox).
+Two exceptions bring it to the moment it matters (decision 1.255, the human, 2026-12-14):
+`task_add` to a session past yellow or red answers with its colour and tokens and says to have it
+renew first, the task added all the same; and a red line still unread 10 minutes after it was added
+wakes it once. Nothing periodic: each reminder costs the orchestrator a turn, on a cold cache a
+rewrite of its whole context.
 
 **A post accepted while the orchestrator's pane is blocked is not yet delivered** (decision 1.242,
 2026-12-12, `src/core/orchestration/held-wakes.ts`): it waits behind the card, and a card whose

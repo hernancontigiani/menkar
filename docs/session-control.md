@@ -162,6 +162,10 @@ ends a turn. The skills that teach agents to use these tools ship with Menkar as
       orchestrator adds tasks.", "The orchestration mode is off in this project."); the assignee by
       name (`sessionOfProject`), or none until `start_session { task }` (decision 1.118). Answers
       "Task N added."; the task is queued.
+      With an assignee whose statusline reading is past yellow or red (the ring's level against
+      `context_max`, as the crossing lines read it), the task is still added and the answer goes
+      on "‹name›'s context is past ‹colour› (‹%›, ‹K› tokens): have it renew before it starts the
+      task." (decision 1.255); with no statusline reading it says nothing more.
     - `task_steps { number, steps }`: the assignee only ("Only the session the task is assigned to
       reports on it."); 3 to 7 non-empty lines; in progress at step 1.
     - `task_progress { number, step?, note, waiting_on?, waiting_note? }`: the assignee only,
@@ -394,6 +398,14 @@ ends a turn. The skills that teach agents to use these tools ship with Menkar as
       in memory only: empty at start, so a running session already past yellow is told again after
       a restart, and emptied when the mark moves. An estimate raises no line; an orchestrator
       without an inbox gets none.
+      **A red line still unread after `RED_WAKE_MS` (10 minutes) wakes the orchestrator once**
+      (decision 1.255; `RedWakes`, same file): main arms one timer per red line it adds (its own
+      "Your context passed red" included); when it fires, the inbox is first confirmed against the
+      transcript (`Inboxes.read`), and only if that very entry (its key and number) is still
+      pending is it taken out of the inbox and posted through the orchestrator's key
+      (`orch:‹project›`, the path every orchestrator wake takes: held behind a permission card,
+      back in the inbox if not posted). Delivered, retracted or replaced before then, it wakes
+      nobody; a crossing adds its red line once, so it wakes once. Yellow lines never wake.
     - At most `INBOX_MAX` (30) entries; past it the oldest goes and is counted, "(N earlier events
       dropped)" on the text's first line.
     - It reaches the orchestrator off the human's screen, with its next prompt of any kind (the

@@ -111,6 +111,11 @@ export class Inboxes {
     return true
   }
 
+  // The number of the entry pending under this key, or null without one.
+  pendingSeq(projectId: string, key: string): number | null {
+    return this.byProject.get(projectId)?.inbox.entries.find((x) => x.key === key)?.seq ?? null
+  }
+
   // Removed unread: what the entry said no longer holds.
   retract(projectId: string, key: string): void {
     const entry = this.byProject.get(projectId)

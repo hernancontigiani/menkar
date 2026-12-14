@@ -6,6 +6,9 @@ import type { ContextLevel } from '../../../src/core/context/levels'
 import {
   type Changes,
   ContextCrossings,
+  RED_WAKE_MS,
+  RedWakes,
+  subjectOf,
   type Watched,
 } from '../../../src/core/orchestration/context-crossings'
 
@@ -46,6 +49,7 @@ describe('a crossing gives one inbox line', () => {
       {
         key: 'context:w1',
         text: "menkar-t7's context passed yellow (62%, 248K tokens): ask it to renew at its first natural break.",
+        colour: 'yellow',
       },
     ])
   })
@@ -60,6 +64,7 @@ describe('a crossing gives one inbox line', () => {
     expect(lines[1]).toEqual({
       key: 'context:w1',
       text: "menkar-t7's context passed red (81%, 324K tokens): ask it to renew as soon as possible.",
+      colour: 'red',
     })
   })
 
@@ -121,6 +126,7 @@ describe('a crossing gives one inbox line', () => {
       {
         key: `context:${O}`,
         text: 'Your context passed yellow (62%, 248K tokens): renew at your next natural break.',
+        colour: 'yellow',
       },
     ])
     expect(run(crossings, [{ ...self, level: 'full', percentage: 82 }]).add[0]?.text).toBe(
@@ -199,5 +205,119 @@ describe('taken back when it stops being true', () => {
     expect(
       crossings.observe('p2', { orchestrator: O, warn: WARN, sessions: [child(70)] }).add,
     ).toHaveLength(1)
+  })
+})
+
+// Decision 1.255 (B): a red line still unread 10 minutes after it was added wakes the orchestrator
+// once; a line delivered, retracted or replaced before then wakes nobody.
+describe('a red line left unread wakes the orchestrator', () => {
+  // Timers on a clock the test moves; the inbox as a map of key to the pending entry's number.
+  function rig() {
+    let clock = 0
+    const timers: { at: number; fn: () => void; live: boolean }[] = []
+    const inbox = new Map<string, number>()
+    const woken: { project: string; key: string; text: string }[] = []
+    const wakes = new RedWakes({
+      timers: {
+        set: (fn, ms) => {
+          const timer = { at: clock + ms, fn, live: true }
+          timers.push(timer)
+          return timer
+        },
+        clear: (handle) => {
+          ;(handle as { live: boolean }).live = false
+        },
+      },
+      unread: async (_project, key, seq) => inbox.get(key) === seq,
+      wake: (project, key, text) => woken.push({ project, key, text }),
+    })
+    const advance = async (ms: number) => {
+      clock += ms
+      for (const timer of timers)
+        if (timer.live && timer.at <= clock) {
+          timer.live = false
+          timer.fn()
+        }
+      await Promise.resolve()
+      await Promise.resolve()
+    }
+    // A crossing line added to the inbox, as main adds every one.
+    let seq = 0
+    const told = (line: Changes['add'][number]) => {
+      seq += 1
+      inbox.set(line.key, seq)
+      wakes.added(P, line, seq)
+    }
+    return { advance, inbox, woken, told }
+  }
+
+  const redLine = () => {
+    const crossings = new ContextCrossings()
+    const [line] = run(crossings, [child(85)]).add
+    if (!line) throw new Error('no red line')
+    return line
+  }
+
+  test('unread at 10 minutes: one wake, with the line, for the orchestrator', async () => {
+    const r = rig()
+    const line = redLine()
+    r.told(line)
+    await r.advance(RED_WAKE_MS - 1)
+    expect(r.woken).toEqual([])
+    await r.advance(1)
+    expect(r.woken).toEqual([{ project: P, key: 'context:w1', text: line.text }])
+    expect(subjectOf(line.key)).toBe('w1')
+    expect(RED_WAKE_MS).toBe(10 * 60_000)
+  })
+
+  test('never twice for one crossing', async () => {
+    const r = rig()
+    r.told(redLine())
+    await r.advance(RED_WAKE_MS)
+    await r.advance(RED_WAKE_MS * 6)
+    expect(r.woken).toHaveLength(1)
+  })
+
+  test('delivered before then: nobody is woken', async () => {
+    const r = rig()
+    const line = redLine()
+    r.told(line)
+    await r.advance(RED_WAKE_MS / 2)
+    r.inbox.delete(line.key)
+    await r.advance(RED_WAKE_MS)
+    expect(r.woken).toEqual([])
+  })
+
+  test('retracted, then the same key told again: only the new line wakes, at its own 10 minutes', async () => {
+    const r = rig()
+    const line = redLine()
+    r.told(line)
+    await r.advance(RED_WAKE_MS / 2)
+    r.inbox.delete(line.key)
+    r.told(line)
+    await r.advance(RED_WAKE_MS / 2)
+    expect(r.woken).toEqual([])
+    await r.advance(RED_WAKE_MS / 2)
+    expect(r.woken).toHaveLength(1)
+  })
+
+  test('a yellow line wakes nobody', async () => {
+    const r = rig()
+    const [line] = steps([62]).flatMap((c) => c.add)
+    if (!line) throw new Error('no yellow line')
+    expect(line.colour).toBe('yellow')
+    r.told(line)
+    await r.advance(RED_WAKE_MS * 6)
+    expect(r.woken).toEqual([])
+  })
+
+  test("the orchestrator's own red line wakes it too", async () => {
+    const r = rig()
+    const crossings = new ContextCrossings()
+    const [line] = run(crossings, [child(85, { id: O, parent: null })]).add
+    if (!line) throw new Error('no red line')
+    r.told(line)
+    await r.advance(RED_WAKE_MS)
+    expect(r.woken.map((w) => w.key)).toEqual([`context:${O}`])
   })
 })

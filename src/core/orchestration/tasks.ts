@@ -1,7 +1,9 @@
 import { basename } from 'node:path'
+import type { ContextLevel } from '../context/levels'
 import { readJsonReport, UnreadableShape, writeJson } from '../jsonstate'
 import { tasksPath } from '../paths'
 import { localDay, midnight } from '../usage/periods'
+import { colourOf, figuresOf } from './context-crossings'
 import {
   OUTSIDE_WAITS,
   REVIEW_WAITERS,
@@ -386,6 +388,25 @@ export interface TaskCall {
   // The numbers of the project's open topics.
   readonly openTopics: readonly number[]
   readonly at: string
+  // A session's context against the maximum wanted, from a statusline reading only; null without
+  // one. Left out, no session has a reading.
+  readonly contextOf?: (id: string) => SessionContext | null
+}
+
+export interface SessionContext {
+  readonly level: ContextLevel
+  readonly percentage: number
+  readonly tokens: number | null
+}
+
+// Decision 1.255: the task is added all the same; the orchestrator is told, as it gives the work,
+// what a crossing line told it earlier and it may have let pass.
+function renewFirst(call: TaskCall, assignee: string): string {
+  const context = call.contextOf?.(assignee) ?? null
+  const colour = context ? colourOf(context.level) : null
+  if (!context || !colour) return ''
+  const figures = figuresOf(context.percentage, context.tokens)
+  return ` ${call.nameOf(assignee)}'s context is past ${colour} ${figures}: have it renew before it starts the task.`
 }
 
 // Decisions 1.197 and 1.199: a wait on the human never hides as free text, where "Awaiting you"
@@ -451,7 +472,8 @@ export function taskTool(
       { title: text('title'), ...(assignee ? { assignee } : {}), star: args.star === true },
       call.at,
     )
-    return { ok: true, text: `Task ${added.number} added.`, tasks: added.tasks }
+    const warning = assignee ? renewFirst(call, assignee) : ''
+    return { ok: true, text: `Task ${added.number} added.${warning}`, tasks: added.tasks }
   }
   const number = args.number
   if (typeof number !== 'number' || !Number.isInteger(number))

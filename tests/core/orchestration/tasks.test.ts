@@ -639,3 +639,33 @@ describe('whom a task in To review waits on', () => {
     expect(parkingTask(tasksOf(t, 'p1'), 'nobody')).toBeUndefined()
   })
 })
+
+describe('a task for a session past yellow', () => {
+  // Decision 1.255 (A): the task is added all the same, and the answer says to renew first.
+  test('task_add to an assignee past yellow or red: added, and told to have it renew first', () => {
+    const withContext = (
+      level: 'ok' | 'warn' | 'full' | 'over' | null,
+      percentage = 0,
+      tokens: number | null = null,
+    ): TaskCall => ({
+      ...call(emptyTasks(), 'O'),
+      contextOf: (id) => (id === 'W' && level !== null ? { level, percentage, tokens } : null),
+    })
+    const added = (c: TaskCall) => taskTool('task_add', { title: 'x', assignee: 'b1' }, c)
+    const yellow = added(withContext('warn', 64.6, 128_400))
+    expect(yellow.ok).toBe(true)
+    expect(yellow.tasks?.projects.p1?.tasks).toHaveLength(1)
+    expect(yellow.text).toBe(
+      "Task 1 added. b1's context is past yellow (65%, 128K tokens): have it renew before it starts the task.",
+    )
+    expect(added(withContext('full', 83, null)).text).toBe(
+      "Task 1 added. b1's context is past red (83%): have it renew before it starts the task.",
+    )
+    expect(added(withContext('over', 120, 410_000)).text).toBe(
+      "Task 1 added. b1's context is past red (120%, 410K tokens): have it renew before it starts the task.",
+    )
+    expect(added(withContext('ok', 40, 80_000)).text).toBe('Task 1 added.')
+    expect(added(withContext(null)).text).toBe('Task 1 added.')
+    expect(taskTool('task_add', { title: 'x' }, withContext('full', 90)).text).toBe('Task 1 added.')
+  })
+})
