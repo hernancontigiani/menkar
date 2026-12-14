@@ -2,7 +2,7 @@ import type { Project } from '../projects/model'
 import { isCap, orchestrationInfo } from '../projects/orchestration'
 import { keptParents } from '../projects/parents'
 import { waitsOnPr } from './taskState'
-import type { Task } from './tasks'
+import { isOpen, type Task } from './tasks'
 import { isTopicSession, isWorker, type WorkerTeam } from './team'
 
 // Per project, so two projects' `t42` never collide: cross-session messages go by name across the
@@ -101,17 +101,18 @@ export function mayPark(
   return null
 }
 
-// A closed task's worker goes away at once: only a worker the orchestrator started for that very
-// task, by its name, so an expert holding the task is never touched.
-export function hideOnClose(
+// A worker whose tasks are all closed has no work left (decision 1.253): its last close ends it,
+// and its saved background tab is not restored. The name does not count, since a worker resumed
+// for a second task keeps the first one's; one that never had a task (handed in by the human) is
+// not done.
+export function workerDone(
   team: WorkerTeam,
-  project: string,
-  task: Pick<Task, 'number' | 'assignee'>,
-  nameOf: (id: string) => string,
+  id: string,
+  tasks: readonly Pick<Task, 'assignee' | 'state'>[],
 ): boolean {
-  const id = task.assignee
-  if (id === undefined || !isWorker(team, id)) return false
-  return nameOf(id) === workerName(project, task.number)
+  if (!isWorker(team, id)) return false
+  const own = tasks.filter((x) => x.assignee === id)
+  return own.length > 0 && !own.some(isOpen)
 }
 
 // set_workers_cap's answer, for the agent that called; `cap` is what to keep, null unlimited.

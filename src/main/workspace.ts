@@ -110,11 +110,11 @@ import {
   backgroundable,
   capRefusal,
   capTool,
-  hideOnClose,
   isWorker,
   mayPark,
   startName,
   startsWorker,
+  workerDone,
   workerTeam,
 } from '../core/orchestration/workers'
 import { agentPaths } from '../core/paths'
@@ -2332,16 +2332,12 @@ async function resumeFor(
   }
 }
 
-// A closed task's worker goes away at once (decision 1.120): hung up after its turn, then hidden.
+// A closed task's worker goes away at once when it was its last open task (decision 1.253): hung up
+// after its turn, then hidden.
 function putAwayWorker(project: Project, number: number): void {
-  const task = tasksOf(currentTasks(), project.id).find((x) => x.number === number)
-  const id = task?.assignee
-  if (
-    !task ||
-    id === undefined ||
-    !hideOnClose(workerTeam(project), project.name, task, sessionName)
-  )
-    return
+  const tasks = tasksOf(currentTasks(), project.id)
+  const id = tasks.find((x) => x.number === number)?.assignee
+  if (id === undefined || !workerDone(workerTeam(project), id, tasks)) return
   const pane = paneOfSession(id)
   if (pane) {
     stopAfterTurn(pane, id, 'hide')
@@ -4253,7 +4249,12 @@ export async function startWorkspace(): Promise<void> {
       levelsMayChange()
     })
   })
-  layout = reopen(projects, { reopenTabs: settings.reopen_tabs, isFile, newId })
+  layout = reopen(projects, {
+    reopenTabs: settings.reopen_tabs,
+    isFile,
+    newId,
+    workDone: (p, id) => workerDone(workerTeam(p), id, tasksOf(currentTasks(), p.id)),
+  })
   // Files are checked off the UI path first, keeping their order; one that fails is dropped.
   for (const w of layout.windows) {
     const kept: Tab[] = []

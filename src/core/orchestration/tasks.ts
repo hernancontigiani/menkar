@@ -55,7 +55,7 @@ export const MIN_STEPS = 3
 export const MAX_STEPS = 7
 
 const CLOSED: readonly TaskState[] = ['done', 'dropped']
-export const isOpen = (x: Task): boolean => !CLOSED.includes(x.state)
+export const isOpen = (x: Pick<Task, 'state'>): boolean => !CLOSED.includes(x.state)
 
 export function emptyTasks(): Tasks {
   return { projects: {}, rest: {} }

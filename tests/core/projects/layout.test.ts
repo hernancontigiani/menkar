@@ -15,6 +15,7 @@ import {
   openSession,
   ordinaryUnless,
   pin,
+  type ReopenOptions,
   removeWindow,
   reopen,
   select,
@@ -391,14 +392,35 @@ describe('the saved layout', () => {
 describe('reopening on start', () => {
   const state = projects([project('A', 'A', ['S1', 'S2', 'S3']), project('B', 'B', ['B1'])], 'A')
   const exists = () => true
-  const reopenWith = (
-    windows: unknown[],
-    options: Partial<{ reopenTabs: boolean; isFile: (p: string) => boolean }> = {},
-  ) =>
+  const reopenWith = (windows: unknown[], options: Partial<Omit<ReopenOptions, 'newId'>> = {}) =>
     reopen(
       { ...state, windows: windows as never },
-      { reopenTabs: true, isFile: exists, newId: ids('id'), ...options },
+      { reopenTabs: true, isFile: exists, newId: ids('id'), workDone: () => false, ...options },
     )
+
+  // Decision 1.253: a worker with no work left is not started again by its saved background tab;
+  // its ordinary (pinned) tab is the human's and reopens, as does a working worker's background one.
+  test('a saved background tab of a worker with no open task is not reopened; its other tabs are', () => {
+    const layout = reopenWith(
+      [
+        {
+          current: 'A',
+          tabs: {
+            A: [
+              { panes: ['S1'], place: 'background' },
+              { panes: ['S2'], place: 'background' },
+              { panes: ['S3'] },
+            ],
+          },
+        },
+      ],
+      { workDone: (p, id) => p.id === 'A' && id !== 'S1' },
+    )
+    expect(layout.windows[0]?.tabs).toMatchObject([
+      { panes: ['S1'], place: 'background' },
+      { panes: ['S3'] },
+    ])
+  })
 
   test('PRJ-48 a saved vertical two-pane tab reopens as one tab, S1 then S2, vertical', () => {
     const layout = reopenWith([
@@ -554,7 +576,7 @@ describe('a saved Board tab', () => {
           },
         ] as never,
       },
-      { reopenTabs: true, isFile: () => true, newId: ids('id') },
+      { reopenTabs: true, isFile: () => true, newId: ids('id'), workDone: () => false },
     )
     expect(reopened.windows[0]?.tabs.map((x) => x.kind)).toEqual(['session'])
   })
@@ -805,7 +827,7 @@ describe('background workers and the peek tab (decision 1.176)', () => {
           },
         ] as never,
       },
-      { reopenTabs: true, isFile: () => true, newId: ids('id') },
+      { reopenTabs: true, isFile: () => true, newId: ids('id'), workDone: () => false },
     )
     const placeOf = (layout: Layout) =>
       layout.windows[0]?.tabs.map((t) => (t.kind === 'session' ? t.place : 'file'))
@@ -917,7 +939,12 @@ describe('background workers and the peek tab (decision 1.176)', () => {
       { panes: ['S3'], orientation: 'horizontal', place: 'background' },
     ])
     const state = projects([project('X', 'X', ['S1', 'S2', 'S3'])], 'X')
-    const options = { reopenTabs: true, isFile: () => true, newId: ids('id') }
+    const options = {
+      reopenTabs: true,
+      isFile: () => true,
+      newId: ids('id'),
+      workDone: () => false,
+    }
     const back = reopen({ ...state, windows: saved }, options)
     expect(back.windows[0]?.tabs.map((t) => t.kind === 'session' && t.place)).toEqual([
       undefined,
@@ -1004,7 +1031,7 @@ describe('no function of the layout leaves a background tab selected (decision 1
   const reopened = (l: Layout) =>
     reopen(
       { ...state, windows: toSaved(l) },
-      { reopenTabs: true, isFile: () => true, newId: ids('r') },
+      { reopenTabs: true, isFile: () => true, newId: ids('r'), workDone: () => false },
     )
 
   const cases: Record<string, () => unknown[]> = {

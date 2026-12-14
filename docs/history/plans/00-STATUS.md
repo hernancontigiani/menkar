@@ -2975,3 +2975,7 @@ Deviations and what the plan did not anticipate:
 ## 2026-12-13 — §3's plan 50 row while it was designed
 
 | 2 (1.1) | 50 — cache and context: fewer, smaller sessions (1.245) | Being designed (2026-12-13); a fresh session reviews it before the human |
+
+## 2026-12-14 — §3's plan 50 row before the human's .deb was built
+
+| 2 (1.1) | 50 — cache and context: fewer, smaller sessions (1.245) | **All ten blocks built** (2026-12-13, #86–#93 and block 9's PR; decisions 1.249–1.252). Left for after PR #83: block 7's two `docs/NOT_BUILT_YET.md` entries (text in `prompts/reports/menkar-t335-plan50-b7.md`), README's and the site's lines (blocks 3, 6, 7); then the plan is closed. A build for the human to try, with their go. Task 334 (a resilient shutdown) after the plan |
