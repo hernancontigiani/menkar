@@ -125,7 +125,7 @@ setPrefixHandlers({
 })
 
 window.menkar.window.onState(render)
-window.menkar.window.onConfirmClose((names) => void confirmClose(names))
+window.menkar.window.onConfirmClose((card) => void confirmClose(card))
 const initial = await window.menkar.window.state()
 if (initial) render(initial)
 else toast(appName())

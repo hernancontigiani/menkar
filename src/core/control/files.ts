@@ -38,6 +38,7 @@ export const TOOL_NAMES = [
   'trash_files',
   'ask',
   'inbox',
+  'quit_ready',
 ] as const
 // Answered for any caller, but listed only to the callers whose shape offers it.
 export const CALLABLE_TOOL_NAMES = [...TOOL_NAMES, 'send_message', 'load_skill'] as const

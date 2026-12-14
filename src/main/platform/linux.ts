@@ -90,6 +90,7 @@ export const linux: Platform = {
   // close the window, quit) fired over the terminal's keys.
   menu: () => null,
   appMovable: false,
+  system: 'linux',
   sounds: SOUNDS,
   playSound: soundPlayer({
     start: (file) => spawn('paplay', [file], { stdio: 'ignore', detached: true }),

@@ -68,7 +68,12 @@ import {
 } from '../core/orchestration/folders'
 import { HeldWakes } from '../core/orchestration/held-wakes'
 import { mayStart } from '../core/orchestration/mayStart'
-import { NUDGE_TICK_MS, type NudgeProject, type NudgeSession } from '../core/orchestration/nudge'
+import {
+  NUDGE_TICK_MS,
+  type NudgeProject,
+  type NudgeSession,
+  type NudgeVariant,
+} from '../core/orchestration/nudge'
 import {
   openPermissionTopic,
   PERMISSION_ANSWERED,
@@ -76,6 +81,16 @@ import {
   PermissionTopics,
   permissionTopic,
 } from '../core/orchestration/permission'
+import {
+  type CloseCardVariant,
+  closeEndsApp,
+  prepareOffered,
+  projectsIn,
+  type QuitProject,
+  type QuitSession,
+  quitCardWindow,
+  type RunningTab,
+} from '../core/orchestration/quit'
 import { readOnly } from '../core/orchestration/readonly'
 import { placeStarted, readPlacement } from '../core/orchestration/started'
 import {
@@ -244,6 +259,7 @@ import type {
   ActionResult,
   DoneView,
   PaneAgent,
+  QuitPrepView,
   TabEntry,
   TabView,
   TasksView,
@@ -313,6 +329,7 @@ import {
   undoBring,
 } from './project-files'
 import { currentNotices, currentProjects, dismissNotice, setProjects } from './projects'
+import { QuitPrep } from './quit-prep'
 import { rememberConnected } from './remote-live'
 import { noteStarted, sessions, shownSessions, startedIds } from './sessions'
 import { firstScanDone, startPhase, startShown } from './startup'
@@ -720,6 +737,7 @@ function stateFor(windowId: string): WindowState | undefined {
     doneToday: doneTodayView(w.shown),
     guidePath: guidePath(),
     presence: presenceNow(),
+    quitPrep: quitView,
   }
 }
 
@@ -1039,11 +1057,15 @@ interface PaneSpec {
 // Tabs whose panes are being started: a start awaits before the tab has its panes, and a change
 // in between must not take the tab for a deferred one and start it twice.
 const startingTabs = new Map<string, number>()
-const holdStart = (tabId: string) => startingTabs.set(tabId, (startingTabs.get(tabId) ?? 0) + 1)
+const holdStart = (tabId: string) => {
+  startingTabs.set(tabId, (startingTabs.get(tabId) ?? 0) + 1)
+  quitChanged()
+}
 const releaseStart = (tabId: string) => {
   const left = (startingTabs.get(tabId) ?? 1) - 1
   if (left > 0) startingTabs.set(tabId, left)
   else startingTabs.delete(tabId)
+  quitChanged()
 }
 
 const teamContext = () => ({ warn: settings.ring_warn, full: settings.ring_full })
@@ -1489,6 +1511,8 @@ function onPaneExit(paneId: string): void {
   }
   if (turns.get(paneId) === 'open' && pane.sessionId) turnEnd(paneId, pane.sessionId, agentOf(pane))
   turns.delete(paneId)
+  quitPrep.forgetPane(paneId)
+  quitChanged()
   permissions.exited(paneId)
   forgetTeam(paneId)
   inboxes.paneExited(paneId)
@@ -2129,6 +2153,8 @@ async function handleControl(request: ControlRequest): Promise<ControlAnswer> {
         inboxTool({ modeOn: info.on, isOrchestrator: info.orchestrator === sessionId, inbox }),
       )
     }
+    case 'quit_ready':
+      return quitPrep.ready(project.id, workerTeam(project).orchestrator === sessionId)
     case 'trash_files': {
       const checked = trashCheck(workerTeam(project).orchestrator, sessionId, request.args.names)
       return checked.ok ? trashNamed(project.id, checked.names) : refuse(checked.text)
@@ -2701,6 +2727,7 @@ async function requestRenew(
     ...(promptFile ? { promptFile } : {}),
     timer: setTimeout(() => renewWhenIdle(pane.id), RENEW_FALLBACK_MS),
   })
+  quitChanged()
   return {
     ok: true,
     text: 'This session will be renewed in its tab once this turn ends. End your turn now.',
@@ -2810,6 +2837,7 @@ async function renew(paneId: string): Promise<void> {
   const agent = agentOf(pane)
   if (!request || !pane || !agent || pane.sessionId !== request.sessionId) return
   renewing.set(paneId, null)
+  quitChanged()
   const from = request.sessionId
   const info = sessionInfo(from)
   const realId = kitOf(agent).ids.newId(await installedVersion(agent))
@@ -3475,6 +3503,7 @@ function stopRecorded(paneId: string, sessionId: string): void {
 // applies winning. The renew is read before any await: a turn seen ending while renew awaits is
 // not a turn without a report.
 function turnEnd(paneId: string, sessionId: string, agent: AgentId | null): void {
+  quitPrep.turnEnded(paneId, panes.get(paneId)?.tabId ?? null)
   const project = projectOf(projects, sessionId)
   const orchestrator = project ? inboxOrchestrator(project) : null
   if (!project || !orchestrator) return
@@ -3618,6 +3647,20 @@ async function readTurn<T>(
   }
 }
 
+// How a session renews when asked: a child carries its task, a maintainer distills first.
+function nudgeVariant(id: string): NudgeVariant {
+  const p = projectOf(projects, id)
+  const maintains = (p?.orchestration?.skills?.[id] ?? []).some((skill) => skill.maintainer)
+  const agent = sessionInfo(id)?.agent
+  const team = agent ? kitOf(agent).team : null
+  // A topic session holds no task to carry: it gets the plain line.
+  const tied = p ? orchestrationInfo(p).topicSessions[id] !== undefined : false
+  return {
+    child: p ? keptParents(p)[id] !== undefined && !tied : false,
+    distill: maintains && team ? team.own('distill', join(skillsPluginDir(), 'skills')) : null,
+  }
+}
+
 const nudger = new CacheNudger(
   {
     input: () => ({ away: presence.away, floor: settings.nudge_floor, projects: nudgeProjects() }),
@@ -3633,18 +3676,7 @@ const nudger = new CacheNudger(
     stretchNudged: (id) => readTurn(id, (r, file) => r.stretchNudged?.(file), false),
     onlyOwnPosts: (id) => readTurn(id, (r, file) => r.onlyOwnPosts(file), false),
     lastTurnRewrote: (id) => readTurn(id, (r, file) => r.lastTurnRewrote?.(file), null),
-    variant: (id) => {
-      const p = projectOf(projects, id)
-      const maintains = (p?.orchestration?.skills?.[id] ?? []).some((skill) => skill.maintainer)
-      const agent = sessionInfo(id)?.agent
-      const team = agent ? kitOf(agent).team : null
-      // A topic session holds no task to carry: it gets the plain line.
-      const tied = p ? orchestrationInfo(p).topicSessions[id] !== undefined : false
-      return {
-        child: p ? keptParents(p)[id] !== undefined && !tied : false,
-        distill: maintains && team ? team.own('distill', join(skillsPluginDir(), 'skills')) : null,
-      }
-    },
+    variant: nudgeVariant,
     clock: (at) => timeOfDay(at * 1000).slice(0, 5),
     awayInbox: (id) => {
       const p = projectOf(projects, id)
@@ -3685,6 +3717,138 @@ setInterval(() => {
     .catch((error: unknown) => log.warn('the cache nudge tick failed', { error }))
 }, NUDGE_TICK_MS).unref()
 
+// ---------------------------------------------------------------- preparing to quit, the watch
+
+// The tab a session is in: its pane's, else its saved tab's.
+function tabOfSession(id: string): string | null {
+  const pane = paneOfSession(id)
+  if (pane) return pane.tabId
+  for (const w of layout.windows)
+    for (const tab of w.tabs) if (tab.kind === 'session' && tab.panes.includes(id)) return tab.id
+  return null
+}
+
+function quitSession(id: string): QuitSession[] {
+  const tab = tabOfSession(id)
+  if (tab === null) return []
+  const pane = paneOfSession(id)
+  const reading = contextReading(id)
+  return [
+    {
+      id,
+      tab,
+      name: sessionName(id),
+      wakeable: wakeable(pane),
+      state: pane ? (shownOf(pane.id) ?? null) : null,
+      tokens: reading?.tokens ?? null,
+      cache: reading?.cache ?? null,
+      distill: nudgeVariant(id).distill,
+    },
+  ]
+}
+
+function quitProjects(): QuitProject[] {
+  return projects.projects.map((p) => {
+    const o = orchestrationInfo(p)
+    return {
+      id: p.id,
+      name: p.name,
+      on: o.on,
+      team: workerTeam(p),
+      withYou: o.withYou,
+      sessions: p.members.flatMap(quitSession),
+    }
+  })
+}
+
+function runningTabs(): RunningTab[] {
+  return [...panes.values()].flatMap((pane) =>
+    agentOf(pane) && pane.sessionId
+      ? [{ tab: pane.tabId, name: sessionName(pane.sessionId), state: shownOf(pane.id) ?? null }]
+      : [],
+  )
+}
+
+function tabFacts(tab: string) {
+  const pane = (tabPanes.get(tab) ?? []).map((id) => panes.get(id)).find((p) => agentOf(p))
+  const starting = startingTabs.has(tab)
+  if (!pane)
+    return {
+      pane: null,
+      facts: {
+        hasPane: false,
+        starting,
+        shown: null,
+        renewAsked: false,
+        renewing: false,
+        firstPromptPending: false,
+        provisional: false,
+      },
+    }
+  const id = pane.sessionId
+  return {
+    pane: pane.id,
+    facts: {
+      hasPane: true,
+      starting,
+      shown: shownOf(pane.id) ?? null,
+      renewAsked: renewRequests.has(pane.id),
+      renewing: renewing.has(pane.id),
+      firstPromptPending: (id !== null && pendingIds.has(id)) || pane.promptedUnbound === true,
+      provisional: id === null || isProvisional(id),
+    },
+  }
+}
+
+const quitPrep = new QuitPrep({
+  projects: quitProjects,
+  running: runningTabs,
+  facts: tabFacts,
+  floor: () => settings.nudge_floor,
+  now,
+  clock: (at) => timeOfDay(at * 1000).slice(0, 5),
+  wake: (id, text, counts) => wakeTarget(id, text, counts),
+  posting: (id) => {
+    const pane = paneOfSession(id)
+    if (pane) ownPostDelivered(pane.id)
+  },
+  markStretch: (id) => nudger.markStretch(id),
+  unsaved: () => unsavedEverywhere().map((p) => basename(p)),
+  quit: async () => {
+    const paths = unsavedEverywhere()
+    if (paths.length === 0) {
+      await quitNow()
+      return true
+    }
+    const window = quitWindow()
+    if (!window) return false
+    const go = await new Promise<boolean>((resolve) => {
+      quitQuestion = resolve
+      window.webContents.send('window:confirm-quit-unsaved', {
+        paths,
+        names: paths.map((p) => basename(p)),
+      })
+    })
+    if (go) await quitNow()
+    return go
+  },
+  show: (view) => {
+    quitView = view
+    push()
+  },
+})
+
+// Many changes come at once: the preparation looks once they have settled.
+let quitLookQueued = false
+function quitChanged(): void {
+  if (!quitPrep.running || quitLookQueued) return
+  quitLookQueued = true
+  setImmediate(() => {
+    quitLookQueued = false
+    quitPrep.changed()
+  })
+}
+
 // A turn end Menkar's own post may have opened shows idle until its openers are read.
 setQuietCheck((paneId) => {
   if (!postedSinceTurnEnd(paneId)) return null
@@ -3703,6 +3867,7 @@ onShownChange((_paneId, sessionId, previous, next) => {
 
 // A prompt the orchestrator's model got may have carried its inbox: the transcript says so.
 onShownChange((paneId, sessionId, _previous, next) => {
+  quitChanged()
   if (next === 'working') heldWakes.turnStarted(paneId)
   if (next === 'working' && sessionId) promptReached(sessionId)
   if (next === 'working' || next === 'idle' || next === 'done') inboxes.paneTurned(paneId)
@@ -3943,6 +4108,13 @@ function createBrowserWindow(windowId: string): BrowserWindow {
   window.on('close', (event) => {
     if (allowedToClose.has(windowId)) return
     event.preventDefault()
+    // One card per quit that ends the app: another window's close meanwhile is held.
+    if (quitCardOpen) return
+    const variant = endingCard()
+    if (variant) {
+      showQuitCard(variant)
+      return
+    }
     const unsaved = unsavedHere(windowId)
     if (unsaved.length > 0 && !unsavedAnswered.has(windowId)) {
       window.webContents.send('window:confirm-unsaved', {
@@ -3954,7 +4126,7 @@ function createBrowserWindow(windowId: string): BrowserWindow {
     unsavedAnswered.delete(windowId)
     const names = runningNames(windowId)
     if (names.length === 0) void finishClose(windowId)
-    else window.webContents.send('window:confirm-close', names)
+    else window.webContents.send('window:confirm-close', { names, variant: 'ordinary' })
   })
   window.on('closed', () => {
     windows.delete(windowId)
@@ -4019,6 +4191,52 @@ export async function quitApp(): Promise<void> {
     allowedToClose.add(w.id)
   }
   app.quit()
+}
+
+// ---------------------------------------------------------------- preparing to quit
+
+let quitCardOpen = false
+let quitView: QuitPrepView | null = null
+// The auto-quit's question about edited files, waiting for its window's answer.
+let quitQuestion: ((go: boolean) => void) | null = null
+
+// The card a close shows when it ends the app with something to prepare, or while preparing;
+// null for today's card.
+function endingCard(): CloseCardVariant | null {
+  const close = {
+    lastWindow: windows.size <= 1,
+    quitNoted: closing.quitNoted,
+    system: platform().system,
+  }
+  if (!closeEndsApp(close)) return null
+  if (quitPrep.running) return 'preparing'
+  const classes = projectsIn(quitProjects(), settings.nudge_floor, unixNow())
+  return prepareOffered(close, classes) ? 'endsApp' : null
+}
+
+// In the window the human last used, else the first.
+function quitWindow(): BrowserWindow | undefined {
+  const id = quitCardWindow(focusOrder, [...windows.keys()])
+  return id === null ? undefined : windows.get(id)
+}
+
+function showQuitCard(variant: CloseCardVariant): void {
+  const window = quitWindow()
+  if (!window) return
+  quitCardOpen = true
+  const names = [...windows.keys()].flatMap(runningNames)
+  window.webContents.send('window:confirm-close', { names, variant })
+}
+
+// Quit now, and the quit a preparation ends in: every window's layout saved, every pane hung up.
+async function quitNow(): Promise<void> {
+  quitPrep.end()
+  await quitApp()
+}
+
+// Restart now during a preparation ends it as Cancel does.
+export async function cancelQuitPrep(): Promise<void> {
+  await quitPrep.cancel()
 }
 
 const unsavedAnswered = new Set<string>()
@@ -5103,8 +5321,37 @@ export async function runAction(contents: WebContents, action: Action): Promise<
       await finishClose(windowId)
       return {}
     case 'cancelClose':
+      quitCardOpen = false
       closing.quitCancelled()
       return {}
+    case 'prepareQuit':
+      quitCardOpen = false
+      closing.quitCancelled()
+      void quitPrep.start()
+      return {}
+    case 'keepPreparing':
+      quitCardOpen = false
+      closing.quitCancelled()
+      return {}
+    case 'cancelPrepare':
+      await quitPrep.cancel()
+      return {}
+    case 'quitNow': {
+      quitCardOpen = false
+      const paths = unsavedEverywhere()
+      if (!action.force && paths.length > 0) {
+        closing.quitCancelled()
+        return { unsaved: paths.map((p) => basename(p)), paths }
+      }
+      await quitNow()
+      return {}
+    }
+    case 'quitUnsavedAnswered': {
+      const answer = quitQuestion
+      quitQuestion = null
+      answer?.(action.go)
+      return {}
+    }
     case 'copyText':
       clipboard.writeText(action.text)
       return {}

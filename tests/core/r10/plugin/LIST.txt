@@ -5,6 +5,7 @@ skills/orchestrator/SKILL.md
 skills/orchestrator/closing-a-task.md
 skills/orchestrator/context.md
 skills/orchestrator/locks-and-environment.md
+skills/orchestrator/quitting.md
 skills/orchestrator/setting-up.md
 skills/orchestrator/workers.md
 skills/specialize/SKILL.md

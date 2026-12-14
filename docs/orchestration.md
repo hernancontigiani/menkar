@@ -667,6 +667,71 @@ session's. The rules are pure, in `src/core/orchestration/nudge.ts`; main's tick
   topic or park it." The post is Menkar's own (quiet, passed over by `last_reply`) and sets no mark
   of the orchestrator's.
 
+## Preparing to quit
+
+Decisions 1.256 and 1.258 (the human, 2026-12-14). A quit usually leaves every large session to
+start cold the next time, its whole context rewritten at the write price; a session renewed while
+its cache is warm writes its handoff from the cache and starts small. So when the human quits with
+sessions running, the quit card offers **Prepare and quit**: Menkar asks each project's
+orchestrator to get its sessions ready, and quits by itself once they are. The rules are pure, in
+`src/core/orchestration/quit.ts`.
+
+- **What it costs, and why it is a choice.** In input-token equivalents (a 1-hour cache write is
+  2×, a read 0.025×–0.1×; a renewed session's first request is about s = 52–67K tokens), for a
+  session of context C: warm and used after the restart, a renew saves when C is over about 2.1 s
+  (107–141K), thin at the default floor and about 55–60 % at 300K; warm and not used again, it
+  loses about 105–135K; cold, renewing now pays 2C + 2s today for certain against 2C + 2s after the
+  restart only if the session is used; a cold session posted that answers "stay" pays 2C to read
+  one post. A quick restart with nothing upgraded can keep the cache, and then a renew is pure
+  cost. Hence: nothing cold is posted, a project with nothing warm to save is not posted, and the
+  floor is `nudge_floor` (D13).
+- **Which projects** (`classifyProject`, at the start): a project with the mode off or no
+  orchestrator is hidden (1.256: left out). One whose orchestrator has no pane or no waker is
+  **out**, greyed, "Orchestrator not running"; one whose post is not `'posted'` is out, "Could not
+  reach ‹orch›" (D4): out blocks nothing. One where neither the orchestrator nor any of its
+  children (but those with the human) is warm with `NUDGE_MIN_LEFT_S` left, on a 1-hour cache and
+  over the floor, has **nothing to prepare** (D11): it is not posted, but the gate still waits on
+  its watched sessions. Otherwise it is **in**. A project that leaves the mode, or whose
+  orchestrator mark goes to a session in another tab (a renew keeps the tab), is out, "Not
+  prepared", for the rest of the run.
+- **What is posted** (`preparationPosts`), directly through `wakeSession`, never through the
+  batcher, the `orch:` key or an inbox, all starting `QUIT_MARKER` ("Quit:"): each orchestrator of a
+  project in, with its counts (`quitPostText`); each consultant of a project in or with nothing to
+  prepare that the cache line could post now, its window and stretch aside and the human's
+  presence ignored (`consultantsToPost`, `quitConsultantText`, with the distill variant for a
+  maintainer). Nothing to the orchestrator's children: it decides for them. Cancel posts
+  `quitCancelText` to each orchestrator reached, dropped if undelivered (D6): `quit_ready`'s
+  refusal tells one that missed it.
+- **The watch** (`watchedTabs`), by tab, recomputed at each look: the orchestrator's, its
+  children's but those with the human, and the consultants reached. Working sessions outside it
+  (with the human, of no one, of a project out or without the mode) do not hold the quit; the strip
+  names them under "Will be stopped" (`stoppedOutside`, D15).
+- **The gate** (`tabSettled`): a watched tab is settled when it has no pane and is not starting,
+  or when it has a pane shown idle or done, no renew asked or under way, not starting, an id the
+  agent has bound, and no first prompt pending unless a turn end (shown or Stop) was seen on that
+  pane since it started. A project in is ready when its orchestrator called `quit_ready` in this
+  run (the mark is the project's and survives its renew), a turn end on the orchestrator's tab came
+  after the call, and every watched tab is settled; one with nothing to prepare, when every
+  watched tab is settled. The app quits once every project in or with nothing to prepare has been
+  ready for `QUIT_SETTLE_MS` (3 s), re-based when the clock goes back; with none of them, it never
+  quits by itself. Two cases the settle cannot see stay with Quit now and Cancel: a session
+  holding peer messages for its user's approval, and a Cursor session whose wake is held.
+- **No time limit** (D5): the waiting line shows how long it has waited, never negative.
+- **The line** (`projectState`), one state per project, the first that applies: out (its own
+  text); a watched session at a permission prompt (the orchestrator first); waiting for the
+  orchestrator's `quit_ready`; renewing (asked, under way, starting, or first prompt pending);
+  working; finishing (called, no turn end since, or inside the settle); nothing to prepare;
+  ready. One name, then "and N more" (`QUIT_NAMES_MAX`).
+- **Rejected**: Menkar renewing sessions itself or posting the children (1.256 gives it to the
+  orchestrator; a child renewed mid-step is cut); ready signalled through `renew` or a word in a
+  reply (an orchestrator under the floor does not renew; prose is read, not called); the
+  orchestrator's own note on the strip (agent prose is not translated); a new "first turn pending"
+  mark (`pendingIds` already is one); watching by session or pane id (both change at a renew);
+  gating on the fresh transcript's existence (not measured to mean resumable); posting cold or busy
+  consultants, or every project (the cost above); an undelivered Cancel in the inbox (a later
+  Prepare would read it); quitting at once when every post fails (quitting unprepared is Quit
+  now's, the human's); a time limit (it cuts the run the procedure waits for).
+
 ## Rejected
 
 - **Clearing away on activity, or after a while of it** (1.188, 1.167): away ends only by the

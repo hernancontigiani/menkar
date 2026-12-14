@@ -371,3 +371,10 @@ no team post reads nothing. A team update is a user line with `origin.kind` `pee
     Trash does (`trashNamed`, `src/main/project-files.ts`). A path, `..` or a dotfile is refused
     before any I/O (`trashPath`, `insideFolder`); a folder or a link is looked at without following
     it (`lstat`) and refused, so nothing outside the folder goes. The answer names the trashed ones
+
+## The shape
+
+> Left on 2026-12-14: quit posts are among Menkar's own posts too (decision 1.258, plan 51, task 348).
+  logged and dropped (the away post falls back to the inbox line). A turn only own posts opened —
+  team updates, cache posts and topic-session posts (`ownPost`) — is passed over by `last_reply`
+  and wakes nobody.

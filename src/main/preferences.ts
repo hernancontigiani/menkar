@@ -101,6 +101,7 @@ async function restart(unsaved: RestartUnsaved): Promise<RestartAnswer> {
   } else if (paths.length > 0 && unsaved !== 'discard') {
     return { restarting: false, unsaved: paths.map((p) => basename(p)) }
   }
+  await workspace.cancelQuitPrep()
   app.once('will-quit', () => app.relaunch())
   await workspace.quitApp()
   return { restarting: true }

@@ -5,6 +5,7 @@ import type { AgentId } from '../core/agents/ids'
 import type { Reading } from '../core/context/types'
 import type { Key } from '../core/i18n'
 import type { Params } from '../core/i18n/interpolate'
+import type { QuitLine } from '../core/orchestration/quit-view'
 import type { ReviewWait, TaskState } from '../core/orchestration/taskState'
 import type { SettingsSection } from '../core/preferences'
 import type { PresenceView } from '../core/presence'
@@ -154,6 +155,16 @@ export interface WindowState {
   // The orchestration mode's guide, shipped with Menkar (decision 1.90).
   readonly guidePath: string
   readonly presence: PresenceView
+  // While Menkar prepares to quit: the strip under the header, in every window.
+  readonly quitPrep: QuitPrepView | null
+}
+
+export interface QuitPrepView {
+  readonly lines: readonly QuitLine[]
+  // Working sessions outside the watch, which the quit will cut.
+  readonly stopped: readonly string[]
+  // The first edited file that holds the auto-quit, while its question is open or was cancelled.
+  readonly unsaved: string | null
 }
 
 export type Action =
@@ -282,6 +293,14 @@ export type Action =
   | { readonly type: 'dismissNotice'; readonly index: number }
   | { readonly type: 'confirmClose' }
   | { readonly type: 'cancelClose' }
+  // The quit card and the strip (decision 1.258).
+  | { readonly type: 'prepareQuit' }
+  | { readonly type: 'keepPreparing' }
+  | { readonly type: 'cancelPrepare' }
+  // Without `force`, edited files anywhere are answered as `unsaved` and `paths`, to ask first.
+  | { readonly type: 'quitNow'; readonly force?: boolean }
+  // The auto-quit's question about edited files: saved or discarded, or cancelled.
+  | { readonly type: 'quitUnsavedAnswered'; readonly go: boolean }
   | { readonly type: 'openFile'; readonly input: string }
   | { readonly type: 'openFilePath'; readonly path: string }
   | { readonly type: 'pickFile' }
@@ -387,6 +406,8 @@ export interface ActionResult {
   readonly file?: FileState
   // Closing would lose unsaved edits: the files' names, to ask first.
   readonly unsaved?: readonly string[]
+  // Their paths, when there can be several.
+  readonly paths?: readonly string[]
   // The workers a close sent to the background instead of ending them; `first`, the first time
   // ever, when the toast says so.
   readonly backgrounded?: { readonly names: readonly string[]; readonly first: boolean }

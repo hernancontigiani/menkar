@@ -2209,6 +2209,79 @@ button.team-heading.folded::before {
 .away-banner.asking #away-back:hover {
   background: color-mix(in srgb, var(--yellow) 85%, var(--fg));
 }
+/* Preparing to quit: the away strip's amber, taller, above it; one line per project. */
+#quit-strip {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 8px 8px 8px 12px;
+  background: color-mix(in srgb, var(--yellow) 24%, var(--bg));
+  border-bottom: 1px solid color-mix(in srgb, var(--yellow) 40%, transparent);
+  color: var(--fg);
+}
+#quit-strip[hidden] {
+  display: none;
+}
+#quit-strip .quit-body {
+  flex: 1;
+  min-width: 0;
+}
+#quit-strip .quit-heading {
+  font-weight: 700;
+  color: var(--yellow);
+  margin-bottom: 4px;
+}
+#quit-strip .quit-lines {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  column-gap: 24px;
+  row-gap: 1px;
+}
+#quit-strip .quit-line {
+  display: contents;
+}
+#quit-strip .quit-project {
+  font-weight: 700;
+}
+#quit-strip .quit-line[data-state="ready"] .quit-state {
+  color: var(--green);
+}
+#quit-strip .quit-line[data-state="notPrepared"] > span,
+#quit-strip .quit-line[data-state="notRunning"] > span,
+#quit-strip .quit-line[data-state="unreachable"] > span {
+  color: var(--overlay0);
+}
+#quit-strip .quit-stopped {
+  margin-top: 4px;
+  font-size: 0.9em;
+  color: var(--subtext0);
+}
+#quit-strip .quit-stopped[hidden] {
+  display: none;
+}
+#quit-strip .quit-buttons {
+  display: flex;
+  gap: 8px;
+}
+#quit-strip .bar-button {
+  font-weight: 700;
+  padding: 4px 14px;
+  border-radius: var(--control-radius);
+  border: 1px solid color-mix(in srgb, var(--fg) 40%, transparent);
+  background: transparent;
+  color: var(--fg);
+}
+#quit-strip .bar-button:hover {
+  background: color-mix(in srgb, var(--fg) 10%, transparent);
+}
+#quit-strip #quit-now {
+  border-color: var(--destructive);
+  background: var(--destructive);
+  color: var(--bg);
+}
+#quit-strip #quit-now:hover {
+  background: color-mix(in srgb, var(--destructive) 85%, var(--fg));
+}
 /* An agent's version: the away strip's shape, red below the floor, amber for a large jump. */
 .versions-banner {
   --standing: var(--yellow);

@@ -9,6 +9,7 @@ import type { ChatEvent } from '../core/chat/protocol'
 import type { ChatAgent, VariantKey } from '../core/chat/variants'
 import type { Reading, RetentionStatus } from '../core/context/types'
 import type { Key, Language, Messages } from '../core/i18n'
+import type { CloseCardVariant } from '../core/orchestration/quit-view'
 import type { PreferenceKey, SettingsSection } from '../core/preferences'
 import type { ProjectsSnapshot } from '../core/projects/info'
 import type { SessionInfo } from '../core/sessions/info'
@@ -200,10 +201,18 @@ export interface SendChannels {
 // Main → renderer.
 export interface EventChannels {
   'window:state': WindowState
-  // The names of the running sessions, when closing the window must ask first.
-  'window:confirm-close': readonly string[]
+  // The names of the running sessions, when closing the window must ask first, and which card.
+  'window:confirm-close': {
+    readonly names: readonly string[]
+    readonly variant: CloseCardVariant
+  }
   // Closing the window would lose unsaved edits in these files (their every editor tab is here).
   'window:confirm-unsaved': { readonly paths: readonly string[]; readonly names: readonly string[] }
+  // A preparation is ready to quit, but these files of any window hold unsaved edits.
+  'window:confirm-quit-unsaved': {
+    readonly paths: readonly string[]
+    readonly names: readonly string[]
+  }
   // A file's buffer changed (an edit elsewhere, a save, a change on disk).
   'file:update': FileUpdate
   // `menkar open` with several windows: the active one asks which.
@@ -262,8 +271,11 @@ export interface MenkarApi {
     state(): Promise<WindowState | null>
     act(action: Action): Promise<ActionResult>
     onState(listener: (state: WindowState) => void): () => void
-    onConfirmClose(listener: (names: readonly string[]) => void): () => void
+    onConfirmClose(listener: (event: EventChannels['window:confirm-close']) => void): () => void
     onConfirmUnsaved(listener: (event: EventChannels['window:confirm-unsaved']) => void): () => void
+    onConfirmQuitUnsaved(
+      listener: (event: EventChannels['window:confirm-quit-unsaved']) => void,
+    ): () => void
   }
   readonly files: {
     onUpdate(listener: (update: FileUpdate) => void): () => void

@@ -67,6 +67,8 @@ export interface Platform {
   // The app can be run from a place it does not stay (a Mac's .dmg, Downloads): what names its path
   // in a person's files waits until it is where it stays.
   readonly appMovable: boolean
+  // Which system this is, for the rules in core that differ by it (what a close ends).
+  readonly system: 'linux' | 'darwin'
   // The sound a blocked and a done session play, and how one is played; `beep` when it cannot be.
   readonly sounds: Readonly<Record<'blocked' | 'done', string>>
   playSound(file: string, beep: () => void): void

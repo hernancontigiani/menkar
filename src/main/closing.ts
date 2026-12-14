@@ -16,6 +16,10 @@ export class Closing {
     this.#quitting = false
   }
 
+  get quitNoted(): boolean {
+    return this.#quitting
+  }
+
   quitsWithLastWindow(system: string): boolean {
     return system !== 'darwin' || this.#quitting
   }

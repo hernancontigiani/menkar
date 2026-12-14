@@ -74,7 +74,7 @@ describe('the protocol', () => {
     expect(await answer(rpc('notifications/initialized', undefined, null), ctx('p1'))).toBe(null)
   })
 
-  test('tools/list names exactly renew, start_session, list_sessions, last_reply, the four topic tools, adopt_session, the seven task tools, set_workers_cap, human_back, human_away, park_session, resume_session, trash_files, ask and inbox', async () => {
+  test('tools/list names exactly renew, start_session, list_sessions, last_reply, the four topic tools, adopt_session, the seven task tools, set_workers_cap, human_back, human_away, park_session, resume_session, trash_files, ask, inbox and quit_ready', async () => {
     const reply = (await answer(rpc('tools/list'), ctx('p1'))) as {
       result: { tools: { name: string; inputSchema: unknown }[] }
     }
@@ -103,6 +103,7 @@ describe('the protocol', () => {
       'trash_files',
       'ask',
       'inbox',
+      'quit_ready',
     ])
     expect(TOOL_NAMES).toEqual(reply.result.tools.map((t) => t.name))
   })
