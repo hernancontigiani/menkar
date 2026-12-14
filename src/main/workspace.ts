@@ -51,7 +51,12 @@ import { followModel, modelOf, setModel } from '../core/models'
 import { followMuted, mutedList, setMuted } from '../core/mute'
 import { adopt } from '../core/orchestration/adopt'
 import { askTool, inboxTool, type WakeOutcome } from '../core/orchestration/ask'
-import { ContextCrossings, type Watched } from '../core/orchestration/context-crossings'
+import {
+  ContextCrossings,
+  RedWakes,
+  subjectOf,
+  type Watched,
+} from '../core/orchestration/context-crossings'
 import { postCounts } from '../core/orchestration/counts'
 import {
   isAbsoluteFolder,
@@ -83,6 +88,7 @@ import {
   onStarredTask,
   openTasks,
   parkingTask,
+  type SessionContext,
   setTaskStar,
   starredTasks,
   type Task,
@@ -2468,6 +2474,7 @@ function taskFor(
       .filter((x) => x.status !== 'closed')
       .map((x) => x.number),
     at: topicsNow(),
+    contextOf: statuslineContext,
   })
   if (result.tasks) {
     setTasks(result.tasks)
@@ -3156,6 +3163,23 @@ function publishSnapshots(): void {
 // are republished, which every reading, pane, membership and threshold change already does.
 const crossings = new ContextCrossings()
 
+// The wake goes through the orchestrator's own key, so one not delivered goes back to its inbox.
+const redWakes = new RedWakes({
+  timers: {
+    set: (fn, ms) => setTimeout(fn, ms),
+    clear: (handle) => clearTimeout(handle as NodeJS.Timeout),
+  },
+  unread: (projectId, key, seq) =>
+    inboxes.read(
+      projectId,
+      (inbox) => !!inbox?.entries.some((x) => x.key === key && x.seq === seq),
+    ),
+  wake: (projectId, key, text) => {
+    inboxes.retract(projectId, key)
+    wakes.wake(`${ORCHESTRATOR_OF}${projectId}`, subjectOf(key), key, text)
+  },
+})
+
 function tellCrossings(): void {
   const thresholds = { warn: settings.ring_warn, full: settings.ring_full }
   for (const p of projects.projects) {
@@ -3163,28 +3187,43 @@ function tellCrossings(): void {
     const parents = keptParents(p)
     const sessions = p.members.map((id): Watched => {
       const running = paneOfSession(id) !== undefined
-      const reading = running ? contextReading(id) : null
-      const against =
-        reading?.source === 'statusline' ? againstMax(reading, settings.context_max) : null
+      const context = running ? statuslineContext(id) : null
       return {
         id,
         name: running ? sessionName(id) : '',
         parent: parents[id] ?? null,
         running,
-        level: against === null ? null : levelOf(against, thresholds),
-        percentage: against?.percentage ?? null,
-        tokens: reading?.tokens ?? null,
+        level: context?.level ?? null,
+        percentage: context?.percentage ?? null,
+        tokens: context?.tokens ?? null,
       }
     })
     const changes = crossings.observe(p.id, { orchestrator, warn: thresholds.warn, sessions })
     for (const key of changes.retract) inboxes.retract(p.id, key)
     for (const line of changes.add) {
-      if (!inboxes.addUnlessFull(p.id, line.key, line.text))
+      if (!inboxes.addUnlessFull(p.id, line.key, line.text)) {
         log.info('a context crossing was not told: the orchestrator’s inbox is full', {
           project: p.id,
           key: line.key,
         })
+        continue
+      }
+      const seq = inboxes.pendingSeq(p.id, line.key)
+      if (seq !== null) redWakes.added(p.id, line, seq)
     }
+  }
+}
+
+// The ring's colour, against the maximum wanted, from a statusline reading only: an estimate can
+// read red at a fraction of the real window.
+function statuslineContext(id: string): SessionContext | null {
+  const reading = contextReading(id)
+  if (reading?.source !== 'statusline') return null
+  const against = againstMax(reading, settings.context_max)
+  return {
+    level: levelOf(against, { warn: settings.ring_warn, full: settings.ring_full }),
+    percentage: against.percentage,
+    tokens: reading.tokens ?? null,
   }
 }
 

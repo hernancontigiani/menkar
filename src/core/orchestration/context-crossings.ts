@@ -1,4 +1,5 @@
 import type { ContextLevel } from '../context/levels'
+import type { Timers } from '../control/events'
 
 // How far below yellow a session must fall before a later rise tells again: readings that wobble
 // around a threshold between the statusline's report and the agent's own trimming repeat no line.
@@ -24,20 +25,28 @@ export interface Observation {
 }
 
 export interface Changes {
-  readonly add: readonly { readonly key: string; readonly text: string }[]
+  readonly add: readonly { readonly key: string; readonly text: string; readonly colour: Told }[]
   readonly retract: readonly string[]
 }
 
-type Told = 'yellow' | 'red'
+export type Told = 'yellow' | 'red'
 
-const keyOf = (id: string) => `context:${id}`
+const PREFIX = 'context:'
+const keyOf = (id: string) => `${PREFIX}${id}`
 
-const colourOf = (level: ContextLevel): Told | null =>
+// The session a crossing line is about.
+export const subjectOf = (key: string): string => key.slice(PREFIX.length)
+
+export const colourOf = (level: ContextLevel): Told | null =>
   level === 'warn' ? 'yellow' : level === 'full' || level === 'over' ? 'red' : null
 
+export function figuresOf(percentage: number | null, tokens: number | null): string {
+  const shown = tokens === null ? '' : `, ${Math.round(tokens / 1000)}K tokens`
+  return `(${Math.round(percentage ?? 0)}%${shown})`
+}
+
 function lineOf(session: Watched, colour: Told, self: boolean): string {
-  const tokens = session.tokens === null ? '' : `, ${Math.round(session.tokens / 1000)}K tokens`
-  const figures = `(${Math.round(session.percentage ?? 0)}%${tokens})`
+  const figures = figuresOf(session.percentage, session.tokens)
   const when = colour === 'yellow' ? 'at your next natural break' : 'as soon as possible'
   if (self) return `Your context passed ${colour} ${figures}: renew ${when}.`
   const asked = colour === 'yellow' ? 'at its first natural break' : 'as soon as possible'
@@ -52,7 +61,7 @@ export class ContextCrossings {
   observe(projectId: string, observation: Observation): Changes {
     const told = this.toldOf(projectId)
     const { orchestrator } = observation
-    const add: { key: string; text: string }[] = []
+    const add: { key: string; text: string; colour: Told }[] = []
     const retract: string[] = []
     const watched = new Set<string>()
     for (const session of observation.sessions) {
@@ -72,7 +81,7 @@ export class ContextCrossings {
       const colour = colourOf(session.level)
       if (colour === null || before === 'red' || before === colour) continue
       told.set(session.id, colour)
-      add.push({ key: keyOf(session.id), text: lineOf(session, colour, self) })
+      add.push({ key: keyOf(session.id), text: lineOf(session, colour, self), colour })
     }
     for (const id of [...told.keys()]) {
       if (watched.has(id)) continue
@@ -99,5 +108,37 @@ export class ContextCrossings {
       this.byProject.set(projectId, told)
     }
     return told
+  }
+}
+
+// A red line the orchestrator has not read this long after it was added wakes it (decision 1.255):
+// the inbox reaches it only with its next prompt, and an idle orchestrator may have none for hours.
+export const RED_WAKE_MS = 10 * 60_000
+
+export interface RedWakeDeps {
+  readonly timers: Timers
+  // Whether the inbox still holds this very entry unread: not delivered, retracted or replaced.
+  readonly unread: (projectId: string, key: string, seq: number) => Promise<boolean>
+  readonly wake: (projectId: string, key: string, text: string) => void
+}
+
+// One timer per red line, armed when the line is added: each crossing adds its red line once, so it
+// wakes at most once. A timer whose entry was replaced finds a newer number and does nothing.
+export class RedWakes {
+  private readonly deps: RedWakeDeps
+
+  constructor(deps: RedWakeDeps) {
+    this.deps = deps
+  }
+
+  // A crossing line now in the inbox as entry `seq`: a yellow one waits for the next prompt.
+  added(projectId: string, line: Changes['add'][number], seq: number): void {
+    if (line.colour !== 'red') return
+    const { key, text } = line
+    this.deps.timers.set(() => {
+      void this.deps.unread(projectId, key, seq).then((unread) => {
+        if (unread) this.deps.wake(projectId, key, text)
+      })
+    }, RED_WAKE_MS)
   }
 }

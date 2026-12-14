@@ -12,6 +12,8 @@ colour, not the number: where yellow and red start is the human's, in Menkar's s
 Your inbox says "‹name›'s context passed yellow" (or red) once at each crossing, for the running
 sessions under you and for yourself; after a restart, once more for each running one already past
 yellow. A line taken back unread no longer holds: the session renewed, stopped or closed its task.
+A red line you have not read within 10 minutes reaches you as a post, once. `task_add` to a session
+past yellow or red says so in its answer: have it renew before it starts the task.
 
 ## Renewing another session
 
@@ -19,9 +21,9 @@ You renew only yourself; another session renews when you tell it to call `renew`
 that carries its task, or when Menkar's cache line asks it (below).
 
 - **Past yellow**, ask it to renew at its **first natural break**: the end of a step, before it
-  waits on CI; never in the middle of a run or of a paid call. **Except a worker in its task's last
-  step**: it finishes and goes with its task, since a renew rebuilds its context at the write price
-  and pays back only after many calls.
+  waits on CI, **and always before you give it a new task**; never in the middle of a run or of a
+  paid call. **Except a worker in its task's last step**: it finishes and goes with its task, since
+  a renew rebuilds its context at the write price and pays back only after many calls.
 - **Past red**, ask it to renew **as soon as possible**.
 - **Never a stop for context alone**: a renew carries the task in its handoff; a stop loses the
   conversation.
