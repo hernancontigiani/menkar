@@ -220,6 +220,15 @@ ends a turn. The skills that teach agents to use these tools ship with Menkar as
     only when the human has said explicitly that they are leaving or want to be marked away (from
     the phone through Remote Control, say); it sets the away state as the chip and `Ctrl+B a` do,
     and the other orchestrators hear "The human is away", the caller not (`awayTool`).
+  - **`quit_ready {}`** (decision 1.258, D9): the orchestrator says its project is ready for Menkar
+    to quit, after Menkar posted that the human wants to quit. Refused, in our own sentences, for a
+    caller that is not its project's orchestrator ("Only the orchestrator says its project is ready
+    to quit.") and when no preparation runs or the project is not in it ("Menkar is not preparing to
+    quit: if it was, the human cancelled. Tell the sessions you renewed to go on.", the word a
+    missed Cancel leaves). Accepted, it notes the project's mark, which survives the orchestrator's
+    renew, and answers "Noted. Menkar quits once this project's sessions have ended their turns and
+    finished their renews and starts. Renew now if quitting.md says so, then end your turn." A
+    second call keeps the first mark (`QuitRun.ready`, `src/core/orchestration/quit.ts`).
   - **`trash_files { names }`** (decisions 1.182, 1.254): the orchestrator only, with the mode on,
     for a task's closing step (Claude Code's auto mode refuses `gio trash` as destructive). Each
     name is a file or a real folder of the project's files folder, sent to the system's trash as
@@ -490,8 +499,15 @@ ends a turn. The skills that teach agents to use these tools ship with Menkar as
   "; " join would put another entry before the marker, and not under the `orch:` key, whose
   fallback would leave a stale expiry in the inbox; not held behind a card. Undelivered, it is
   logged and dropped (the away post falls back to the inbox line). A turn only own posts opened —
-  team updates, cache posts and topic-session posts (`ownPost`) — is passed over by `last_reply`
-  and wakes nobody.
+  team updates, cache posts, topic-session posts and quit posts (`ownPost`) — is passed over by
+  `last_reply` and wakes nobody.
+- **The quit posts** (decision 1.258; `docs/orchestration.md`, "Preparing to quit"): "[Menkar]
+  Quit: …" to each orchestrator of a project being prepared (with its counts), to each eligible
+  consultant (without), and Cancel's word to each orchestrator reached. Each goes alone, directly
+  through `wakeTarget`, never through the batcher, the `orch:` key or an inbox; undelivered, it is
+  logged and dropped. Each sets the cache line's stretch mark of the session it reaches
+  (`CacheNudger.markStretch`), so a session that answered it is not asked again by "[Menkar] Cache:"
+  in the same idle stretch.
 - **The topic-session post** (plan 50, block 8, D15): when a topic session is nudged, its
   orchestrator gets "[Menkar] Topic session: ‹name› (topic N: ‹title›, open|closed) has 212K tokens
   and its cache expires at about HH:MM: close the topic or park the session, unless it is still

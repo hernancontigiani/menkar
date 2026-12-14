@@ -331,6 +331,26 @@ describe("the orchestrator's post about a topic session is Menkar's own too", ()
   })
 })
 
+// Plan 51: a Quit post is Menkar's own too; a consultant's "stay" after it is passed over.
+const quitPost = () =>
+  peer(
+    'menkar',
+    '[Menkar] Quit: the human wants to quit Menkar. Your context is 212K tokens and your prompt cache expires at about 15:05. If nothing you hold needs this conversation, renew now with a handoff prompt (renew) that says Menkar is quitting, so the fresh session waits for the human; otherwise answer "stay". (14:55:00)',
+  )
+
+describe("a Quit post is Menkar's own", () => {
+  test("a consultant's stay after a Quit post is passed over", async () => {
+    const file = transcript([
+      user('do it'),
+      assistant([text(REPORT)]),
+      ...quitPost(),
+      assistant('stay'),
+    ])
+    expect(await lastReply(file)).toBe(REPORT)
+    expect(await onlyTeamUpdates(file)).toBe(true)
+  })
+})
+
 describe('the stretch, read back from the transcript', () => {
   test('a team update, then a nudge, as the last turns → nudged', async () => {
     const file = transcript([

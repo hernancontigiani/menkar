@@ -389,6 +389,41 @@ seen one at a time.
 - Settings' Restart now quits every window at once without that question (`quitApp()`, 2026-11-10):
   the same save and hang-up, then the relaunch. Unsaved edits are asked about first, on Settings
   (`docs/preferences.md`).
+  During a preparation to quit it first ends it as the strip's Cancel does.
+- **The quit card** (decisions 1.256 and 1.258, 2026-12-14). A close that ends the app
+  (`closeEndsApp`: on Linux the last window's, on macOS only a noted quit) **with a project to
+  prepare** (`prepareOffered`, the rules in `docs/orchestration.md`, "Preparing to quit") shows
+  "Quit Menkar?" — the running sessions, one name and how many more, and what Prepare does — with
+  **Cancel** (the default, Enter, as today), **Prepare and quit** and **Quit now**. No unsaved
+  question comes first: it is asked once, when the app is about to quit. Any other close shows
+  today's card, Stop and close included. `window:confirm-close` carries the card's variant
+  (`ordinary`, `endsApp`, `preparing`).
+  - **Prepare and quit** cancels the noted quit, so every window stays open and usable, and starts
+    the preparation (`QuitPrep`, `src/main/quit-prep.ts`). A second Prepare while one runs is
+    ignored.
+  - **Quit now** (the card, the preparing card and the strip alike) asks about **every window's**
+    edited files in one question, in the window whose button was pressed (`quitNow` answers
+    `unsaved` and `paths`, the renderer asks, then `quitNow` with `force`); cancelled, nothing
+    happens; otherwise the preparation ends and the app quits as `quitApp()` does, with no relaunch.
+  - **macOS, Cmd+Q with several windows**: one card per noted quit, in the most recently focused
+    window (`quitCardWindow`); another window's close during that quit, while the card is open, is
+    held with no card of its own. The card's answer is the app's.
+  - **While preparing**, a close that ends the app shows "Menkar is preparing to quit": **Keep
+    preparing** (the default; it cancels the noted quit, so a later last-window close on macOS does
+    not quit) and **Quit now**. Only the strip's Cancel ends a preparation.
+- **The strip** (D2, D3): while a preparation runs, every window shows it under its header, above
+  the away and versions strips: "Preparing to quit", one line per project shown (its name and one
+  state, `projectState`; greyed when out, green when ready), "Will be stopped: ‹name› is working"
+  for the working sessions outside the watch, and **Cancel** and **Quit now**. It is the window
+  state's `quitPrep`, redrawn on every change of its facts and every `QUIT_TICK_MS` (30 s) for the
+  time waited.
+- **The auto-quit**: once every project is ready for the settle, the app quits as Quit now does.
+  With edited files anywhere, the strip's heading turns to "Ready to quit: unsaved edits in ‹file›"
+  and the question opens in the most recently focused window (`window:confirm-quit-unsaved`);
+  answered, it quits; cancelled, the preparation goes on and waits for Quit now or Cancel.
+- **Rejected**: a modal card that stays open while preparing (it covers the terminals, and the human
+  must answer a permission card or the orchestrator meanwhile); asking about unsaved edits at
+  Prepare (its Discard discards at once, for a preparation that may last an hour and be cancelled).
 - Projects, groups and membership are saved at once; the layout 500 ms after its last change.
 - **Maximized is remembered** (decision 1.98, 2026-11-12): the window manager's maximize, not full
   screen. Each window's flag is in the layout (`maximized`, `docs/projects.md`), so the last window

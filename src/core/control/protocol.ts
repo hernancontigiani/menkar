@@ -377,6 +377,12 @@ const TOOLS: readonly (Tool & { name: ToolName })[] = [
       "Gives the events Menkar kept for you since you last read them, oldest first, and empties your inbox; the human did not write them. They also reach you with your next prompt. Only the orchestrator, in the orchestration mode; call it when your inbox's last line says to.",
     inputSchema: { type: 'object', properties: {} },
   },
+  {
+    name: 'quit_ready',
+    description:
+      "Tells Menkar your project's sessions are ready for it to quit, after Menkar posted that the human wants to quit: call it once you followed your orchestrator skill's quitting.md, then renew yourself if it says so, or end your turn. Menkar quits once every orchestrator is ready and none of your sessions is mid-turn, mid-renew or starting. Only the orchestrator, while Menkar is preparing to quit.",
+    inputSchema: { type: 'object', properties: {} },
+  },
 ]
 
 // Listed only to a caller some installed agent cannot be reached from by its own messaging.

@@ -40,6 +40,7 @@ const api: MenkarApi = {
     onState: (listener) => subscribe('window:state', listener),
     onConfirmClose: (listener) => subscribe('window:confirm-close', listener),
     onConfirmUnsaved: (listener) => subscribe('window:confirm-unsaved', listener),
+    onConfirmQuitUnsaved: (listener) => subscribe('window:confirm-quit-unsaved', listener),
   },
   files: {
     onUpdate: (listener) => subscribe('file:update', listener),

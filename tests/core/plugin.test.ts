@@ -319,6 +319,33 @@ describe("Menkar's skills plugin", () => {
     expect(context).toContain('`nudge_floor` in `list_sessions`')
   })
 
+  // T20, decisions 1.256 and 1.258 (D8, D12): the procedure for a quit lives in quitting.md. A
+  // session under the floor is left, a warm one over it renews, a cold one renews after the
+  // restart, a working one reaches a safe point first, and the orchestrator calls quit_ready.
+  test('quitting.md says a session under the floor is left, a warm one over it renews, a working one reaches a safe point first, and the orchestrator calls quit_ready', () => {
+    const folder = join(PLUGIN, 'skills', 'orchestrator')
+    const quitting = normalized(readFileSync(join(folder, 'quitting.md'), 'utf8'))
+    expect(quitting).toContain('"[Menkar] Quit:"')
+    expect(quitting).toMatch(/under `nudge_floor`, or a floor of 0\*\*: leave it/)
+    expect(quitting).toMatch(
+      /Over the floor, its `cache` warm with more than five minutes left\*\*: ask it to renew/,
+    )
+    expect(quitting).toMatch(
+      /cold, null, or warm with five minutes or less\*\*: leave it\. It renews first thing after the restart/,
+    )
+    expect(quitting).toMatch(/First, a safe point\.\*\*.*Never ask it to cut work in half/)
+    expect(quitting).toMatch(/Call `quit_ready`, then renew yourself\*\*/)
+    // `list_sessions`' fields look like tool names.
+    const fields = ['with_you', 'context_tokens', 'nudge_floor']
+    const named = toolsNamed(quitting).filter((x) => !fields.includes(x))
+    expect(named).toContain('quit_ready')
+    for (const tool of named) expect(TOOL_NAMES).toContain(tool)
+    expect(normalized(skill('orchestrator').body)).toMatch(
+      /`quitting.md`: a post starting "\[Menkar\] Quit:"/,
+    )
+    expect(readFileSync(join(folder, 'workers.md'), 'utf8')).not.toMatch(/quit/i)
+  })
+
   // D19: a session told that its parent decides is also told the cache line may ask it.
   test("the worker's and the orchestrator's renewing lines name Menkar's cache line", () => {
     expect(normalized(skill('worker').body)).toContain(

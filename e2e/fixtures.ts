@@ -23,7 +23,10 @@ export const CLEARED_SESSION = '9e9e9e9e-0000-4000-8000-0000000000c1'
 // turn) hands task 1 to review waiting on PR approval #436, REVIEW1 (which does not) hands it to
 // the orchestrator's review with the note "ready", SECONDW starts task 2's worker;
 // HUMANBACK clears the human's away state (decision 1.167), HUMANAWAY sets it (decision 1.181);
-// QUESTION asks its parent "Which port should the API use?" and INBOX reads its inbox (1.178).
+// QUESTION asks its parent "Which port should the API use?" and INBOX reads its inbox (1.178);
+// QUITREADY (which ends the turn) says its project is ready to quit (1.258). With
+// FAKE_CLAUDE_PROMPT_TURN, a session started with that first prompt takes its first turn by itself
+// four seconds later, as Claude Code takes the prompt it is started with.
 // Each answer is printed as "TOOL <name>: <text>". The session FAKE_CLAUDE_QUERY names asks the
 // terminal for the cursor's position (CSI 6n) as it starts, as Claude Code queries its terminal.
 // With FAKE_CLAUDE_QUIET it starts with no transcript, as a session stopped before its first turn
@@ -77,6 +80,11 @@ function sessionStart(source, id, transcript) {
 }
 const ownId = at >= 0 ? args[at + 1] : args.includes('--resume') ? args[args.indexOf('--resume') + 1] : null
 if (ownId && process.env.FAKE_CLAUDE_QUERY === ownId) process.stdout.write('\\x1b[6n')
+if (process.env.FAKE_CLAUDE_PROMPT_TURN && args.includes(process.env.FAKE_CLAUDE_PROMPT_TURN))
+  setTimeout(() => turn([
+    { type: 'user', message: { role: 'user', content: process.env.FAKE_CLAUDE_PROMPT_TURN } },
+    { type: 'assistant', message: { role: 'assistant', content: [{ type: 'text', text: 'Waiting for the human.' }] } },
+  ]), 4000)
 // A test's injected defect: a socket listening on loopback, as no process of the app may have.
 if (process.env.FAKE_CLAUDE_LISTEN) require('node:net').createServer().listen(0, '127.0.0.1').unref()
 const teamAt = args.indexOf('--append-system-prompt-file')
@@ -268,6 +276,7 @@ process.stdin.on('data', (d) => {
     ],
     QUESTION: ['ask', { question: 'Which port should the API use?' }],
     INBOX: ['inbox', {}],
+    QUITREADY: ['quit_ready', {}, true],
   }
   for (const [word, [tool, toolArgs, endsTurn]] of Object.entries(calls)) {
     if (!typed.endsWith(word)) continue

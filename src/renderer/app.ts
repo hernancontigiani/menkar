@@ -12,6 +12,12 @@ import type { Reading } from '../core/context/types'
 import { formatClock, formatTime } from '../core/format'
 import type { Key } from '../core/i18n'
 import { presentFolders } from '../core/orchestration/folders'
+import {
+  type CloseCardVariant,
+  QUIT_LINE_KEYS,
+  type QuitLineState,
+  waitedParts,
+} from '../core/orchestration/quit-view'
 import { bannerOf } from '../core/orchestration/readonly'
 import { type ModeRow, modeRows, type RowWeight, rowWeight } from '../core/orchestration/rows'
 import { backgroundable } from '../core/orchestration/team'
@@ -301,6 +307,7 @@ export function buildFrame(): void {
         boardButton(),
         el('div', { class: 'title' }, titleStar(), el('span', { class: 'title-text' }, appName())),
       ),
+      quitStrip(),
       awayBanner(),
       versionsBanner(),
       ...boardFrame(),
@@ -405,8 +412,103 @@ export function render(next: WindowState): void {
   renderContent(next)
   renderNotices(next)
   renderAway(next)
+  renderQuit(next)
   syncTitleBar()
 }
+
+// While Menkar prepares to quit: an amber strip under the header, above the away and versions
+// strips, in every window, with what each project still waits on and the two ways out.
+function quitStrip(): HTMLElement {
+  const cancel = el('button', { class: 'bar-button', id: 'quit-cancel' }, t('dialog.cancel'))
+  cancel.addEventListener('click', () => void act({ type: 'cancelPrepare' }))
+  const now = el('button', { class: 'bar-button', id: 'quit-now' }, t('quit.now'))
+  now.addEventListener('click', () => void quitNowAsking())
+  return el(
+    'div',
+    { id: 'quit-strip', role: 'status', hidden: '' },
+    el(
+      'div',
+      { class: 'quit-body' },
+      el('div', { class: 'quit-heading' }),
+      el('div', { class: 'quit-lines' }),
+      el('div', { class: 'quit-stopped' }),
+    ),
+    el('div', { class: 'quit-buttons' }, cancel, now),
+  )
+}
+
+const quitNames = (name: string, more: number): string =>
+  more > 0 ? t('quit.andMore', { name, n: more }) : name
+
+function quitLineText(state: QuitLineState): string {
+  const key = QUIT_LINE_KEYS[state.kind]
+  switch (state.kind) {
+    case 'unreachable':
+      return translate(key, { name: state.orchestrator })
+    case 'waiting': {
+      const { hours, minutes } = waitedParts(state.waitedMs)
+      const time =
+        hours > 0
+          ? t('quit.hoursMinutes', { h: hours, m: minutes })
+          : t('quit.minutes', { m: minutes })
+      return translate(key, { name: state.orchestrator, time })
+    }
+    case 'blocked':
+    case 'renewing':
+    case 'working':
+      return translate(key, { name: quitNames(state.name, state.more) })
+    default:
+      return translate(key)
+  }
+}
+
+function renderQuit(s: WindowState): void {
+  const strip = $('quit-strip')
+  const prep = s.quitPrep
+  strip.hidden = prep === null
+  if (prep === null) return
+  strip
+    .querySelector('.quit-heading')
+    ?.replaceChildren(
+      prep.unsaved === null
+        ? t('quit.stripHeading')
+        : t('quit.unsavedHeading', { file: prep.unsaved }),
+    )
+  strip
+    .querySelector('.quit-lines')
+    ?.replaceChildren(
+      ...prep.lines.map((line) =>
+        el(
+          'div',
+          { class: 'quit-line', 'data-state': line.state.kind },
+          el('span', { class: 'quit-project' }, line.name),
+          el('span', { class: 'quit-state' }, quitLineText(line.state)),
+        ),
+      ),
+    )
+  const stopped = strip.querySelector<HTMLElement>('.quit-stopped')
+  if (stopped) {
+    stopped.hidden = prep.stopped.length === 0
+    stopped.textContent =
+      prep.stopped.length === 0
+        ? ''
+        : t('quit.willStop', {
+            list: prep.stopped.map((name) => t('quit.working', { name })).join(', '),
+          })
+  }
+}
+
+// Quit now, from the card or the strip: every window's edited files are asked about first, in
+// one question.
+async function quitNowAsking(): Promise<void> {
+  const result = await act({ type: 'quitNow' })
+  if (!result.unsaved || !result.paths) return
+  if (await askUnsaved(result.paths, result.unsaved)) await act({ type: 'quitNow', force: true })
+}
+
+window.menkar.window.onConfirmQuitUnsaved(({ paths, names }) => {
+  void askUnsaved(paths, names).then((go) => act({ type: 'quitUnsavedAnswered', go }))
+})
 
 // While the human is away, an amber strip under the header, across the sidebar and the content.
 // Used while away, it asks whether the human is back, in every window at once.
@@ -2086,7 +2188,48 @@ export async function newWindow(): Promise<void> {
   if (refusal) await showError(t('window.noNewWindow'), refusal)
 }
 
-export async function confirmClose(names: readonly string[]): Promise<void> {
+export async function confirmClose({
+  names,
+  variant,
+}: {
+  readonly names: readonly string[]
+  readonly variant: CloseCardVariant
+}): Promise<void> {
+  if (variant === 'endsApp') {
+    const [first = ''] = names
+    const running =
+      names.length === 1
+        ? t('quit.runningOne', { name: first })
+        : t('quit.runningMany', { n: names.length, name: first, more: names.length - 1 })
+    const answer = await showDialog({
+      heading: t('quit.heading'),
+      body: `${running}\n${t('quit.prepareBody')}`,
+      buttons: [
+        { label: t('dialog.cancel'), value: 'cancel' },
+        { label: t('quit.prepare'), value: 'prepare' },
+        { label: t('quit.now'), value: 'quit', style: 'destructive' },
+      ],
+      defaultValue: 'cancel',
+    })
+    if (answer.value === 'prepare') await act({ type: 'prepareQuit' })
+    else if (answer.value === 'quit') await quitNowAsking()
+    else await act({ type: 'cancelClose' })
+    return
+  }
+  if (variant === 'preparing') {
+    const answer = await showDialog({
+      heading: t('quit.preparingHeading'),
+      body: t('quit.preparingBody'),
+      buttons: [
+        { label: t('quit.keepPreparing'), value: 'keep' },
+        { label: t('quit.now'), value: 'quit', style: 'destructive' },
+      ],
+      defaultValue: 'keep',
+    })
+    if (answer.value === 'quit') await quitNowAsking()
+    else await act({ type: 'keepPreparing' })
+    return
+  }
   const answer = await showDialog({
     heading: t('window.stopHeading', { n: names.length }),
     body: `${names.join(', ')}\n\n${t('window.stopBody')}`,

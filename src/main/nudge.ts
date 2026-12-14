@@ -231,6 +231,11 @@ export class CacheNudger {
     return awayToolSentence(session.tokens)
   }
 
+  // Another of Menkar's posts asked this stretch already: no cache post follows it.
+  markStretch(session: string): void {
+    this.marks.set(session, true)
+  }
+
   forget(session: string): void {
     this.marks.delete(session)
     this.scanned.delete(session)

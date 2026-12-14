@@ -132,6 +132,7 @@ export function darwinOver(deps: DarwinDeps): Platform {
     titleBarOverlay: ({ height }) => ({ height }),
     recolorTitleBar: () => {},
     appMovable: true,
+    system: 'darwin',
     sounds: SOUNDS,
     playSound: play,
     monospaceFonts: (asking) => fontsFromWindow(asking),
