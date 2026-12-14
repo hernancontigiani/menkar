@@ -354,3 +354,10 @@ no team post reads nothing. A team update is a user line with `origin.kind` `pee
   `menkar:orchestrator`, `menkar:worker`, `menkar:distill` and `menkar:specialize`.
     resuming, the cap, experts with several tasks; the worker's skill: an expert's skill it loads
     is read only, its lesson goes in the report (one maintainer per skill, 1.119).
+
+## The shape
+
+> Left on 2026-12-14: a worker ends when its last open task closes, whatever its name (decision 1.253, task 341).
+  - **`task_close`'s worker** (decision 1.120): the worker started for that task — the
+    orchestrator's child, no role, named `<project>-t<N>` for it (`hideOnClose`) — is stopped after
+    its turn, as parking does, and hidden.

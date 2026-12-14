@@ -506,9 +506,15 @@ away when its task closes. Pure rules in `src/core/orchestration/workers.ts`; ma
   session in a tab after the orchestrator's; without the focus,
   `--resume` of the same id, the optional prompt as its first message (as `start_session` passes
   one). The parked mark goes, and the row shows again.
-- **Closing a task** (`task_close`, `hideOnClose`): the worker started for that task — the
-  orchestrator's child, no role, named for that task's number — is stopped after its turn and
-  hidden at once. Any other assignee is left as it is.
+- **Closing a task** (`task_close`, `workerDone`; decision 1.253, the human, 2026-12-14): when its
+  assignee is a worker and that was its last open task, the worker is stopped after its turn and
+  hidden at once, whatever its name: one resumed for a second task, or started under a name of its
+  own, ends the same way. A worker that still holds another open task keeps running; experts,
+  consultants and topic sessions are left as they are.
+- **At start** (`reopen`'s `workDone`, 1.253): a saved background tab of a worker that has had
+  tasks and has none open is neither restored nor started; the session stays a member. A worker
+  handed in that never had a task keeps its background tab, and a pinned tab is the human's and
+  reopens.
 - **The cap** (`workers_cap`, `atCap`, `capRefusal`): a whole number from 1 per project, absent for
   any number. It counts the running workers, in the background too: closing a worker's tab sends it
   to the background and frees no slot; parked and stopped ones have no tab and don't count. A

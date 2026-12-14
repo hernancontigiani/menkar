@@ -270,6 +270,67 @@ test('a relaunch reopens a background worker in the background, running with its
   }
 })
 
+// Decision 1.253: a worker whose tasks are all closed has no work left; its saved background tab is
+// neither reopened nor started, and the session stays a member.
+test('a relaunch does not reopen the background tab of a worker whose tasks are all closed', async () => {
+  const { launched, page, home, argLines } = await open()
+  let next: ElectronApplication | undefined
+  try {
+    const { worker } = await startWorker(page, home, argLines)
+    const projectsFile = join(launched.root, 'config', 'menkar', 'projects.json')
+    const saved = () => JSON.parse(readFileSync(projectsFile, 'utf8'))
+    await expect.poll(() => JSON.stringify(saved().windows)).toContain('"place":"background"')
+    await launched.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.close())
+    await clickToClose(page, page.locator('.dialog button', { hasText: 'Stop and close' }))
+    await expect.poll(() => launched.app.windows().length).toBe(0)
+    await launched.app.close()
+    expect(JSON.stringify(saved().windows)).toContain('"place":"background"')
+    const at = '2026-12-13T10:00:00.000-03:00'
+    const done = (number: number) => ({
+      number,
+      title: `Task ${number}`,
+      assignee: worker,
+      star: false,
+      state: 'done',
+      steps: [],
+      step: 0,
+      note: '',
+      created: at,
+      updated: at,
+      closed: at,
+    })
+    writeFileSync(
+      join(launched.root, 'config', 'menkar', 'tasks.json'),
+      JSON.stringify({
+        version: 1,
+        projects: { [CLIENT_WORK]: { next: 3, tasks: [done(1), done(2)] } },
+      }),
+    )
+    const before = argLines().length
+    const executable = process.env.MENKAR_E2E_EXECUTABLE
+    next = await _electron.launch(
+      executable
+        ? { executablePath: executable, args: [...WINDOW_SWITCHES], env: { ...launched.env } }
+        : { args: [...WINDOW_SWITCHES, '.'], env: { ...launched.env } },
+    )
+    const again = await next.firstWindow()
+    await expect
+      .poll(() => argLines().slice(before), { timeout: 15_000 })
+      .toContainEqual(expect.stringContaining(`--resume ${SESSION}`))
+    await expect(again.locator('#tab-strip .tab')).toHaveCount(1)
+    expect((await tabsOf(again)).flatMap((t) => t.panes.map((p) => p.sessionId))).toEqual([SESSION])
+    await new Promise((resolve) => setTimeout(resolve, 2000))
+    expect(argLines().slice(before).join('\n')).not.toContain(worker)
+    expect(saved().projects[0]?.members).toContain(worker)
+  } finally {
+    if (next) {
+      await endSessions(next)
+      await next.close().catch(() => undefined)
+    }
+    await launched.close().catch(() => undefined)
+  }
+})
+
 const setScheme = async (page: Page, scheme: 'dark' | 'light') => {
   await page.evaluate(
     async ([s, theme]) => {

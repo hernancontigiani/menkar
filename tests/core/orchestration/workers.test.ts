@@ -2,18 +2,18 @@
 // cap on how many run at once; experts, consultants and sessions the human started are never
 // counted.
 import { describe, expect, test } from 'vitest'
-import type { Task } from '../../../src/core/orchestration/tasks'
+import type { Task, TaskState } from '../../../src/core/orchestration/tasks'
 import {
   atCap,
   backgroundable,
   capRefusal,
   capTool,
-  hideOnClose,
   isWorker,
   mayPark,
   startName,
   startsWorker,
   type WorkerTeam,
+  workerDone,
   workerName,
 } from '../../../src/core/orchestration/workers'
 
@@ -172,35 +172,38 @@ describe('parking', () => {
   })
 })
 
-// Decision 1.120: a closed task's worker is hidden at once, only when it is the orchestrator's
-// child named for that very task.
-describe('closing hides only the task worker', () => {
+// Decision 1.253: a worker's work is over when every task it has had is closed, whatever its name;
+// closing its last one ends it, and its saved background tab is not restored.
+describe('a worker with no work left', () => {
   const team: WorkerTeam = {
     orchestrator: 'O',
-    parents: { a: 'O', b: 'O', c: 'O', d: 'O' },
-    roles: { d: 'Fabric expert' },
+    parents: { w: 'O', e: 'O', t: 'O' },
+    roles: { e: 'Fabric expert' },
+    topicSessions: { t: 4 },
   }
-  const names: Record<string, string> = {
-    a: 'p-t42',
-    b: 'controlplane',
-    c: 'p-t41',
-    d: 'p-t42',
-    h: 'p-t42',
-  }
-  const nameOf = (id: string) => names[id] ?? id
+  const task = (assignee: string, state: TaskState) => ({ assignee, state })
 
   test.each([
-    ['a', true],
-    ['b', false],
-    ['c', false],
-    ['d', false],
-    ['h', false],
-  ])('task 42 of "P", assignee %s → %s', (assignee, hide) => {
-    expect(hideOnClose(team, 'P', { number: 42, assignee }, nameOf)).toBe(hide)
+    // The case of task 341: resumed for a second task after the first closed, then that closed.
+    ['a worker whose two tasks are done', 'w', [task('w', 'done'), task('w', 'done')], true],
+    [
+      'a worker with one done and one dropped',
+      'w',
+      [task('w', 'done'), task('w', 'dropped')],
+      true,
+    ],
+    ['a worker still holding an open task', 'w', [task('w', 'done'), task('w', 'queued')], false],
+    ['a worker whose only task is to review', 'w', [task('w', 'to review')], false],
+    ['a worker that never had a task (handed in)', 'w', [task('x', 'done')], false],
+    ['an expert whose tasks are done', 'e', [task('e', 'done')], false],
+    ['a topic session whose tasks are done', 't', [task('t', 'done')], false],
+    ['a session the human started', 'h', [task('h', 'done')], false],
+  ])('%s → %s', (_what, id, tasks, done) => {
+    expect(workerDone(team, id, tasks)).toBe(done)
   })
 
-  test('an unassigned task hides nothing', () => {
-    expect(hideOnClose(team, 'P', { number: 42 }, nameOf)).toBe(false)
+  test('with the mode off nothing is a worker', () => {
+    expect(workerDone({ ...team, orchestrator: null }, 'w', [task('w', 'done')])).toBe(false)
   })
 })
 
@@ -248,8 +251,8 @@ describe('a topic session', () => {
     expect(atCap(team, new Set(['O', 'T', 'W']))).toBe(true)
   })
 
-  test('not hidden when a task named after it closes', () => {
-    expect(hideOnClose(team, 'P', { number: 4, assignee: 'T' }, () => 'p-t4')).toBe(false)
+  test('not put away when its tasks are closed', () => {
+    expect(workerDone(team, 'T', [{ assignee: 'T', state: 'done' }])).toBe(false)
   })
 
   test('parked by the orchestrator with no task; by nobody else', () => {

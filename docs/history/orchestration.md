@@ -495,3 +495,10 @@ something and when the human wants to discuss a topic; everything else — a tur
   "with you", `parked`, `workers_cap` (decision 1.118) and the added `folders` (decision 1.124) — and `topics_collapsed`,
   the human, who gives it a role or keeps it a worker.
   `other` do not qualify.
+
+## Workers per task
+
+> Left on 2026-12-14: a worker ends when its last open task closes, whatever its name; a leftover background tab is dropped at start (decision 1.253, task 341).
+- **Closing a task** (`task_close`, `hideOnClose`): the worker started for that task — the
+  orchestrator's child, no role, named for that task's number — is stopped after its turn and
+  hidden at once. Any other assignee is left as it is.

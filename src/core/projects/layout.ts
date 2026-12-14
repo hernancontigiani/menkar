@@ -2,6 +2,7 @@ import type { Key } from '../i18n'
 import {
   addMember,
   type Orientation,
+  type Project,
   type Projects,
   projectOf,
   type SavedTab,
@@ -537,6 +538,9 @@ export interface ReopenOptions {
   readonly reopenTabs: boolean
   readonly isFile: (path: string) => boolean
   readonly newId: () => string
+  // A worker with no work left (decision 1.253): its saved background tab would start it again,
+  // running with no task in a tab nobody sees.
+  readonly workDone: (project: Project, sessionId: string) => boolean
 }
 
 // What reopens on start, from the saved windows as the file had them.
@@ -564,7 +568,8 @@ export function reopen(projects: Projects, options: ReopenOptions): Layout {
     const tabs: Tab[] = []
     for (const [projectId, list] of Object.entries(isObject(raw.tabs) ? raw.tabs : {})) {
       if (!exists.has(projectId) || taken.has(projectId) || !Array.isArray(list)) continue
-      const members = new Set(projects.projects.find((p) => p.id === projectId)?.members ?? [])
+      const project = projects.projects.find((p) => p.id === projectId)
+      const members = new Set(project?.members ?? [])
       for (const saved of list) {
         if (!isObject(saved)) continue
         if (Array.isArray(saved.panes)) {
@@ -574,6 +579,12 @@ export function reopen(projects: Projects, options: ReopenOptions): Layout {
             )
             .slice(0, MAX_PANES)
           if (panes.length === 0) continue
+          if (
+            saved.place === 'background' &&
+            project &&
+            panes.every((id) => options.workDone(project, id))
+          )
+            continue
           for (const id of panes) placed.add(id)
           const orientation: Orientation =
             saved.orientation === 'vertical' ? 'vertical' : 'horizontal'

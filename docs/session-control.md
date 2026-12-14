@@ -202,9 +202,9 @@ ends a turn. The skills that teach agents to use these tools ship with Menkar as
     in the background, any other session in a tab after the orchestrator's; not selected, as
     `--resume <id>`, the prompt as its first
     message; its parked mark goes. A worker is refused at the cap, as `start_session` is.
-  - **`task_close`'s worker** (decision 1.120): the worker started for that task — the
-    orchestrator's child, no role, named `<project>-t<N>` for it (`hideOnClose`) — is stopped after
-    its turn, as parking does, and hidden.
+  - **`task_close`'s worker** (decisions 1.120 and 1.253): when the assignee is a worker and the
+    task was its last open one, whatever its name (`workerDone`), it is stopped after its turn, as
+    parking does, and hidden.
   - **`set_workers_cap { cap }`** (decision 1.123): the orchestrator only, with the mode on; a whole
     number from 1, or null or absent for any number (`capTool`). The orchestrator's skill calls it
     only when the human asks explicitly.
