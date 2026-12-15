@@ -182,3 +182,22 @@ PID; `/tmp/.cursor/<slug>/` and `/tmp/cursor-askpass-*.sock` the run made remove
 
 > Left on 2026-12-13: `list_sessions` lists the running sessions by default; a stopped one comes with `all: true` (decisions 1.247 to 1.249).
 | The context reading: the tokens of the last step over the model's `limit.context` as Menkar's own OpenCode server gives it (`GET /api/model` for the session's folder), a model defined only in the user's config included; on 2.5.1 a folder's first list is empty and is asked for again; back after a restart of Menkar with no turn ending; a stopped session keeps its figure in `list_sessions` while Menkar runs | measured 2.5.1 and 2.3.0 (`usage.spec.ts`, `worker.spec.ts`) | `docs/context.md` |
+
+## Cursor — validated at 2026.11.13-eacade1 (2026-11-24), owner: `cursor`
+
+> Left on 2026-12-15: task 226's re-check passed every point but the orchestrator and `/summarize`.
+**Not checked on 2026.11.13-eacade1** (task 226, `cursor`'s real check of 2026-11-24, stopped when
+the human's Cursor Free plan ran out of requests; re-checked after the plan resets on 2026-12-14,
+task 226):
+- **Cursor as the orchestrator**, woken through its waker, and how often it restarts: until it
+  passes, the descriptor says `orchestrates: false` and the mode's card does not offer Cursor as
+  the orchestrator (1.216);
+- a held message going once the box is emptied (the limit screen left the refused prompt in the
+  box, a draft);
+- `/summarize` on a resumed pane retelling the whole team block (not conclusive);
+- `/resume` followed by the tab (not conclusive, as `/new` was not followed then);
+- the "Run this MCP tool?" card's screen, for `tests/data/agents/cursor/screens.json` (read as
+  blocked, its text not kept);
+- `/new` followed by the tab, and the idle wake's restart, after task 227's fixes (the chats found
+  under Cursor's config folder; restarts spaced) and task 228's (a resume with no `--add-dir`):
+  covered by the stand-in only.

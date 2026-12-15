@@ -41,6 +41,9 @@ export const RESULT_FILES: readonly string[] = [
   'worker.txt',
   'waker.txt',
   'alone-card.txt',
+  'alone-screen-limit.txt',
+  'waker-screen-limit.txt',
+  'worker-screen-limit.txt',
   'alone-orch.txt',
   'starts.txt',
   'waker-starts.txt',
@@ -68,6 +71,56 @@ export const CURSOR = realpathSync(
 const AUTH = join(homedir(), '.config', 'cursor', 'auth.json')
 
 export const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
+
+// Cursor's screen once the login's requests are spent: "You've hit your free requests limit" on the
+// first refused turn, "Error: You've hit your usage limit" after. Every turn then ends in an error
+// and the refused prompt goes back in the box, so the checks after it would fail for that reason.
+const LIMIT = /hit your (free requests |usage )?limit/i
+export class CursorLimit extends Error {
+  constructor(readonly screen: string) {
+    super("Cursor's requests limit reached: the probe stopped")
+  }
+}
+export async function stopAtLimit(team: Team) {
+  const screen = await team.screen()
+  if (LIMIT.test(screen)) throw new CursorLimit(screen)
+}
+// Polls f until it holds or ms pass, stopping the probe at Cursor's limit screen.
+export async function until(
+  team: Team,
+  f: () => boolean | Promise<boolean>,
+  ms: number,
+): Promise<boolean> {
+  const end = Date.now() + ms
+  while (Date.now() < end) {
+    if (await f()) return true
+    await stopAtLimit(team)
+    await sleep(500)
+  }
+  return false
+}
+// A probe's PASS/FAIL lines, written as they come; at the limit, one STOPPED line and the screen.
+export function checker(probe: string) {
+  const lines: string[] = []
+  const write = () => writeFileSync(join(RUN, `${probe}-results.txt`), `${lines.join('\n')}\n`)
+  return {
+    check(name: string, ok: boolean, detail = '') {
+      const line = `${ok ? 'PASS' : 'FAIL'} ${name}${detail ? ` — ${detail}` : ''}`
+      lines.push(line)
+      write()
+      console.log(line)
+    },
+    stopped(e: unknown) {
+      if (!(e instanceof CursorLimit)) return
+      writeFileSync(join(RUN, `${probe}-screen-limit.txt`), e.screen)
+      lines.push(
+        `STOPPED at Cursor's requests limit; the checks not listed above were not run (${probe}-screen-limit.txt)`,
+      )
+      write()
+      console.log(lines.at(-1))
+    },
+  }
+}
 const slug = (p: string) =>
   p
     .replace(/[^a-zA-Z0-9]/g, '-')
@@ -245,7 +298,12 @@ export type Team = Awaited<ReturnType<typeof launchTeam>>
 
 // The user texts and tool calls of a transcript, flat.
 export function flat(lines: Record<string, unknown>[]) {
-  const out: { role: string; text?: string; tool?: string; input?: unknown }[] = []
+  const out: {
+    role: string
+    text?: string | undefined
+    tool?: string | undefined
+    input?: unknown
+  }[] = []
   for (const l of lines) {
     const role = String(l.role ?? l.type)
     const content = (l.message as { content?: unknown[] } | undefined)?.content ?? []
