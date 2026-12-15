@@ -5,9 +5,9 @@ import { spawnSync } from 'node:child_process'
 import { cpSync, existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
-import { shellQuote } from '../../../src/core/command'
 import { writeSessionSettings } from '../../../src/core/context/settings'
 import { sessionStartsDir, sessionsDir } from '../../../src/core/context/statusline'
+import { shellQuote } from '../../../src/core/shell'
 
 vi.mock('../../../src/core/paths', async (original) => {
   const paths = await original<typeof import('../../../src/core/paths')>()

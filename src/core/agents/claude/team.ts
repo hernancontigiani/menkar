@@ -1,4 +1,4 @@
-import { shellQuote } from '../../command'
+import { shellQuote } from '../../shell'
 import { claudeVersion, TEAM_FLOOR, teamFlagsAllowed } from '../../team/version'
 import type { TeamDelivery } from '../types'
 

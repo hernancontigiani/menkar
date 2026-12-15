@@ -1,4 +1,4 @@
-import { shellQuote } from '../../command'
+import { shellQuote } from '../../shell'
 import type { Launcher, LaunchFile } from '../types'
 import { mcp, type PluginHooks, pluginFiles, pluginFolder } from './mcp'
 import { preCompact, sessionStart } from './team'

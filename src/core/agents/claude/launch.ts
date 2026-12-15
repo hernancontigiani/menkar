@@ -1,4 +1,4 @@
-import { shellQuote } from '../../command'
+import { shellQuote } from '../../shell'
 import type { Launcher, Namer } from '../types'
 import { mcp } from './mcp'
 import { team } from './team'

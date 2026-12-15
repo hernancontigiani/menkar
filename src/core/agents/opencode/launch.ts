@@ -1,4 +1,4 @@
-import { shellQuote } from '../../command'
+import { shellQuote } from '../../shell'
 import type { Launcher, Namer } from '../types'
 
 // The title is given when Menkar creates the session on its server, before the TUI starts.

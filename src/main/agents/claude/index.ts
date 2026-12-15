@@ -1,4 +1,4 @@
-import { sessionSettingsFile } from '../../context'
+import { sessionSettingsFile } from '../../session-settings'
 import type { MainAgentKit } from '../types'
 import { inbox } from './inbox'
 import { remote } from './remote'

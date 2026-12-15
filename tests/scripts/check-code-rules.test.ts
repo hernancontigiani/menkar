@@ -1,5 +1,11 @@
 import { describe, expect, test } from 'vitest'
-import { findViolations, overAllowed, readRoster } from '../../scripts/check-code-rules.mjs'
+import {
+  findCycles,
+  findViolations,
+  loadImports,
+  overAllowed,
+  readRoster,
+} from '../../scripts/check-code-rules.mjs'
 
 const rules = (file: string, source: string) => findViolations(file, source).map((v) => v.rule)
 
@@ -278,5 +284,66 @@ describe('the agent rules', () => {
     expect(
       overAllowed(found, { 'src/core/a.ts': { 'time-outside-clock': { count: 1, reason: 'x' } } }),
     ).toEqual([{ file: 'src/core/a.ts', rule: 'time-outside-clock', count: 1, allowed: 0 }])
+  })
+})
+
+// A kit that imports shared machinery from a module that asks the registry loads half-built.
+describe('the import-cycle rule', () => {
+  const known = new Set([
+    'src/core/a.ts',
+    'src/core/b.ts',
+    'src/core/dir/index.ts',
+    'src/core/t.ts',
+  ])
+  const imports = (source: string) => loadImports('src/core/a.ts', source, known)
+
+  test('reads the relative imports that run at load, resolved to tree paths', () => {
+    expect(
+      imports(
+        [
+          "import { b } from './b'",
+          "export { c } from './dir'",
+          "import './t.ts'",
+          "import { join } from 'node:path'",
+          "import { gone } from './missing'",
+        ].join('\n'),
+      ),
+    ).toEqual(['src/core/b.ts', 'src/core/dir/index.ts', 'src/core/t.ts'])
+  })
+
+  test('leaves out what is erased or runs later', () => {
+    expect(
+      imports(
+        [
+          "import type { B } from './b'",
+          "import { type B2 } from './b'",
+          "export type { T } from './t'",
+          "const d = await import('./dir')",
+        ].join('\n'),
+      ),
+    ).toEqual([])
+    expect(imports("import { type B, b } from './b'")).toEqual(['src/core/b.ts'])
+  })
+
+  test('finds a cycle in core or main, once per tangle, as one real loop', () => {
+    const graph = new Map([
+      ['src/core/a.ts', ['src/core/b.ts']],
+      ['src/core/b.ts', ['src/core/c.ts']],
+      ['src/core/c.ts', ['src/core/a.ts', 'src/core/b.ts']],
+      ['src/main/x.ts', ['src/main/x.ts']],
+      ['src/main/y.ts', ['src/core/a.ts']],
+    ])
+    expect(findCycles(graph)).toEqual([
+      ['src/core/a.ts', 'src/core/b.ts', 'src/core/c.ts', 'src/core/a.ts'],
+      ['src/main/x.ts', 'src/main/x.ts'],
+    ])
+  })
+
+  test("the renderer's hub is out of its scope", () => {
+    const graph = new Map([
+      ['src/renderer/app.ts', ['src/renderer/tabs.ts']],
+      ['src/renderer/tabs.ts', ['src/renderer/app.ts']],
+    ])
+    expect(findCycles(graph)).toEqual([])
   })
 })

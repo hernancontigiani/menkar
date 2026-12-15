@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { shellQuote } from '../../command'
 import { log } from '../../log'
+import { shellQuote } from '../../shell'
 import type { LaunchFile, TeamDelivery } from '../types'
 import { readUserConfig, tomlString } from './config'
 

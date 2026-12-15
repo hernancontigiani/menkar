@@ -19,3 +19,5 @@ export function overAllowed(
   violations: Violation[],
   allowed: Readonly<Record<string, Readonly<Record<string, Allowance>>>>,
 ): { file: string; rule: string; count: number; allowed: number }[]
+export function loadImports(file: string, source: string, known: ReadonlySet<string>): string[]
+export function findCycles(graph: ReadonlyMap<string, readonly string[]>): string[][]
