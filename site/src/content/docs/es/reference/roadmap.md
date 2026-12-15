@@ -7,7 +7,7 @@ sidebar:
 
 Nada de esto está todavía en la versión actual.
 
-## Usar Menkar en macOS
+## Usar Menkar en una Mac sin la etiqueta de experimental
 
-Después de la 1.0, Menkar llega a macOS como una versión experimental: probada automáticamente en
-las máquinas de GitHub, no en una Mac real, y sin firmar, así que la primera vez la abrís a mano.
+La versión para Mac deja de ser experimental cuando pasa sus pruebas en una Mac real. Hasta entonces
+se prueba solo en las máquinas de GitHub.

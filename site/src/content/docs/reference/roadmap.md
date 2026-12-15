@@ -7,7 +7,7 @@ sidebar:
 
 None of this is in the current release yet.
 
-## Run Menkar on macOS
+## Use Menkar on a Mac without the experimental label
 
-After 1.0, Menkar comes to macOS as an experimental build: tested automatically on GitHub's
-machines, not on a real Mac, and unsigned, so you open it by hand the first time.
+The Mac build stops being experimental once it passes its checks on a real Mac. Until then it is
+tested on GitHub's machines alone.

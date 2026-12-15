@@ -39,7 +39,7 @@ y después `?` lista todos los comandos.
 | Agrandar el panel a toda la pestaña, y volver | `Ctrl+B` y después `z` |
 | Ir a la pestaña siguiente o a la anterior | `Ctrl+Tab`, `Ctrl+Shift+Tab` |
 | Ir a la pestaña 1 a 9 | `Ctrl+B` y después el número |
-| Saltar a una sesión del proyecto | `Ctrl+Shift+K` |
+| Saltar a una sesión del proyecto | `Ctrl+Shift+K` (`Cmd+Shift+K` en una Mac) |
 | Saltar a cualquier pestaña de cualquier ventana, por nombre o estado | `Ctrl+B` y después `g` |
 
 Todas las teclas están en [Atajos de teclado](/menkar/es/reference/shortcuts/).

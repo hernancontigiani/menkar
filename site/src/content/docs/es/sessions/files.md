@@ -7,25 +7,25 @@ sidebar:
 
 ## Abrí un archivo en una pestaña
 
-- Elegí :ui[menu.openFile] en el menú :ui[header.new] del encabezado, o apretá `Ctrl+Shift+O`, y
+- Elegí :ui[menu.openFile] en el menú :ui[header.new] del encabezado, o apretá `Ctrl+Shift+O` (`Cmd+O` en una Mac), y
   escribí la ruta del archivo o buscalo.
-- `Ctrl+clic` en una ruta que una sesión imprimió en su terminal. El texto y el Markdown se abren
+- `Ctrl+clic` (`Cmd+clic` en una Mac) en una ruta que una sesión imprimió en su terminal. El texto y el Markdown se abren
   en una pestaña; las carpetas, imágenes y PDF se abren con la aplicación del sistema.
-  `Ctrl+Shift+clic` siempre abre la aplicación del sistema.
+  `Ctrl+Shift+clic` (`Cmd+Shift+clic` en una Mac) siempre abre la aplicación del sistema.
 - Desde una terminal, con Menkar abierto:
 
   ```sh
   menkar open notes.md src/app.ts
   ```
 
-Una pestaña de archivo colorea el código. Editalo y apretá `Ctrl+S`, o hacé clic en
+Una pestaña de archivo colorea el código. Editalo y apretá `Ctrl+S` (`Cmd+S` en una Mac), o hacé clic en
 :ui[files.save]. Si el archivo cambia en el disco mientras tenés cambios sin guardar, elegí
 :ui[files.reload] o :ui[files.keepMine]. Los archivos propios de Claude Code, en `~/.claude`, se
 abren en solo lectura.
 
 ## Previsualizá Markdown
 
-En la pestaña de un archivo Markdown, hacé clic en :ui[files.preview] o apretá `Ctrl+Shift+V`. La
+En la pestaña de un archivo Markdown, hacé clic en :ui[files.preview] o apretá `Ctrl+Shift+V` (`Cmd+Shift+V` en una Mac). La
 vista previa se abre en una pestaña propia y sigue tus cambios.
 
 ![](shot:markdown-preview)

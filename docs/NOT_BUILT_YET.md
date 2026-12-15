@@ -124,10 +124,10 @@ partial catalog is acceptable or `check-i18n` holds it to complete like Spanish.
 
 ### Native Windows
 
-Menkar ships for Linux only: a release states Linux's `.deb` and `.rpm`, and people install them
-where they like. **WSL2 is neither tested nor promised** (the human, 2026-11-19, decision 1.190).
-A Windows port is a second platform to build, package and check by hand before every release, with
-no user asking for it yet.
+Menkar ships for Linux, a `.deb` and an `.rpm`, and for macOS on Apple silicon, an experimental
+`.dmg` (decision 1.233). **WSL2 is neither tested nor promised** (the human, 2026-11-19, decision
+1.190). A Windows port is a third platform to build, package and check by hand before every
+release, with no user asking for it yet.
 
 What it would take, from the Linux-only pieces found on 2026-11-09 (not exhaustive):
 
@@ -150,18 +150,49 @@ What it would take, from the Linux-only pieces found on 2026-11-09 (not exhausti
   are checked by hand there; the UI itself is Electron's Chromium everywhere.
 
 **Trigger:** users ask for it. First question: the shell of Menkar's terminals on Windows (Git
-Bash, PowerShell or WSL), and whether every platform-specific call goes behind one module per
-concern, with a code-rules check that keeps new Linux-only calls out of shared code.
+Bash, PowerShell or WSL). What differs per system already goes behind `Platform`
+(`src/main/platform/`), with a code-rules check, so Windows would be a third implementation of it.
 
 ### ARM packages
 
-A release builds Linux x64 alone: one `.deb` and one `.rpm` for `amd64`/`x86_64`, on one Ubuntu
-runner. An `arm64` build would be a second architecture on every release: an ARM runner or a
-cross-build, node-pty and better-sqlite3 rebuilt for it, both packages checked and installed on it,
-and the package service carrying both.
+A release builds its Linux packages for x64 alone: one `.deb` and one `.rpm` for
+`amd64`/`x86_64`, on one Ubuntu runner. An `arm64` build would be a second architecture on every
+release: an ARM runner or a cross-build, node-pty and better-sqlite3 rebuilt for it, both packages
+checked and installed on it, and the package service carrying both.
 
 **Trigger:** a user asks for it. First question: an ARM runner on GitHub's free plan, or a
 cross-build on the x64 one, and which machine checks the result by hand before a release.
+
+### Intel Macs
+
+The `.dmg` is built for Apple silicon alone (decision 1.233). An Intel build would be a second set
+of macOS jobs on every pull request and release, and a second Mac on EC2 for the day on a real Mac.
+GitHub ends its Intel macOS runners in August 2027, Homebrew stops on Intel in September 2027, and
+macOS 26 is the last system for Intel Macs.
+
+**Trigger:** a user asks for it. First question: whether GitHub still offers an Intel runner then,
+and which Intel Mac checks the build by hand before a release.
+
+### Signing and notarizing the `.dmg`
+
+The `.dmg` is signed ad hoc (decision 1.233), so macOS refuses it the first time and the person
+allows it under Privacy & Security. A Developer ID signature and Apple's notarization need Apple's
+Developer Program: 99 USD a year, an account in the human's name, and a certificate among the
+repository's secrets.
+
+**Trigger:** the day on a real Mac brings the choice back to the human, with whether an app signed
+ad hoc shows notifications; or a user will not open an app Apple has not notarized. First question:
+whether the human enrols in Apple's program.
+
+### Homebrew
+
+A cask would install and update Menkar with `brew install --cask`. Homebrew's official list takes no
+app that fails Gatekeeper's check, and announced disabling those in September 2026, so a `.dmg`
+signed ad hoc cannot go there. Whether a tap of our own could carry it was not found in Homebrew's
+documentation.
+
+**Trigger:** the `.dmg` is notarized (the entry above) and a user asks for it. First question: the
+official list or a tap of our own.
 
 ### Ending what outlives a hang-up on Windows
 
@@ -322,6 +353,18 @@ Unknown until tried with two real accounts: whether every local resume shows the
 closed, and reports what the saved tabs did; and the human will pass a package they know that
 eases switching accounts, to be analysed for making the switch smoother in Menkar. First question:
 what the package does and whether any of it writes under `~/.claude` (a decision for the human).
+
+### One shared schema check for the agents' usage caches
+
+The Codex, Cursor and OpenCode kits each keep a SQLite cache of their usage and each repeat the same
+schema check and rebuild (`schema()` and `rebuild()` in `src/core/agents/{codex,cursor,opencode}/usage.ts`):
+drop every table and recreate when the stored schema version differs. It is not per-agent behaviour,
+so it could live in shared code without the coupling between kits that 1.135 rules out. Found by a
+duplicate scan on 2026-12-15; three short copies that work are not worth a change of their own.
+
+**Trigger:** a fourth agent's kit needs a usage cache, or the rebuild's behaviour has to change (a
+migration instead of a drop, a file from a newer app left untouched). First question: does the
+shared piece take the schema and version as data, and nothing else?
 
 ### A faster Usage report with categories
 

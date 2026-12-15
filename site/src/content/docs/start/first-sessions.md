@@ -10,7 +10,7 @@ empty: fill it from the sessions your agents already have, or start new ones.
 
 ## Add a session you already have
 
-1. Click :ui[sidebar.addSession] at the foot of the sidebar, or press `Ctrl+Shift+F`.
+1. Click :ui[sidebar.addSession] at the foot of the sidebar, or press `Ctrl+Shift+F` (`Cmd+Shift+F` on a Mac).
 2. On :ui[add.existing], find the session: every session your agents have on this computer is
    listed by folder. Type in the search box to filter.
 3. Click :ui[add.add]. A session another project holds offers to move it from that project
@@ -20,7 +20,7 @@ empty: fill it from the sessions your agents already have, or start new ones.
 
 ## Start a new session
 
-1. Choose :ui[menu.newSession] in the header's :ui[header.new] menu, or press `Ctrl+Shift+T`. :ui[sidebar.addSession] opens
+1. Choose :ui[menu.newSession] in the header's :ui[header.new] menu, or press `Ctrl+Shift+T` (`Cmd+T` on a Mac). :ui[sidebar.addSession] opens
    on :ui[add.new].
 2. Pick the agent. One that is not installed is greyed out.
 3. Pick the folder the session works in, or :ui[add.anotherFolder] for one not listed.

@@ -5,7 +5,7 @@ sidebar:
   order: 1
 ---
 
-Hacé clic en :ui[header.settings] en el encabezado, o apretá `Ctrl+,`. La configuración se abre en
+Hacé clic en :ui[header.settings] en el encabezado, o apretá `Ctrl+,` (`Cmd+,` en una Mac). La configuración se abre en
 una ventana propia, con sus secciones a la izquierda. Un cambio llega a todas las ventanas a la
 vez.
 
@@ -24,7 +24,9 @@ Abrí :ui[settings.section.appearance].
 | :ui[prefs.interfaceSize] | De 90 % a 150 %, para el texto y los controles de Menkar; las terminales mantienen el tamaño de su fuente |
 | :ui[prefs.font] | Cualquier fuente monoespaciada instalada, y su tamaño, para las terminales y el editor de archivos |
 
-Cuántas líneas guarda una terminal para volver atrás está en :ui[settings.section.terminal].
+Cuántas líneas guarda una terminal para volver atrás está en :ui[settings.section.terminal]. En una
+Mac, Option escribe caracteres como `@`; para usarla con las teclas Alt de los agentes, activá
+:ui[prefs.optionAsAlt] ahí.
 
 ## Cambiá el idioma
 

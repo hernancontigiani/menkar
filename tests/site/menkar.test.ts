@@ -180,6 +180,25 @@ describe('::shortcuts', () => {
       .flatMap((table) => (table.children as unknown[]).slice(1))
     expect(rows).toHaveLength(SHORTCUTS.length)
   })
+
+  test("shows each row's keys on Linux and on a Mac, in two columns", () => {
+    const text = (node: unknown): string =>
+      typeof node === 'object' && node !== null
+        ? ((node as { value?: string }).value ??
+          ((node as { children?: unknown[] }).children ?? []).map(text).join(''))
+        : ''
+    const [table] = shortcutsNodes('es').filter((node) => node.type === 'table')
+    const [header, ...rows] = (table?.children ?? []) as unknown[]
+    expect(((header as { children: unknown[] }).children ?? []).map(text)).toEqual([
+      'Acción',
+      'Linux',
+      'macOS',
+    ])
+    const newSession = rows.find(
+      (row) => text((row as { children: unknown[] }).children[0]) === appEs['shortcut.newSession'],
+    ) as { children: unknown[] }
+    expect(newSession.children.slice(1).map(text)).toEqual(['Ctrl+Shift+T', 'Cmd+T'])
+  })
 })
 
 describe('paths', () => {

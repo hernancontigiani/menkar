@@ -162,6 +162,8 @@ export function uiNode(key, locale) {
   return { type: 'strong', children: [{ type: 'text', value: uiLabel(key, locale) }] }
 }
 
+const KEY_SYSTEMS = ['linux', 'mac']
+
 /** The keyboard table: a heading and a table per group, in the order the app lists them. */
 export function shortcutsNodes(locale) {
   const groups = [...new Set(SHORTCUTS.map((shortcut) => shortcut.group))]
@@ -174,24 +176,28 @@ export function shortcutsNodes(locale) {
     },
     {
       type: 'table',
-      align: [null, null],
+      align: [null, null, null],
       children: [
         {
           type: 'tableRow',
           children: [
             cell([{ type: 'text', value: siteString('menkar.shortcuts.action', locale) }]),
-            cell([{ type: 'text', value: siteString('menkar.shortcuts.keys', locale) }]),
+            ...KEY_SYSTEMS.map((system) =>
+              cell([{ type: 'text', value: siteString(`menkar.shortcuts.${system}`, locale) }]),
+            ),
           ],
         },
         ...SHORTCUTS.filter((shortcut) => shortcut.group === group).map((shortcut) => ({
           type: 'tableRow',
           children: [
             cell([{ type: 'text', value: uiLabel(shortcut.description, locale) }]),
-            cell(
-              shownChords(shortcut).flatMap((caps, index) => [
-                ...(index > 0 ? [{ type: 'text', value: ', ' }] : []),
-                { type: 'inlineCode', value: caps.join('+') },
-              ]),
+            ...KEY_SYSTEMS.map((system) =>
+              cell(
+                shownChords(shortcut, system).flatMap((caps, index) => [
+                  ...(index > 0 ? [{ type: 'text', value: ', ' }] : []),
+                  { type: 'inlineCode', value: caps.join('+') },
+                ]),
+              ),
             ),
           ],
         })),

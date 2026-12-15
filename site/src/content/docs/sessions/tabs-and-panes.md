@@ -37,7 +37,7 @@ every command.
 | Zoom the pane to the whole tab, and back | `Ctrl+B` then `z` |
 | Go to the next or the previous tab | `Ctrl+Tab`, `Ctrl+Shift+Tab` |
 | Go to tab 1 to 9 | `Ctrl+B` then the number |
-| Jump to a session of the project | `Ctrl+Shift+K` |
+| Jump to a session of the project | `Ctrl+Shift+K` (`Cmd+Shift+K` on a Mac) |
 | Jump to any tab of any window, by name or state | `Ctrl+B` then `g` |
 
 Every key is in [Keyboard shortcuts](/menkar/reference/shortcuts/).
