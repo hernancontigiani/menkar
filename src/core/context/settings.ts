@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto'
 import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { basename, dirname, join } from 'node:path'
 import { agentPaths, projectSessionSettingsFile } from '../paths'
+import { shellQuote } from '../shell'
 import { contextFiles } from './files'
 import {
   inboxDir,
@@ -181,9 +182,4 @@ export async function writeSessionSettings(
     }),
   )
   return own
-}
-
-// A POSIX shell word: the value in single quotes, any single quote closed, escaped and reopened.
-export function shellQuote(value: string): string {
-  return /^[\w@%+=:,./-]+$/.test(value) ? value : `'${value.replaceAll("'", `'"'"'`)}'`
 }

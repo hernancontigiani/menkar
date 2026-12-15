@@ -522,6 +522,133 @@ export function overAllowed(violations, allowed) {
     .filter((entry) => entry.count > entry.allowed)
 }
 
+// Where an import cycle is a failure. The renderer's modules call back into `app.ts`, its hub, on
+// purpose; its tsc sees no Node and it loads as one bundle.
+const ACYCLIC = /^src\/(core|main)\//
+
+/**
+ * The relative imports of a file that run when it loads, resolved to tree paths: `import type`, an
+ * import whose names are all `type`, and `import()` are left out, since none runs at load.
+ * @param {string} file @param {string} source @param {ReadonlySet<string>} known
+ * @returns {string[]}
+ */
+export function loadImports(file, source, known) {
+  const sf = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS)
+  /** @type {string[]} */
+  const out = []
+  for (const node of sf.statements) {
+    if (!(ts.isImportDeclaration(node) || ts.isExportDeclaration(node))) continue
+    if (!node.moduleSpecifier || !ts.isStringLiteral(node.moduleSpecifier)) continue
+    const spec = node.moduleSpecifier.text
+    if (!spec.startsWith('.')) continue
+    if (ts.isImportDeclaration(node)) {
+      const clause = node.importClause
+      if (clause?.isTypeOnly) continue
+      const named = clause?.namedBindings
+      if (
+        clause &&
+        !clause.name &&
+        named &&
+        ts.isNamedImports(named) &&
+        named.elements.length > 0 &&
+        named.elements.every((e) => e.isTypeOnly)
+      )
+        continue
+    } else if (node.isTypeOnly) continue
+    const base = posix.normalize(posix.join(posix.dirname(file), spec))
+    const target = [base, `${base}.ts`, `${base}/index.ts`].find((path) => known.has(path))
+    if (target) out.push(target)
+  }
+  return out
+}
+
+/**
+ * The import cycles among the files `ACYCLIC` covers, each as its files in import order, the first
+ * repeated at the end; one per strongly connected group, so a tangle is reported once.
+ * @param {ReadonlyMap<string, readonly string[]>} graph
+ * @returns {string[][]}
+ */
+export function findCycles(graph) {
+  const inScope = (file) => ACYCLIC.test(file)
+  const edges = (file) => (graph.get(file) ?? []).filter(inScope)
+  // Tarjan's strongly connected components, iterative so a deep chain cannot overflow the stack.
+  let next = 0
+  /** @type {Map<string, number>} */
+  const index = new Map()
+  /** @type {Map<string, number>} */
+  const low = new Map()
+  /** @type {string[]} */
+  const stack = []
+  const onStack = new Set()
+  /** @type {string[][]} */
+  const groups = []
+  for (const start of [...graph.keys()].filter(inScope).sort()) {
+    if (index.has(start)) continue
+    /** @type {{ file: string, i: number }[]} */
+    const frames = [{ file: start, i: 0 }]
+    index.set(start, next)
+    low.set(start, next++)
+    stack.push(start)
+    onStack.add(start)
+    while (frames.length > 0) {
+      const frame = frames[frames.length - 1]
+      const out = edges(frame.file)
+      if (frame.i < out.length) {
+        const to = out[frame.i++]
+        if (!index.has(to)) {
+          index.set(to, next)
+          low.set(to, next++)
+          stack.push(to)
+          onStack.add(to)
+          frames.push({ file: to, i: 0 })
+        } else if (onStack.has(to))
+          low.set(frame.file, Math.min(low.get(frame.file) ?? 0, index.get(to) ?? 0))
+        continue
+      }
+      frames.pop()
+      const parent = frames[frames.length - 1]
+      if (parent)
+        low.set(parent.file, Math.min(low.get(parent.file) ?? 0, low.get(frame.file) ?? 0))
+      if (low.get(frame.file) !== index.get(frame.file)) continue
+      /** @type {string[]} */
+      const group = []
+      let file
+      do {
+        file = /** @type {string} */ (stack.pop())
+        onStack.delete(file)
+        group.push(file)
+      } while (file !== frame.file)
+      const self = group.length === 1 && edges(group[0]).includes(group[0])
+      if (group.length > 1 || self) groups.push(group)
+    }
+  }
+  return groups.map((group) => {
+    const members = new Set(group)
+    const first = [...group].sort()[0]
+    // The shortest way back to the first file, so the message names one real loop.
+    /** @type {Map<string, string>} */
+    const from = new Map()
+    const queue = [first]
+    while (queue.length > 0) {
+      const file = /** @type {string} */ (queue.shift())
+      for (const to of edges(file)) {
+        if (!members.has(to) || from.has(to)) continue
+        from.set(to, file)
+        if (to === first) {
+          queue.length = 0
+          break
+        }
+        queue.push(to)
+      }
+    }
+    const loop = [first]
+    for (let file = from.get(first); file && file !== first; file = from.get(file))
+      loop.unshift(file)
+    loop.unshift(first)
+    return loop
+  })
+}
+
 /** @param {string} dir @returns {string[]} */
 function sources(dir) {
   /** @type {string[]} */
@@ -557,14 +684,22 @@ function main() {
   const violations = files.flatMap((file) =>
     findViolations(file, readFileSync(join(ROOT, file), 'utf8'), roster),
   )
+  const known = new Set(files)
+  const graph = new Map(
+    files.map((file) => [file, loadImports(file, readFileSync(join(ROOT, file), 'utf8'), known)]),
+  )
+  const cycles = findCycles(graph)
+  for (const cycle of cycles) console.error(`${cycle[0]}: [import-cycle] ${cycle.join(' -> ')}`)
   const over = overAllowed(violations, ALLOWED)
   for (const { file, rule, count, allowed } of over) {
     for (const v of violations.filter((v) => v.file === file && v.rule === rule))
       console.error(`${v.file}:${v.line}: [${v.rule}] ${v.message}`)
     if (allowed > 0) console.error(`  ${file}: ${count} [${rule}] where ALLOWED counts ${allowed}`)
   }
-  if (over.length > 0) {
-    console.error(`check-code-rules: ${over.length} rule(s) broken in ${files.length} file(s)`)
+  if (over.length > 0 || cycles.length > 0) {
+    console.error(
+      `check-code-rules: ${over.length} rule(s) broken and ${cycles.length} import cycle(s) in ${files.length} file(s)`,
+    )
     process.exit(1)
   }
   console.log(`check-code-rules: ${files.length} file(s) clean`)

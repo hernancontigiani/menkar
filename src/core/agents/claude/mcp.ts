@@ -1,4 +1,4 @@
-import { shellQuote } from '../../command'
+import { shellQuote } from '../../shell'
 import type { McpMount } from '../types'
 
 export const mcp: McpMount = {

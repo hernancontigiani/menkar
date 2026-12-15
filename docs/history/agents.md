@@ -197,3 +197,10 @@ kept in one place per agent, so a change to one agent cannot break another and s
 > Left on 2026-12-11: what a killed server leaves is ended too, and a quit waits (task 290).
   leaves no server behind. Stopped by closing stdin, then its process group signalled by PID if it
   is still alive. One that dies while panes use it is started again on the same port with the same
+
+## Two traps
+
+> Replaced 2026-12-15 (task 357): `shellQuote` moved to `shell.ts`, the claude kit's settings file to `session-settings.ts`, and the code rules check fails on an import cycle in core or main.
+  `agents/shared/screen.ts` for the state rules), never from the facade that asks the registry; or
+  it is handed the value: a chat's environment is passed in, because `sessionenv.ts` reads every
+  kit's `EnvRules` when it loads.

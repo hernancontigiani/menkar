@@ -1,7 +1,7 @@
-import { shellQuote } from '../../command'
 import { PANE_ENV } from '../../context/statusline'
 import { AGENT_ENV } from '../../control/files'
 import { DIRS_ENV } from '../../paths'
+import { shellQuote } from '../../shell'
 import type { McpMount } from '../types'
 import { tomlString } from './config'
 

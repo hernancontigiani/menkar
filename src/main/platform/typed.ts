@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { shellQuote } from '../../core/command'
+import { shellQuote } from '../../core/shell'
 
 // macOS's terminal holds at most 1,024 bytes in one line until the shell's line editor reads it
 // raw, and the start is typed before then: a longer command is cut. So the command goes into a file

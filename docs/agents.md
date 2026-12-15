@@ -121,9 +121,12 @@ with more hits than its entry fails, so a count only goes down. What is left:
   `sessions/details.ts`; `types.ts` re-exports the descriptor's types and may reach Node.
 - **An import cycle through the registry**: a kit's strategy that needs shared machinery imports it
   from a module that does not import the registry (`chat/session.ts` for the chat processes,
-  `agents/shared/screen.ts` for the state rules), never from the facade that asks the registry; or
-  it is handed the value: a chat's environment is passed in, because `sessionenv.ts` reads every
-  kit's `EnvRules` when it loads.
+  `agents/shared/screen.ts` for the state rules, `shell.ts` for `shellQuote`), never from the
+  facade that asks the registry (`command.ts`); or it is handed the value: a chat's environment is
+  passed in, because `sessionenv.ts` reads every kit's `EnvRules` when it loads. In main the same
+  holds: the claude kit takes its `--settings` file from `session-settings.ts`, not `context.ts`,
+  which reaches the registry through `control.ts`. `scripts/check-code-rules.mjs` fails on any
+  import cycle under `src/core/` or `src/main/` (type-only imports and `import()` aside).
 
 ## Codex: starting it
 

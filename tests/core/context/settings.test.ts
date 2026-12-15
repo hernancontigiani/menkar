@@ -4,8 +4,9 @@ import { mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:f
 import { dirname, join } from 'node:path'
 import { beforeEach, expect, test } from 'vitest'
 import { contextFiles } from '../../../src/core/context/files'
-import { shellQuote, writeSessionSettings } from '../../../src/core/context/settings'
+import { writeSessionSettings } from '../../../src/core/context/settings'
 import { agentPaths, appDirs, projectSessionSettingsFile } from '../../../src/core/paths'
+import { shellQuote } from '../../../src/core/shell'
 
 const COMMAND = "ELECTRON_RUN_AS_NODE=1 '/opt/Menkar/menkar' '/opt/Menkar/statusline.js'"
 const INBOX = shellQuote(join(appDirs().cache, 'control', 'inbox'))

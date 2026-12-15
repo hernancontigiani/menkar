@@ -1,6 +1,6 @@
 import { join } from 'node:path'
-import { shellQuote } from '../../command'
 import { PANE_ENV } from '../../context/statusline'
+import { shellQuote } from '../../shell'
 import type { LaunchContext, Launcher, LaunchFile, Namer } from '../types'
 import { readUserConfig, tomlString } from './config'
 import { mcp } from './mcp'

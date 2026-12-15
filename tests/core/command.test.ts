@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest'
-import { buildCommand, mcpConfig, shellQuote } from '../../src/core/command'
+import { buildCommand, mcpConfig } from '../../src/core/command'
+import { shellQuote } from '../../src/core/shell'
 
 const CLI = '/usr/local/bin/claude'
 const SETTINGS = '/home/ana/.config/menkar/claude-settings.json'
