@@ -6,6 +6,7 @@ import { test } from '@playwright/test'
 import {
   act,
   callAsClaude,
+  checker,
   flat,
   launchTeam,
   noter,
@@ -16,26 +17,17 @@ import {
   startWorker,
   takeControl,
   typeIn,
+  until as untilOr,
 } from './lib'
 
-const results: string[] = []
-function check(name: string, ok: boolean, detail = '') {
-  const line = `${ok ? 'PASS' : 'FAIL'} ${name}${detail ? ` — ${detail}` : ''}`
-  results.push(line)
-  writeFileSync(join(RUN, 'alone-results.txt'), `${results.join('\n')}\n`)
-  console.log(line)
-}
-async function until(f: () => boolean | Promise<boolean>, ms: number): Promise<boolean> {
-  const end = Date.now() + ms
-  while (Date.now() < end) {
-    if (await f()) return true
-    await sleep(500)
-  }
-  return false
-}
+const { check, stopped } = checker('alone')
+// Cursor's descriptor says it does not orchestrate (`orchestrates: false`), and main refuses to mark
+// a Cursor session as one: this test needs a build with that flag on. ALONE_ORCHESTRATOR=1 runs it.
+const ORCHESTRATOR = process.env.ALONE_ORCHESTRATOR === '1'
 
 test('no items: the card', async () => {
   const team = await launchTeam()
+  const until = (f: () => boolean | Promise<boolean>, ms: number) => untilOr(team, f, ms)
   const note = noter('alone-card')
   const p = team.page
   try {
@@ -78,13 +70,18 @@ test('no items: the card', async () => {
       done && !String(dotAfter).includes('blocked'),
       String(dotAfter),
     )
+  } catch (e) {
+    stopped(e)
+    throw e
   } finally {
     await team.launched.close()
   }
 })
 
 test('a Cursor orchestrator woken through its waker', async () => {
+  test.skip(!ORCHESTRATOR, 'needs a build whose Cursor descriptor orchestrates')
   const team = await launchTeam()
+  const until = (f: () => boolean | Promise<boolean>, ms: number) => untilOr(team, f, ms)
   const note = noter('alone-orch')
   const p = team.page
   try {
@@ -198,6 +195,9 @@ test('a Cursor orchestrator woken through its waker', async () => {
       `${team.starts().length - s1} new starts`,
     )
     await shot(p, 'alone-orch')
+  } catch (e) {
+    stopped(e)
+    throw e
   } finally {
     writeFileSync(join(RUN, 'alone-starts.txt'), team.starts().join('\n'))
     await team.launched.close()
