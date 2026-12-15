@@ -2979,3 +2979,7 @@ Deviations and what the plan did not anticipate:
 ## 2026-12-14 — §3's plan 50 row before the human's .deb was built
 
 | 2 (1.1) | 50 — cache and context: fewer, smaller sessions (1.245) | **All ten blocks built** (2026-12-13, #86–#93 and block 9's PR; decisions 1.249–1.252). Left for after PR #83: block 7's two `docs/NOT_BUILT_YET.md` entries (text in `prompts/reports/menkar-t335-plan50-b7.md`), README's and the site's lines (blocks 3, 6, 7); then the plan is closed. A build for the human to try, with their go. Task 334 (a resilient shutdown) after the plan |
+
+## 2026-12-15 — §3's plan 49 row before block 7 left AWS (1.260)
+
+| 1 (1.1) | 49 — Menkar on macOS (1.218) | **Blocks 1–5 merged** (2026-12-12, PRs #47, #68, #70, #72, #74, #76–#79): processes, folders, watches, the e2e suite on GitHub's Mac, the agents found from the Dock, a Mac's keys, menu and window, and the `.dmg`. Block 6 (the release) is PR #81, its rehearsal run 48996663692; PR #80 (task 318: no unused prebuilds or stray files in the packages, macOS 26 as the `.dmg`'s minimum) waits on run 48997646510, then `docs/packaging.md`'s patch goes into #81 (2026-12-12, at the human's shutdown). **Block 7, the real Mac, goes on AWS with the human's free-plan credits, on a day the human names** (2026-12-12): first check that the free plan allows a Mac Dedicated Host, that the credits cover it, and ask for the `mac2` quota; the price is confirmed with the human before anything is reserved |

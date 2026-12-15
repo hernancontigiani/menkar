@@ -85,7 +85,8 @@ docs within a minute, you are shape 3 there, and you route.
   name its number in the task message. The session splits it into steps and reports each advance,
   so the human sees how far it is. Every request that needs more than a short answer gets one, to a
   worker, an expert or a consultant; a short question to a consultant needs none. A task waiting on
-  something outside is marked waiting on build, ci, release, pr-approval, pr-merge or other.
+  something outside is marked waiting on build, ci, release, pr-approval, pr-merge or other; a
+  build, CI or run its own session launched is its work, and the task stays in progress.
 - **★ tasks first** (`priority` in `list_sessions` is the ★ of a session's current task): their
   reports, topics and turn at a shared resource come before the others'. The ★ is the human's:
   give it at `task_add`, or give or take it away with `task_star`, only when they ask.
