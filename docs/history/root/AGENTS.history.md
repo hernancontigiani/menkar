@@ -90,3 +90,21 @@ projects, tabs, split panes, several windows, usage tracking and file tabs. It r
 ## 2026-12-07 — 1.0.0 is published (`set`)
 
 None until the first tagged release; from then on written only with the human's approval.
+
+## AGENTS.md — Menkar
+
+> Left on 2026-12-13: macOS is built (plan 49): Apple silicon and macOS 26 or later, still experimental (1.233).
+the agents' real CLIs; it does not reimplement them. **Linux (Ubuntu first); macOS experimental,
+after 1.0 (1.191); no native Windows** (1.190).
+
+## Product rules the code must hold
+
+> Left on 2026-12-13: macOS's folders are built from the home (plan 49, 2026-12-11), not from `app.getPath()`, and there is no Windows build.
+- **The app's own state lives in its own directories** — on Linux `$XDG_CONFIG_HOME/menkar/`,
+  `$XDG_CACHE_HOME/menkar/`, `$XDG_DATA_HOME/menkar/`; on Windows and macOS Electron's
+  `app.getPath()` equivalents — never next to an agent's files. Paths are resolved through one module.
+
+## TypeScript and Electron
+
+> Replaced 2026-12-15 (task 357): the usage history uses the built-in `node:sqlite`; node-pty is the one native module.
+  every installer. Native modules (node-pty, better-sqlite3) are rebuilt for Electron.

@@ -10,7 +10,7 @@ proyecto está vacío: llenalo con las sesiones que ya tienen tus agentes, o emp
 
 ## Agregá una sesión que ya tenés
 
-1. Hacé clic en :ui[sidebar.addSession] al pie de la barra lateral, o apretá `Ctrl+Shift+F`.
+1. Hacé clic en :ui[sidebar.addSession] al pie de la barra lateral, o apretá `Ctrl+Shift+F` (`Cmd+Shift+F` en una Mac).
 2. En :ui[add.existing], buscá la sesión: cada sesión que tienen tus agentes en esta
    computadora aparece agrupada por carpeta. Escribí en el buscador para filtrar.
 3. Hacé clic en :ui[add.add]. Una sesión que tiene otro proyecto ofrece moverla desde ese proyecto:
@@ -20,7 +20,7 @@ proyecto está vacío: llenalo con las sesiones que ya tienen tus agentes, o emp
 
 ## Empezá una sesión nueva
 
-1. Elegí :ui[menu.newSession] en el menú :ui[header.new] del encabezado, o apretá `Ctrl+Shift+T`.
+1. Elegí :ui[menu.newSession] en el menú :ui[header.new] del encabezado, o apretá `Ctrl+Shift+T` (`Cmd+T` en una Mac).
    :ui[sidebar.addSession] se abre en :ui[add.new].
 2. Elegí el agente. Uno que no está instalado aparece en gris.
 3. Elegí la carpeta en la que trabaja la sesión, o :ui[add.anotherFolder] para una que no está en

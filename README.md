@@ -3,8 +3,8 @@
 A desktop app for working with several coding-agent sessions at once: the session list on the
 left, the real agent in an embedded terminal on the right, with projects, tabs, split panes,
 several windows, usage tracking and file tabs. It runs **Claude Code, Codex, Cursor and OpenCode**
-(below). Electron and TypeScript, for Linux on amd64; macOS experimental, after 1.0; there is no
-Windows version.
+(below). Electron and TypeScript, for Linux on amd64, and for macOS 26 or later on Apple silicon as
+an experimental build; there is no Windows version.
 
 **Documentation:** the site, in English and Spanish, at <https://hernancontigiani.github.io/menkar/>.
 
@@ -75,6 +75,22 @@ Ubuntu 24.04 blocks that for unconfined apps, and ships the same kind of profile
 and Obsidian. The installed app runs with the sandbox, never with `--no-sandbox`. `sudo apt remove
 menkar` (or `sudo dnf remove menkar`) takes it all out.
 
+**macOS, experimental:** Apple silicon, macOS 26 or later. Download
+[`Menkar_arm64.dmg`](https://github.com/hernancontigiani/menkar/releases/latest/download/Menkar_arm64.dmg),
+open it and drag Menkar to Applications. It is signed ad hoc, not notarized, so macOS refuses it the
+first time: open System Settings → Privacy & Security, click **Open Anyway** (there for about an hour
+after the try), enter your password and click Open; after that it opens with a double click. Run it
+from Applications: from the `.dmg` or Downloads its path changes, and the integrations that write
+it stay off. A `.dmg` installs no command; to have `menkar` in a terminal, link it once:
+
+```sh
+sudo mkdir -p /usr/local/bin && sudo ln -sf /Applications/Menkar.app/Contents/Resources/bin/menkar /usr/local/bin/menkar
+```
+
+Closing the last window leaves Menkar in the Dock; `Cmd+Q` quits. To remove it, drag it from
+Applications to the Trash and `sudo rm /usr/local/bin/menkar`; its folders,
+`~/Library/Application Support/menkar` and `~/Library/Caches/menkar`, stay until you delete them.
+
 ## The agents
 
 Menkar runs the agent's own command in its terminal, with your login and settings; it does not
@@ -125,7 +141,10 @@ Menkar, and Settings › About shows the version of each that this release was t
   tabs, `Ctrl+Shift+N` new window; in a terminal `Shift+Enter` a line break, `Ctrl+Shift+C` /
   `Ctrl+Shift+V` copy and paste, `Ctrl+Shift+G` find. `Ctrl+B` then a key, as in tmux: `v` / `-`
   split, `h j k l` move between panes, `z` zoom, `x` close the pane, `g` go to any agent, `?` the
-  full list.
+  full list. On a Mac, Cmd takes Ctrl's place as Mac apps have it: `Cmd+T`, `Cmd+Shift+F`,
+  `Cmd+Shift+K`, `Cmd+W`, `Cmd+N`, `Cmd+C` / `Cmd+V`, `Cmd+F`; `Ctrl+Tab`, `Ctrl+B` and `F9` stay.
+  Option types characters such as `@`; Settings › Terminal › "Use Option as Alt" gives it to the
+  agents' Alt keys instead.
 
 ## Settings and usage
 

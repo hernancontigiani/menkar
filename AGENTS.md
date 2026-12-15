@@ -3,8 +3,8 @@
 Menkar is a desktop app for working with several coding agents at once (Claude Code, Cursor,
 Codex and OpenCode): a session list on the left, the real agent running in an embedded terminal on
 the right, with projects, tabs, split panes, several windows, usage tracking and file tabs. It runs
-the agents' real CLIs; it does not reimplement them. **Linux (Ubuntu first); macOS experimental,
-after 1.0 (1.191); no native Windows** (1.190).
+the agents' real CLIs; it does not reimplement them. **Linux (Ubuntu first); macOS 26 or later on
+Apple silicon, experimental (1.233); no native Windows** (1.190).
 
 It was **written from scratch** in Electron and TypeScript from a written specification —
 `docs/spec/` — not by translating any other program's files.
@@ -72,8 +72,10 @@ Each one is broken by an ordinary-looking line of code.
   removable on its own, leaving the rest of the file as the user had it. **What the app needs in the
   sessions it starts goes with `--settings`**, never into that file.
 - **The app's own state lives in its own directories** — on Linux `$XDG_CONFIG_HOME/menkar/`,
-  `$XDG_CACHE_HOME/menkar/`, `$XDG_DATA_HOME/menkar/`; on Windows and macOS Electron's
-  `app.getPath()` equivalents — never next to an agent's files. Paths are resolved through one module.
+  `$XDG_CACHE_HOME/menkar/`, `$XDG_DATA_HOME/menkar/`; on macOS
+  `~/Library/Application Support/menkar/` (its `data/` inside) and `~/Library/Caches/menkar/`, from
+  the home alone, since the programs the agents run need them too — never next to an agent's files.
+  Paths are resolved through one module.
 - **A session's name is the one Claude has** (`claude -n`, `/rename`). The app never keeps a second
   name for a session that Claude already named.
 - **A session belongs to one project at most, runs only while it has a tab, and is in at most one
@@ -106,7 +108,7 @@ Each one is broken by an ordinary-looking line of code.
 - **TypeScript `strict`, no `any`** (an unavoidable one is line-scoped with its reason). `tsc` stays at
   zero errors; Biome lints and formats.
 - **Node 22 LTS and npm.** A runtime dependency is justified in the plan that adds it: it ships in
-  every installer. Native modules (node-pty, better-sqlite3) are rebuilt for Electron.
+  every installer. The one native module, node-pty, is rebuilt for Electron.
 - **Three layers, and the line between them is the architecture:**
   - `src/core/` — the logic (sessions, transcripts, projects, usage, providers, agent state):
     **imports nothing from Electron and nothing from the DOM**, tested with Vitest on plain Node.
@@ -119,6 +121,9 @@ Each one is broken by an ordinary-looking line of code.
   agent: shared code never branches on an agent's name, and a change to one agent's implementation
   cannot break another's (1.135), enforced by `scripts/check-code-rules.mjs`. How it is organised
   is the multi-agent architecture's to decide.
+- **What differs per operating system lives in `src/main/platform/`**: one interface, `Platform`,
+  one implementation per system (`linux.ts`, `darwin.ts`), chosen once. Shared code asks
+  `platform()` and never reads `process.platform`, enforced by `scripts/check-code-rules.mjs`.
 - **IPC is typed once**: one module declares every channel and its payload, imported by main,
   preload and renderer. `contextIsolation` on, `nodeIntegration` off, `sandbox` on for the renderer.
 - **Never block the main process or the renderer.** Reading transcripts, scanning folders and SQLite

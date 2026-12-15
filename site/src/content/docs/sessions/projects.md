@@ -18,7 +18,7 @@ Click the project's name at the top of the sidebar.
 - To switch, click another project. Its tabs come back as you left them.
 - To rename or delete one, use the pencil and the bin on its row.
 
-`Ctrl+Shift+E` switches between the projects you are using, the most recent first, as `Alt+Tab`
+`Ctrl+Shift+E` (`Cmd+Shift+E` on a Mac) switches between the projects you are using, the most recent first, as `Alt+Tab`
 switches windows.
 
 Deleting a project takes its sessions off the list and stops the running ones; their

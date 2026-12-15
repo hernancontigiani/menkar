@@ -5,7 +5,7 @@ sidebar:
   order: 1
 ---
 
-Click :ui[header.settings] in the header, or press `Ctrl+,`. Settings opens in a window of its own,
+Click :ui[header.settings] in the header, or press `Ctrl+,` (`Cmd+,` on a Mac). Settings opens in a window of its own,
 its sections on the left. A change reaches every window at once.
 
 ## Pick colors, font and size
@@ -23,7 +23,9 @@ Open :ui[settings.section.appearance].
 | :ui[prefs.interfaceSize] | From 90 % to 150 %, for Menkar's text and controls; the terminals keep their font size |
 | :ui[prefs.font] | Any monospace font installed, and its size, for the terminals and the file editor |
 
-How many lines a terminal keeps to scroll back is under :ui[settings.section.terminal].
+How many lines a terminal keeps to scroll back is under :ui[settings.section.terminal]. On a Mac,
+Option types characters such as `@`; to use it for the agents' Alt keys instead, turn on
+:ui[prefs.optionAsAlt] there.
 
 ## Change the language
 

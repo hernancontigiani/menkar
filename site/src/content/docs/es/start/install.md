@@ -1,13 +1,13 @@
 ---
 title: Instalá Menkar
-description: Instalá Menkar en Linux desde su paquete .deb o .rpm, y el agente que corre.
+description: Instalá Menkar en Linux desde su paquete .deb o .rpm, o en una Mac desde su .dmg, y el agente que corre.
 sidebar:
   order: 1
 ---
 
 Menkar corre en Linux, en x86 de 64 bits (amd64). Cada versión trae dos paquetes: un `.deb` para
-Debian, Ubuntu y sus derivadas, y un `.rpm` para Fedora y otros sistemas RPM. No hay versión para
-Windows.
+Debian, Ubuntu y sus derivadas, y un `.rpm` para Fedora y otros sistemas RPM. En una Mac con Apple
+silicon corre como versión experimental, desde un `.dmg`. No hay versión para Windows.
 
 ## Instalá un agente primero
 
@@ -90,6 +90,28 @@ curl -fLO https://github.com/hernancontigiani/menkar/releases/latest/download/me
 sudo dnf install ./menkar.x86_64.rpm
 ```
 
+## Instalá en una Mac
+
+La versión para Mac es experimental. Necesita Apple silicon y macOS 26 o posterior. Apple no la
+notarizó, así que macOS te pregunta una vez antes de abrirla.
+
+1. Descargá [`Menkar_arm64.dmg`](https://github.com/hernancontigiani/menkar/releases/latest/download/Menkar_arm64.dmg)
+   de la última versión.
+2. Abrilo y arrastrá **Menkar** a **Aplicaciones**.
+3. Abrí Menkar desde Aplicaciones. La primera vez, macOS no lo deja abrir.
+4. Abrí Configuración del Sistema, después Privacidad y seguridad, y hacé clic en **Abrir de todos
+   modos** junto al mensaje sobre Menkar. Queda ahí durante más o menos una hora después del intento.
+5. Escribí tu contraseña y hacé clic en **Abrir**.
+
+Desde entonces Menkar se abre con doble clic. Dejalo en Aplicaciones: si lo abrís desde el `.dmg` o
+desde Descargas, apaga sus integraciones.
+
+Para abrir Menkar desde una terminal, poné el comando `menkar` en tu `PATH` una sola vez:
+
+```sh
+sudo mkdir -p /usr/local/bin && sudo ln -sf /Applications/Menkar.app/Contents/Resources/bin/menkar /usr/local/bin/menkar
+```
+
 ## Abrí Menkar
 
 Abrí **Menkar** desde tus aplicaciones, o corrélo desde una terminal:
@@ -105,11 +127,14 @@ terminal y ver su log, corré `menkar --foreground`. Para ver qué build tenés:
 menkar --version
 ```
 
+En una Mac, cerrar la última ventana deja a Menkar en el Dock. Para salir, apretá `Cmd+Q`.
+
 Después [abrí tus primeras sesiones](/menkar/es/start/first-sessions/).
 
 ## Actualizá o quitá Menkar
 
-Para actualizarlo, instalá el paquete más nuevo de la misma forma: reemplaza al que tenés.
+Para actualizarlo, instalá el paquete más nuevo de la misma forma: reemplaza al que tenés. En una
+Mac, arrastrá la versión nueva desde su `.dmg` a Aplicaciones y reemplazá la anterior.
 
 Para quitarlo, corré la línea de tu sistema. Tus proyectos, tu configuración y tu historial de uso
 quedan en tu carpeta personal, igual que las sesiones de tus agentes.
@@ -121,3 +146,12 @@ sudo apt remove menkar
 ```sh
 sudo dnf remove menkar
 ```
+
+En una Mac, salí de Menkar y arrastralo de Aplicaciones a la Papelera. Si creaste el comando
+`menkar`, borralo también:
+
+```sh
+sudo rm /usr/local/bin/menkar
+```
+
+Lo que queda en una Mac está en `~/Library/Application Support/menkar` y `~/Library/Caches/menkar`.

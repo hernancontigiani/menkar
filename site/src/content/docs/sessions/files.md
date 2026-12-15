@@ -7,23 +7,23 @@ sidebar:
 
 ## Open a file in a tab
 
-- Choose :ui[menu.openFile] in the header's :ui[header.new] menu, or press `Ctrl+Shift+O`, and type or browse to
+- Choose :ui[menu.openFile] in the header's :ui[header.new] menu, or press `Ctrl+Shift+O` (`Cmd+O` on a Mac), and type or browse to
   the file.
-- `Ctrl+click` a path a session printed in its terminal. Text and Markdown open in a tab; folders,
-  images and PDFs open in the system's app. `Ctrl+Shift+click` always opens the system's app.
+- `Ctrl+click` (`Cmd+click` on a Mac) a path a session printed in its terminal. Text and Markdown open in a tab; folders,
+  images and PDFs open in the system's app. `Ctrl+Shift+click` (`Cmd+Shift+click` on a Mac) always opens the system's app.
 - From a terminal, with Menkar running:
 
   ```sh
   menkar open notes.md src/app.ts
   ```
 
-A file tab colors the code. Edit it and press `Ctrl+S`, or click :ui[files.save]. If the file
+A file tab colors the code. Edit it and press `Ctrl+S` (`Cmd+S` on a Mac), or click :ui[files.save]. If the file
 changes on disk while you have unsaved edits, choose :ui[files.reload] or :ui[files.keepMine].
 Claude Code's own files, under `~/.claude`, open read only.
 
 ## Preview Markdown
 
-In a Markdown file's tab, click :ui[files.preview] or press `Ctrl+Shift+V`. The preview opens in a
+In a Markdown file's tab, click :ui[files.preview] or press `Ctrl+Shift+V` (`Cmd+Shift+V` on a Mac). The preview opens in a
 tab of its own and follows your edits.
 
 ![](shot:markdown-preview)

@@ -338,3 +338,24 @@ there the phone falls back to the app's own list.
 
 **Trigger:** native Windows (above) or a macOS port. First question: whether Claude Code's
 registry keeps the same shape there, and how each system lists a process's children.
+
+## Native Windows
+
+> Left on 2026-12-13: Menkar ships a macOS build too (decision 1.233), so Windows would be a third platform.
+Menkar ships for Linux only: a release states Linux's `.deb` and `.rpm`, and people install them
+where they like. **WSL2 is neither tested nor promised** (the human, 2026-11-19, decision 1.190).
+A Windows port is a second platform to build, package and check by hand before every release, with
+no user asking for it yet.
+
+> Left on 2026-12-13: what differs per system already goes behind `Platform` (built for macOS), so the trigger's question is the shell alone.
+**Trigger:** users ask for it. First question: the shell of Menkar's terminals on Windows (Git
+Bash, PowerShell or WSL), and whether every platform-specific call goes behind one module per
+concern, with a code-rules check that keeps new Linux-only calls out of shared code.
+
+## ARM packages
+
+> Left on 2026-12-13: a release also carries a `.dmg` for Apple silicon; the entry is about Linux's packages.
+A release builds Linux x64 alone: one `.deb` and one `.rpm` for `amd64`/`x86_64`, on one Ubuntu
+runner. An `arm64` build would be a second architecture on every release: an ARM runner or a
+cross-build, node-pty and better-sqlite3 rebuilt for it, both packages checked and installed on it,
+and the package service carrying both.

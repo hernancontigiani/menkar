@@ -9,7 +9,7 @@ Each window shows one project, and a project is open in one window at a time.
 
 ## Open a new window
 
-Choose :ui[menu.newWindow] in the header's :ui[header.new] menu, or press `Ctrl+Shift+N`. It opens on a project
+Choose :ui[menu.newWindow] in the header's :ui[header.new] menu, or press `Ctrl+Shift+N` (`Cmd+N` on a Mac). It opens on a project
 no other window holds; when every project is open somewhere, create a new project for it.
 
 ## Bring a project to this window
@@ -19,7 +19,7 @@ Pick, in the project list, a project another window holds. Menkar asks what to d
 - :ui[projects.bringHere] moves its tabs here, in their order; its sessions keep running.
 - :ui[projects.goThere] brings that window forward and changes nothing.
 
-`Ctrl+Shift+E` and :ui[shortcut.goToAgent] (`Ctrl+B` then `g`) always bring the other window forward.
+`Ctrl+Shift+E` (`Cmd+Shift+E` on a Mac) and :ui[shortcut.goToAgent] (`Ctrl+B` then `g`) always bring the other window forward.
 
 ## Close a window
 

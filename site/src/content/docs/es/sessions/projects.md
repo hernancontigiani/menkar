@@ -18,7 +18,7 @@ Hacé clic en el nombre del proyecto, arriba de la barra lateral.
 - Para cambiar, hacé clic en otro proyecto. Sus pestañas vuelven como las dejaste.
 - Para renombrar o borrar uno, usá el lápiz y el tacho de su fila.
 
-`Ctrl+Shift+E` cambia entre los proyectos que estás usando, el más reciente primero, como `Alt+Tab`
+`Ctrl+Shift+E` (`Cmd+Shift+E` en una Mac) cambia entre los proyectos que estás usando, el más reciente primero, como `Alt+Tab`
 cambia de ventana.
 
 Borrar un proyecto saca sus sesiones de la lista y detiene las que corren; sus conversaciones
