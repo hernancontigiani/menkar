@@ -467,6 +467,19 @@ seen one at a time.
   - "⚙ Settings" in the sidebar header opens the Settings window (`openSettings`), with no menu.
   - "Usage" (a chart icon) sits right after New ▾; it opens Usage. The title stays alone in the
     centre.
+- **A narrow header** (decision 1.265, the human, 2026-12-17): the title stays at the centre while
+  the buttons leave it room. Past that it sits right after them, and the buttons and the title never
+  overlap. Where "Menkar" would not read whole there, Usage drops its word first and keeps its
+  chart icon; only where that is not enough, at a narrower width, the Orchestration switch drops
+  its word too and keeps its track. Each keeps its tooltip and its accessible name, and each word
+  comes back as soon as it fits. Narrower still, the title shortens with "…". With the window
+  buttons' room counted, at 900 px Usage has lost its word and the switch still shows
+  "Orchestration"; at 800 px both have lost theirs; "Menkar" reads whole at both (the e2e holds
+  them).
+  The header is a three-column grid with equal outer tracks; the right one is never narrower than
+  the window buttons' room. `fitHeader` measures with the words shown after each render, on a
+  resize of the header and when the window buttons' room changes (`geometrychange`), which comes
+  after the window's resize.
 - There is no main menu. Show hidden sessions (the history's own hide, a check per window, not
   saved) is a switch at the foot of Add session → Existing.
 - **Closing tabs from a tab's menu**: Close, Close other tabs, Close all tabs, none of them asking

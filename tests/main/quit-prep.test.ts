@@ -214,7 +214,8 @@ describe("the cache line's stretch", () => {
       clock: () => '15:05',
       awayInbox: () => undefined,
       topicNews: () => null,
-      topicInbox: () => undefined,
+      consultantNews: () => null,
+      newsInbox: () => undefined,
     }
     const nudger = new CacheNudger(deps, () => 150_000)
     nudger.markStretch('C')

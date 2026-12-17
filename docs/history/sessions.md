@@ -131,3 +131,8 @@ needs, and keeps the list current. `src/main/sessions.ts` gives the list to ever
 
 > Left on 2026-11-21: OpenCode's database folder is watched (plan 39, P2.7, task 196).
   since a resume appends to the day folder the thread began in. They are set again after every
+
+## Sessions — how they are found, read and named
+
+> Replaced 2026-12-17 (task 361, decision 1.266, the human, 2026-12-17): a name typed in New is kept for a Cursor session too.
+  gets `<project>-t<N>` in `state.json` `names` (D22), and Cursor's own title (`meta.json`'s

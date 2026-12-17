@@ -204,3 +204,9 @@ kept in one place per agent, so a change to one agent cannot break another and s
   `agents/shared/screen.ts` for the state rules), never from the facade that asks the registry; or
   it is handed the value: a chat's environment is passed in, because `sessionenv.ts` reads every
   kit's `EnvRules` when it loads.
+
+## Cursor: names and a pane's chat changing
+
+> Replaced 2026-12-17 (task 361, decision 1.266, the human, 2026-12-17): a Cursor session started from New with a typed name keeps it in Menkar's names, as a worker does.
+  the real id at a bind and given to the new session at a renew. Sessions the human starts keep
+  what they show today. Cursor's own title (`meta.json`'s `title`) is not read: Cursor writes a

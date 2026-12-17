@@ -3719,7 +3719,17 @@ const nudger = new CacheNudger(
         orchestrator: orchestrator ? nudgeSession(orchestrator) : null,
       }
     },
-    topicInbox: (id, key, text) => {
+    consultantNews: (id) => {
+      const p = projectOf(projects, id)
+      const tokens = contextReading(id)?.tokens
+      if (!p || tokens === undefined || tokens === null) return null
+      const orchestrator = workerTeam(p).orchestrator
+      return {
+        news: { name: sessionName(id), tokens },
+        orchestrator: orchestrator ? nudgeSession(orchestrator) : null,
+      }
+    },
+    newsInbox: (id, key, text) => {
       const p = projectOf(projects, id)
       if (p) inboxes.add(p.id, key, text)
     },
@@ -4625,7 +4635,11 @@ async function startNewSession(
   // named one is held under a provisional id, as an orchestrator to mark is and as start_session
   // places its sessions; the real id takes its place when it binds.
   const toBeNamed = realId === null && name !== '' && mainKitOf(action.agent).namer !== null
-  const id = realId ?? (action.orchestrator || toBeNamed ? provisionalId(randomUUID()) : null)
+  // An agent nothing outside can name keeps a typed name in Menkar's own names, as start_session's
+  // workers do, held under a provisional id until the real one binds.
+  const kept = name !== '' && kitOf(action.agent).namer.kept(name) !== null
+  const id =
+    realId ?? (action.orchestrator || toBeNamed || kept ? provisionalId(randomUUID()) : null)
   const tab = addTransientTab(
     windowId,
     name || basename(action.folder),
@@ -4634,6 +4648,10 @@ async function startNewSession(
   )
   await rememberFolder(action.folder)
   await sessions.updateState((state) => withSetting(state, 'last_agent', action.agent))
+  if (id && kept) {
+    startedNames.set(id, name)
+    await keepName(id, action.agent, name)
+  }
   // With the switch on, the id joins the list at once, before Claude has created the session.
   if (action.remoteControl && id) {
     await sessions.updateState((state) => setRemoteControl(state, id, true))

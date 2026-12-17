@@ -23,6 +23,8 @@ export const CACHE_MARKER = 'Cache:'
 // What the orchestrator's post about a topic session starts with: not CACHE_MARKER, so the
 // orchestrator's own stretch is never taken as nudged by it.
 export const TOPIC_SESSION_MARKER = 'Topic session:'
+// What the orchestrator's post about a consultant starts with, for the same reason.
+export const CONSULTANT_MARKER = 'Consultant:'
 
 // The waits a worker may be renewed on: the long ones another party ends. `build`, `release` and
 // `other` are not among them.
@@ -117,8 +119,9 @@ function eligible(input: NudgeInput, project: NudgeProject, s: NudgeSession): bo
   if (!input.away && heldByTopic(project, s.id)) return false
   const profile = nudgeProfile(project.team, s.id)
   if (profile === null) return false
-  // The orchestrator and consultants are the sessions the human types into.
-  if (!input.away && (profile === 'orchestrator' || profile === 'consultant')) return false
+  // The orchestrator is the session the human types into; a consultant too, but its orchestrator
+  // is told of it instead (`reported`).
+  if (!input.away && profile === 'orchestrator') return false
   if (!overFloor(s, input.floor)) return false
   if (profile === 'worker' && !workerWaits(project, s.id)) return false
   return true
@@ -132,6 +135,8 @@ export interface DueNudge {
   readonly project: number
   readonly session: string
   readonly profile: NudgeProfile
+  // Told to its project's orchestrator instead of posted: a consultant while the human is here.
+  readonly reported: boolean
 }
 
 // Every session that meets all the conditions but the stretch's mark: `unmarked` is the caller's
@@ -142,7 +147,13 @@ export function nudgeCandidates(input: NudgeInput, now: number): DueNudge[] {
     for (const s of project.sessions) {
       if (!eligible(input, project, s) || s.cache === null || !inWindow(s.cache, now)) continue
       const profile = nudgeProfile(project.team, s.id)
-      if (profile) due.push({ project: index, session: s.id, profile })
+      if (profile)
+        due.push({
+          project: index,
+          session: s.id,
+          profile,
+          reported: !input.away && profile === 'consultant',
+        })
     }
   })
   return due
@@ -228,6 +239,21 @@ export function topicSessionPosted(orchestrator: NudgeSession | null, now: numbe
     (orchestrator.state === 'idle' || orchestrator.state === 'done') &&
     warmFor(orchestrator.cache, now, NUDGE_MIN_LEFT_S)
   )
+}
+
+// What the orchestrator is told, instead of a nudge, of a consultant whose cache nears its end
+// while the human is here: posted or an inbox line, as a topic session's news.
+export interface ConsultantNews {
+  readonly name: string
+  readonly tokens: number
+}
+
+export function consultantText(news: ConsultantNews, expires: string): string {
+  return `${CONSULTANT_MARKER} ${news.name} has ${thousands(news.tokens)} tokens and its cache expires at about ${expires}; it was not asked, the human is here. Decide whether it renews (tell it to call renew), or raise a topic for the human.`
+}
+
+export function consultantInboxText(news: ConsultantNews): string {
+  return `${news.name} (consultant) was idle with ${thousands(news.tokens)} tokens: decide whether it renews, or raise a topic for the human.`
 }
 
 // The same sentence, for human_away's reply to the orchestrator that called it.

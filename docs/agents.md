@@ -798,8 +798,10 @@ Plan 39 P3.4. `src/core/agents/cursor/names.ts`, `src/core/agents/cursor/follow.
 
 - **A worker keeps its name in Menkar's own names** (D22, 1.137): nothing outside Cursor can name a
   chat, so `start_session` writes `<project>-t<N>` to state.json's `names` (`namer.kept`), moved to
-  the real id at a bind and given to the new session at a renew. Sessions the human starts keep
-  what they show today. Cursor's own title (`meta.json`'s `title`) is not read: Cursor writes a
+  the real id at a bind and given to the new session at a renew. A session the human starts from
+  New with a typed name keeps that name the same way, with or without the orchestration mode
+  (decision 1.266, the human, 2026-12-17); one started with no name shows its preview.
+  Cursor's own title (`meta.json`'s `title`) is not read: Cursor writes a
   human `/rename` and its own automatic title to the same keys with no mark (`cursor`, measured),
   so following a `/rename` made in Cursor is deferred (1.215, `docs/NOT_BUILT_YET.md`); the human
   renames a worker with Menkar's Rename.

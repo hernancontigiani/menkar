@@ -1887,9 +1887,10 @@ test('Configure role… in the light scheme, with skills ticked, one maintained 
 })
 
 // Plan 50, block 7: the cache line. Stand-in Claude sessions whose statusline files say a 1-hour
-// cache expiring in 9 minutes, at 212K tokens: the orchestrator gets the away post when the human
-// leaves; the experts and consultants get one cache line at the next tick, each in its variant
-// (D19), and the tick after that posts nothing. Each terminal is captured for the human to read.
+// cache at 212K tokens: the orchestrator gets the away post when the human leaves; once the caches
+// expire in 9 minutes the experts and consultants get one cache line at the next tick, each in its
+// variant (D19), and the tick after that posts nothing. Each terminal is captured for the human to
+// read.
 const CACHE = {
   orch: 'c0c0c0c0-0000-4000-8000-0000000000c1',
   expert: 'c0c0c0c0-0000-4000-8000-0000000000c2',
@@ -1906,26 +1907,10 @@ const CACHE_NAMES: Record<keyof typeof CACHE, string> = {
 }
 const CACHE_PROJECT = 'eeeeeeeeeeee'
 
-function cacheTeam(dirs: { readonly root: string; readonly home: string }): Record<string, string> {
-  const env = prepare(dirs)
-  const cwd = join(dirs.home, 'work', 'app')
-  mkdirSync(cwd, { recursive: true })
-  const transcripts = join(dirs.home, '.claude', 'projects', cwd.replace(/[^A-Za-z0-9]/g, '-'))
-  mkdirSync(transcripts, { recursive: true })
-  const reports = join(dirs.root, 'cache', 'menkar', 'sessions')
+function cacheReports(root: string, expires: number): void {
+  const reports = join(root, 'cache', 'menkar', 'sessions')
   mkdirSync(reports, { recursive: true })
-  const expires = Math.floor(Date.now() / 1000) + 9 * 60
-  for (const key of Object.keys(CACHE) as (keyof typeof CACHE)[]) {
-    const id = CACHE[key]
-    writeFileSync(
-      join(transcripts, `${id}.jsonl`),
-      `${[
-        { type: 'custom-title', customTitle: CACHE_NAMES[key] },
-        { type: 'user', cwd, message: { content: `work as ${key}` } },
-      ]
-        .map((l) => JSON.stringify(l))
-        .join('\n')}\n`,
-    )
+  for (const id of Object.values(CACHE))
     writeFileSync(
       join(reports, `${id}.json`),
       JSON.stringify({
@@ -1938,7 +1923,32 @@ function cacheTeam(dirs: { readonly root: string; readonly home: string }): Reco
         cache_expires_at: expires,
       }),
     )
+}
+
+const inMinutes = (minutes: number) => Math.floor(Date.now() / 1000) + minutes * 60
+
+function cacheTeam(
+  dirs: { readonly root: string; readonly home: string },
+  expires: number,
+): Record<string, string> {
+  const env = prepare(dirs)
+  const cwd = join(dirs.home, 'work', 'app')
+  mkdirSync(cwd, { recursive: true })
+  const transcripts = join(dirs.home, '.claude', 'projects', cwd.replace(/[^A-Za-z0-9]/g, '-'))
+  mkdirSync(transcripts, { recursive: true })
+  for (const key of Object.keys(CACHE) as (keyof typeof CACHE)[]) {
+    const id = CACHE[key]
+    writeFileSync(
+      join(transcripts, `${id}.jsonl`),
+      `${[
+        { type: 'custom-title', customTitle: CACHE_NAMES[key] },
+        { type: 'user', cwd, message: { content: `work as ${key}` } },
+      ]
+        .map((l) => JSON.stringify(l))
+        .join('\n')}\n`,
+    )
   }
+  cacheReports(dirs.root, expires)
   writeFileSync(
     join(dirs.root, 'config', 'menkar', 'projects.json'),
     JSON.stringify({
@@ -1991,7 +2001,9 @@ test('the cache line: the away post to the orchestrator, one line per expert and
     prepare: (dirs) => {
       home = dirs.home
       root = dirs.root
-      return cacheTeam(dirs)
+      // Outside the nudge's window until the human has left: a tick while the human is here would
+      // report the consultants to the orchestrator and end their stretch (decision 1.267).
+      return cacheTeam(dirs, inMinutes(30))
     },
   })
   const page = launched.window
@@ -2027,6 +2039,16 @@ test('the cache line: the away post to the orchestrator, one line per expert and
           /^\[Menkar\] Cache: the human is away since \d\d:\d\d; your context is 212K tokens\. If nothing you hold needs this conversation, renew now with a handoff prompt \(renew\); otherwise answer "stay"\./,
         ),
       ])
+    const until = inMinutes(9)
+    cacheReports(root, until)
+    await expect
+      .poll(
+        () =>
+          snapshot().sessions.filter((s) => s.pane !== null && (s.cacheUntil ?? until) < until)
+            .length,
+        { timeout: 30_000 },
+      )
+      .toBe(5)
     // The next tick, within 30 s.
     const expires =
       /^\[Menkar\] Cache: your prompt cache expires at about \d\d:\d\d; your context is 212K tokens\. /
@@ -2073,6 +2095,42 @@ test('the cache line: the away post to the orchestrator, one line per expert and
       )
       await page.screenshot({ path: `test-results/orchestration/cache-line-${key}.png` })
     }
+  } finally {
+    await launched.close()
+  }
+})
+
+// Decision 1.267: while the human is here, a consultant in its window is not posted; its
+// orchestrator is told, by a post while it is idle and warm, else by an inbox line.
+test('the cache line, the human here: the consultants are reported to the orchestrator, not posted', async () => {
+  test.setTimeout(120_000)
+  let home = ''
+  const launched = await launchApp({
+    prepare: (dirs) => {
+      home = dirs.home
+      return cacheTeam(dirs, inMinutes(9))
+    },
+  })
+  const page = launched.window
+  const posts = (id: string, start: string) =>
+    postsTo(home, id).filter((p) => p.startsWith(`[Menkar] ${start}`))
+  try {
+    await expect(page.locator('.tab')).toHaveCount(5)
+    // The expert's cache line shows a tick reached the window.
+    await expect.poll(() => posts(CACHE.expert, 'Cache:'), { timeout: 60_000 }).toHaveLength(1)
+    await expect
+      .poll(() => posts(CACHE.orch, 'Consultant:'), { timeout: 30_000 })
+      .toContainEqual(
+        expect.stringMatching(
+          /^\[Menkar\] Consultant: (claude-cli|reviewer) has 212K tokens and its cache expires at about \d\d:\d\d; it was not asked, the human is here\. Decide whether it renews \(tell it to call renew\), or raise a topic for the human\./,
+        ),
+      )
+    await page.waitForTimeout(35_000)
+    expect(posts(CACHE.consultant, 'Cache:')).toEqual([])
+    expect(posts(CACHE.advisor, 'Cache:')).toEqual([])
+    expect(posts(CACHE.orch, 'Cache:')).toEqual([])
+    // Once per stretch: at most one word of each consultant reaches the orchestrator as a post.
+    expect(posts(CACHE.orch, 'Consultant:').length).toBeLessThanOrEqual(2)
   } finally {
     await launched.close()
   }

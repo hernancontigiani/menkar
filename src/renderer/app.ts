@@ -261,9 +261,14 @@ export function buildFrame(): void {
   settings.addEventListener('click', () => void act({ type: 'openSettings' }))
   const usage = el(
     'button',
-    { id: 'usage-button', class: 'header-text', title: t('header.usageTooltip') },
+    {
+      id: 'usage-button',
+      class: 'header-text',
+      title: t('header.usageTooltip'),
+      'aria-label': t('header.usage'),
+    },
     icon('chart'),
-    t('header.usage'),
+    el('span', { class: 'header-word usage-word' }, t('header.usage')),
   )
   usage.addEventListener('click', () => void act({ type: 'openUsage' }))
   const presenceChip = el('button', { id: 'presence-chip', hidden: '' })
@@ -301,11 +306,7 @@ export function buildFrame(): void {
       el(
         'div',
         { class: 'content-header' },
-        toggle,
-        newMenu,
-        usage,
-        modeSwitch(),
-        boardButton(),
+        el('div', { class: 'header-buttons' }, toggle, newMenu, usage, modeSwitch(), boardButton()),
         el('div', { class: 'title' }, titleStar(), el('span', { class: 'title-text' }, appName())),
       ),
       quitStrip(),
@@ -326,6 +327,32 @@ export function buildFrame(): void {
     })
   }
   renderVersions()
+}
+
+let watchedHeader: HTMLElement | undefined
+const headerObserver = new ResizeObserver(() => fitHeader())
+
+// Where the header has no room for the title whole beside its buttons, Usage drops its word, then
+// the Orchestration switch drops its own (decision 1.265); each keeps its icon, tooltip and name.
+// Measured from the words shown, so they come back as soon as they fit again; called after each
+// render, as the Board button comes and goes, and on a resize.
+function fitHeader(): void {
+  const header = document.querySelector<HTMLElement>('.content-header')
+  const text = header?.querySelector<HTMLElement>('.title-text')
+  if (!header || !text) return
+  if (watchedHeader !== header) {
+    headerObserver.observe(header)
+    // The window buttons' room settles after the window's new size, with no resize of the header.
+    const overlay = (navigator as Navigator & { windowControlsOverlay?: EventTarget })
+      .windowControlsOverlay
+    overlay?.addEventListener('geometrychange', fitHeader)
+    watchedHeader = header
+  }
+  const elided = () => text.scrollWidth > text.clientWidth
+  header.classList.remove('crowded', 'more-crowded')
+  if (!elided()) return
+  header.classList.add('crowded')
+  if (elided()) header.classList.add('more-crowded')
 }
 
 export function toggleSidebar(): void {
@@ -407,6 +434,7 @@ export function render(next: WindowState): void {
   document.documentElement.classList.toggle('mac', window.menkar.system === 'mac')
   syncModeSwitch(project)
   syncBoardButton(project)
+  fitHeader()
   renderBoard(next)
   renderSessionList(next, project)
   renderStrip(next)

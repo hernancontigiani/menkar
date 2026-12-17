@@ -39,9 +39,10 @@ export function modeSwitch(): HTMLElement {
       role: 'switch',
       'aria-checked': 'false',
       title: t('orch.switchTooltip'),
+      'aria-label': t('orch.switch'),
     },
     el('span', { class: 'switch-track' }, el('span', { class: 'switch-knob' })),
-    t('orch.switch'),
+    el('span', { class: 'header-word switch-word' }, t('orch.switch')),
   )
   node.addEventListener('click', () => {
     const s = currentState()

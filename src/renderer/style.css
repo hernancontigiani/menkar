@@ -420,23 +420,36 @@ html.classic .dot.running {
 
 /* ---------------------------------------------------------------- header and strip */
 .content-header {
+  /* Clear of the window buttons drawn over the header's right end. */
+  --right-room: calc(100vw - env(titlebar-area-width, 100vw));
   position: relative;
+  /* Two equal outer tracks keep the title at the header's centre while the buttons leave it
+     room; past that the first grows with the buttons and the title moves right and shortens,
+     so the two never overlap. */
+  display: grid;
+  grid-template-columns: minmax(max-content, 1fr) minmax(0, max-content) minmax(
+      var(--right-room),
+      1fr
+    );
+  align-items: center;
+  padding: 4px 6px;
+  min-height: 43px;
+}
+.header-buttons {
   display: flex;
   align-items: center;
   gap: 2px;
-  padding: 4px 6px;
-  /* Clear of the window buttons drawn over the header's right end. */
-  padding-right: calc(100vw - env(titlebar-area-width, 100vw) + 6px);
-  min-height: 43px;
 }
 /* A Mac draws its window buttons at the left: the leftmost header keeps clear of them, by the
    width the system reports or, if it reports none, by theirs. Full screen hides them. */
 html.mac .content-header {
-  padding-right: 6px;
+  --right-room: 0px;
 }
-html.mac:not(.full-screen) .sidebar-header,
-html.mac:not(.full-screen):has(#sidebar.hidden) .content-header {
+html.mac:not(.full-screen) .sidebar-header {
   padding-left: calc(max(env(titlebar-area-x, 0px), 72px) + 6px);
+}
+html.mac:not(.full-screen):has(#sidebar.hidden) .header-buttons {
+  padding-left: max(env(titlebar-area-x, 0px), 72px);
 }
 html.classic .content-header {
   min-height: 46px;
@@ -463,22 +476,28 @@ html.classic .content-header {
 /* As wide as its star and text only: the header's drag region holds it, and a box spanning the
    header would cover the buttons' no-drag holes in the window's drag map. */
 .content-header .title {
-  position: absolute;
-  left: 50%;
-  transform: translateX(-50%);
-  width: max-content;
+  grid-column: 2;
+  min-width: 0;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
+  padding: 0 8px;
   font-weight: 700;
   pointer-events: none;
+}
+.content-header .title-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .header-text svg.icon {
   margin-right: 4px;
 }
 /* Tall enough for its four short points to read, within the header icons' box. */
 .title-star {
+  flex: none;
   display: inline-flex;
   line-height: 0;
 }
@@ -1435,6 +1454,15 @@ select option {
   border-radius: 50%;
   background: var(--fg);
   transition: left 0.12s;
+}
+/* A crowded header keeps Usage's icon and the switch's track, and drops their words, Usage's
+   first (decision 1.265). */
+.content-header.crowded .usage-word,
+.content-header.more-crowded .switch-word {
+  display: none;
+}
+.content-header.crowded #usage-button svg.icon {
+  margin-right: 0;
 }
 #orchestration-switch[aria-checked="true"] .switch-track {
   background: var(--accent);

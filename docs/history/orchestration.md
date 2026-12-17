@@ -508,3 +508,7 @@ something and when the human wants to discuss a topic; everything else — a tur
 > Left on 2026-12-16: "with you" holds a session only while the human is here, and an open topic linked to a task in review qualifies its worker (decision 1.263, task 364).
   nudged, D2); shown `idle` or `done`; not "with you"; while the human is here, not a session of a
   session, or is in To review waiting on `pr-approval` or `pr-merge` (D14). `build`, `release` and
+
+> Left on 2026-12-17: a consultant, while the human is here, is reported to its orchestrator instead of left alone (decision 1.267, task 365).
+  discussing (D17); the orchestrator and consultants only while the human is away, since they are
+  the sessions the human types into (D18); `context_tokens` at or over the floor, `nudge_floor`
