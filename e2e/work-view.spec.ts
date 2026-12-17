@@ -1149,3 +1149,58 @@ for (const language of ['en', 'es'] as const)
       await launched.close()
     }
   })
+
+// The header's buttons and its title, each box as drawn, skipping what is hidden.
+const headerBoxes = (page: Page) =>
+  page.evaluate(() =>
+    [...document.querySelectorAll<HTMLElement>('.header-buttons > *, .content-header .title')]
+      .filter((node) => node.offsetParent !== null)
+      .map((node) => {
+        const r = node.getBoundingClientRect()
+        return { id: node.id || node.className, left: r.left, right: r.right }
+      }),
+  )
+
+test('the header’s buttons and title never overlap: Usage drops its word first (900 px), then the switch too (800 px), and the title reads whole; at a normal width both words show (decision 1.265, screenshots)', async () => {
+  const { launched, page } = await open()
+  const word = page.locator('#orchestration-switch .switch-word')
+  const usageWord = page.locator('#usage-button .usage-word')
+  const titleWhole = () =>
+    page.evaluate(() => {
+      const text = document.querySelector<HTMLElement>('.content-header .title-text')
+      return text ? `${text.textContent} ${text.scrollWidth <= text.clientWidth}` : 'none'
+    })
+  const resize = async (width: number) => {
+    await launched.app.evaluate(({ BrowserWindow }, w) => {
+      const win = BrowserWindow.getAllWindows()[0]
+      const b = win?.getContentBounds()
+      if (win && b) win.setContentBounds({ ...b, width: w })
+    }, width)
+    await expect.poll(() => page.evaluate(() => window.innerWidth)).toBe(width)
+  }
+  try {
+    await expect(page.locator('#board-button')).toBeVisible()
+    for (const width of [1280, 900, 800, 1280]) {
+      await resize(width)
+      if (width > 900) await expect(usageWord).toBeVisible()
+      else await expect(usageWord).toBeHidden()
+      if (width > 800) await expect(word).toBeVisible()
+      else await expect(word).toBeHidden()
+      await expect(page.getByRole('switch', { name: 'Orchestration' })).toBeVisible()
+      await expect(page.getByRole('button', { name: 'Usage', exact: true })).toBeVisible()
+      await expect.poll(titleWhole).toBe('Menkar true')
+      await shot(page, `header-${width}.png`)
+      const boxes = await headerBoxes(page)
+      expect(boxes.map((b) => b.id)).toContain('title')
+      const overlaps = boxes.flatMap((a, i) =>
+        boxes
+          .slice(i + 1)
+          .filter((b) => a.left < b.right - 0.5 && b.left < a.right - 0.5)
+          .map((b) => `${a.id} × ${b.id}`),
+      )
+      expect(overlaps, `at ${width} px`).toEqual([])
+    }
+  } finally {
+    await launched.close()
+  }
+})

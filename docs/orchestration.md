@@ -615,8 +615,10 @@ session's. The rules are pure, in `src/core/orchestration/nudge.ts`; main's tick
   session with you is nudged like any other of its profile; decision 1.263, the human, 2026-12-16,
   topic 157); while the human is here, not a session of a
   discussing topic (its `from`, its task's assignee) and not the orchestrator while any topic is
-  discussing (D17); the orchestrator and consultants only while the human is away, since they are
-  the sessions the human types into (D18); `context_tokens` at or over the floor, `nudge_floor`
+  discussing (D17); the orchestrator only while the human is away, since it is the session the
+  human types into (D18); a consultant, while the human is here, is reported to its orchestrator
+  instead of posted (`reported`, below; decision 1.267, the human, 2026-12-17, topic 158), and
+  marked away it is nudged directly; `context_tokens` at or over the floor, `nudge_floor`
   (Settings › Context, 150,000 by default, 0 never; D7); and one of: the orchestrator, an expert, a
   consultant (D4), or a worker whose task waits on `ci`, `pr-approval`, `pr-merge`, `topic N` or a
   session, or is in To review waiting on `pr-approval` or `pr-merge` (D14) or with an open topic
@@ -670,6 +672,17 @@ session's. The rules are pure, in `src/core/orchestration/nudge.ts`; main's tick
   inbox line under `topic-session:‹name›`: "‹name› (topic N) was idle with 212K tokens: close the
   topic or park it." The post is Menkar's own (quiet, passed over by `last_reply`) and sets no mark
   of the orchestrator's.
+- **A consultant while the human is here** (decision 1.267) is not posted: in its window, its
+  project's orchestrator is told instead, as a topic session's news is, and decides by itself
+  whether the consultant renews or asks the human. A direct post "Consultant: ‹name› has 212K
+  tokens and its cache expires at about 15:05; it was not asked, the human is here. Decide whether
+  it renews (tell it to call renew), or raise a topic for the human." (`consultantText`) while the
+  orchestrator is idle or done and warm for at least `NUDGE_MIN_LEFT_S`; otherwise, or undelivered,
+  an inbox line under `consultant:‹name›`: "‹name› (consultant) was idle with 212K tokens: decide
+  whether it renews, or raise a topic for the human." (`consultantInboxText`). It sets the
+  consultant's mark, so it is told once per stretch, and none of the orchestrator's. Once its
+  orchestrator is told, the stretch is done: the human leaving later in it brings no direct nudge,
+  since the decision is the orchestrator's (`set`, 2026-12-17).
 
 ## Preparing to quit
 

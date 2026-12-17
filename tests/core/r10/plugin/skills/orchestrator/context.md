@@ -28,7 +28,8 @@ that carries its task, or when Menkar's cache line asks it (below).
 - **Never a stop for context alone**: a renew carries the task in its handoff; a stop loses the
   conversation.
 - Your experts distill first if they learned something; Menkar names their skills.
-- A **consultant** (loose) renews itself; past red, raise a topic for the human, don't message it.
+- A **consultant** (loose) renews itself, except when Menkar's Consultant: news hands you the
+  choice (below); past red, raise a topic for the human, don't message it.
 - **When a child reports a long wait** (`pr-approval`, `pr-merge`, a topic) past the floor
   (`nudge_floor` in `list_sessions`, against its `context_tokens`), decide then, while you read
   that report: have it renew with its task in the handoff, or leave it. Menkar's cache line is only
@@ -43,6 +44,11 @@ safety net, and may renew on it without asking you, distilling first when they m
 You and consultants get it only while the human is away; when the human goes away, it replaces the
 away line in your inbox. Renew on it with your handoff when nothing open needs this conversation;
 otherwise answer "stay".
+
+While the human is here, a consultant's cache line comes to you instead: a post starting
+"[Menkar] Consultant:", or an inbox line, with its name, its tokens and when its cache expires.
+Decide: tell it to call `renew` with a handoff, leave it, or raise a topic when the human should
+choose.
 
 ## Your own context
 

@@ -6,6 +6,9 @@ import {
   awayNudgeText,
   awayToolSentence,
   CACHE_MARKER,
+  CONSULTANT_MARKER,
+  consultantInboxText,
+  consultantText,
   dueNudges,
   type NudgeInput,
   type NudgeProject,
@@ -115,7 +118,6 @@ describe('never nudged', () => {
       input([session('W')], { topics: [topic({ from: 'X', task: 7 })] }),
     ],
     ['the orchestrator while the human is here', input([session('O')])],
-    ['a consultant while the human is here', input([session('C')])],
     [
       'the orchestrator while any topic is discussing, the human here',
       input([session('O')], { topics: [topic({ from: 'X' })] }),
@@ -159,7 +161,6 @@ describe('nudged, each profile, in the window', () => {
   test.each<[string, NudgeInput, string]>([
     ['the orchestrator, the human away', input([session('O')], {}, { away: true }), 'O'],
     ['an expert', input([session('E')]), 'E'],
-    ['a consultant, the human away', input([session('C')], {}, { away: true }), 'C'],
     ['a worker waiting on ci', input([session('W')]), 'W'],
     [
       'a worker in review waiting on pr-approval',
@@ -266,8 +267,44 @@ describe('nudged, each profile, in the window', () => {
     ['after its topic closed', { tasks: [], topics: [topic({ from: 'X', status: 'closed' })] }],
   ])('a topic session %s → nudged as a topic session', (_name, over) => {
     expect(dueNudges(input([session('T')], over), IN_WINDOW)).toEqual([
-      { project: 0, session: 'T', profile: 'topic' },
+      { project: 0, session: 'T', profile: 'topic', reported: false },
     ])
+  })
+})
+
+// Decision 1.267: a consultant is not posted while the human is here; its orchestrator is told.
+describe('a consultant', () => {
+  const C = (over: Partial<NudgeSession> = {}) => session('C', over)
+
+  test('over the floor, in its window, the human here → reported to the orchestrator', () => {
+    expect(dueNudges(input([C()]), IN_WINDOW)).toEqual([
+      { project: 0, session: 'C', profile: 'consultant', reported: true },
+    ])
+  })
+
+  test('the human away → nudged directly', () => {
+    expect(dueNudges(input([C()], {}, { away: true }), IN_WINDOW)).toEqual([
+      { project: 0, session: 'C', profile: 'consultant', reported: false },
+    ])
+  })
+
+  test.each<[string, NudgeInput, number]>([
+    ['under the floor', input([C({ tokens: 149_999 })]), IN_WINDOW],
+    ['before its window', input([C()]), UNTIL - 601],
+    ['in its last 5 minutes', input([C()]), UNTIL - 299],
+    ['working', input([C({ state: 'working' })]), IN_WINDOW],
+    ['already reported this stretch', input([C({ marked: true })]), IN_WINDOW],
+    ['with you while the human is here', input([C()], { withYou: ['C'] }), IN_WINDOW],
+    ['held by its discussing topic', input([C()], { topics: [topic({ from: 'C' })] }), IN_WINDOW],
+  ])('%s → nothing', (_name, i, now) => {
+    expect(dueNudges(i, now)).toEqual([])
+  })
+
+  test('no other profile is reported', () => {
+    const all = ['O', 'E', 'W', 'T'].map((id) => session(id))
+    const i = input(all, { tasks: [task({})] }, { away: true })
+    expect(dueNudges(i, IN_WINDOW).filter((d) => d.reported)).toEqual([])
+    expect(dueNudges(input(all), IN_WINDOW).filter((d) => d.reported)).toEqual([])
   })
 })
 
@@ -337,6 +374,22 @@ describe("the orchestrator's news of a topic session", () => {
   test('the inbox line has no time', () => {
     expect(topicSessionInboxText(news)).toBe(
       'notes (topic 12) was idle with 212K tokens: close the topic or park it.',
+    )
+  })
+})
+
+describe("the orchestrator's news of a consultant", () => {
+  const news = { name: 'probe', tokens: 198_000 }
+  test('the post names it, its tokens and the expiry, with its own marker', () => {
+    expect(consultantText(news, '15:05')).toBe(
+      'Consultant: probe has 198K tokens and its cache expires at about 15:05; it was not asked, the human is here. Decide whether it renews (tell it to call renew), or raise a topic for the human.',
+    )
+    expect(CONSULTANT_MARKER.startsWith(CACHE_MARKER)).toBe(false)
+  })
+
+  test('the inbox line has no time', () => {
+    expect(consultantInboxText(news)).toBe(
+      'probe (consultant) was idle with 198K tokens: decide whether it renews, or raise a topic for the human.',
     )
   })
 })

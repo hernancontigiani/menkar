@@ -7,6 +7,9 @@ import {
   awayAction,
   awayNudgeText,
   awayToolSentence,
+  type ConsultantNews,
+  consultantInboxText,
+  consultantText,
   type NudgeInput,
   type NudgeSession,
   type NudgeVariant,
@@ -40,8 +43,12 @@ export interface NudgeDeps {
   topicNews(
     session: string,
   ): { readonly news: TopicSessionNews; readonly orchestrator: NudgeSession | null } | null
-  // The inbox line under `topic-session:‹name›`, in the topic session's project.
-  topicInbox(session: string, key: string, text: string): void
+  // A consultant's news for its orchestrator, as `topicNews`; null when it cannot be told.
+  consultantNews(
+    session: string,
+  ): { readonly news: ConsultantNews; readonly orchestrator: NudgeSession | null } | null
+  // An inbox line under `key`, in the project of the session it tells of.
+  newsInbox(session: string, key: string, text: string): void
 }
 
 // The orchestrator a human's going away concerns, and when they went.
@@ -86,6 +93,10 @@ export class CacheNudger {
         }
         const session = input.projects[due.project]?.sessions.find((s) => s.id === due.session)
         if (!session?.cache || session.tokens === null) continue
+        if (due.reported) {
+          await this.report(session, now)
+          continue
+        }
         if ((await this.nudge(session, now)) && due.profile === 'topic')
           await this.tellOrchestrator(session, now)
       }
@@ -116,12 +127,50 @@ export class CacheNudger {
     return true
   }
 
-  // A topic session was nudged: its orchestrator is posted when idle and warm, else told by its
-  // inbox. The post is Menkar's own and sets no mark of the orchestrator's.
+  // A consultant in its window while the human is here: not asked, its orchestrator is told, once
+  // in the consultant's stretch.
+  private async report(session: NudgeSession, now: number): Promise<void> {
+    const state = this.deps.shown(session.id)
+    if (state !== 'idle' && state !== 'done') return
+    this.marks.set(session.id, true)
+    const found = this.deps.consultantNews(session.id)
+    if (!found) return
+    const { news, orchestrator } = found
+    await this.tell(session, orchestrator, now, {
+      post: (expires) => consultantText(news, expires),
+      key: `consultant:${news.name}`,
+      inbox: consultantInboxText(news),
+    })
+    log.info("a consultant's cache was reported to its orchestrator", {
+      session: session.id,
+      at: now,
+    })
+  }
+
+  // A topic session was nudged: its orchestrator is told.
   private async tellOrchestrator(session: NudgeSession, now: number): Promise<void> {
     const found = this.deps.topicNews(session.id)
     if (!found) return
     const { news, orchestrator } = found
+    await this.tell(session, orchestrator, now, {
+      post: (expires) => topicSessionText(news, expires),
+      key: `topic-session:${news.name}`,
+      inbox: topicSessionInboxText(news),
+    })
+  }
+
+  // The orchestrator is posted when idle and warm, else told by its inbox. The post is Menkar's
+  // own and sets no mark of the orchestrator's.
+  private async tell(
+    session: NudgeSession,
+    orchestrator: NudgeSession | null,
+    now: number,
+    texts: {
+      readonly post: (expires: string) => string
+      readonly key: string
+      readonly inbox: string
+    },
+  ): Promise<void> {
     if (
       orchestrator &&
       session.cache &&
@@ -132,13 +181,13 @@ export class CacheNudger {
       )
     ) {
       this.deps.posting(orchestrator.id)
-      const text = topicSessionText(news, this.deps.clock(session.cache.until + CACHE_MARGIN_S))
+      const text = texts.post(this.deps.clock(session.cache.until + CACHE_MARGIN_S))
       if ((await this.deps.post(orchestrator.id, text)) === 'posted') return
-      log.warn('a topic session post was not delivered; the inbox tells it', {
+      log.warn('a post to the orchestrator was not delivered; the inbox tells it', {
         session: session.id,
       })
     }
-    this.deps.topicInbox(session.id, `topic-session:${news.name}`, topicSessionInboxText(news))
+    this.deps.newsInbox(session.id, texts.key, texts.inbox)
   }
 
   // A turn of the session ended. A stretch ends at a turn someone other than Menkar opened, but

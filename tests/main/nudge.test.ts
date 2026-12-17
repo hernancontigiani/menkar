@@ -11,8 +11,13 @@ const IN_WINDOW = UNTIL - 600
 const TEAM = { orchestrator: 'O', parents: { E: 'O' }, roles: { E: 'Packaging' } }
 
 const TOPIC_TEAM = { orchestrator: 'O', parents: { E: 'O' }, roles: {}, topicSessions: { E: 4 } }
+// E a consultant: a role, and no parent.
+const CONSULTANT_TEAM = { orchestrator: 'O', parents: {}, roles: { E: 'Claude Code' } }
 
-function world(over: Partial<NudgeSession> = {}, opts: { readonly topic?: boolean } = {}) {
+function world(
+  over: Partial<NudgeSession> = {},
+  opts: { readonly topic?: boolean; readonly consultant?: boolean; readonly away?: boolean } = {},
+) {
   const state: Record<string, ShownState> = { E: 'idle', O: 'idle' }
   const sessions: Record<string, NudgeSession> = {
     E: {
@@ -43,12 +48,12 @@ function world(over: Partial<NudgeSession> = {}, opts: { readonly topic?: boolea
   let beforeShown: (() => void) | null = null
   const deps: NudgeDeps = {
     input: () => ({
-      away: false,
+      away: opts.away === true,
       floor: 150_000,
       projects: [
         {
           on: true,
-          team: opts.topic ? TOPIC_TEAM : TEAM,
+          team: opts.topic ? TOPIC_TEAM : opts.consultant ? CONSULTANT_TEAM : TEAM,
           withYou: [],
           topics: [],
           tasks: [],
@@ -84,7 +89,14 @@ function world(over: Partial<NudgeSession> = {}, opts: { readonly topic?: boolea
             orchestrator: { ...(sessions.O as NudgeSession), state: state.O ?? 'idle' },
           }
         : null,
-    topicInbox: (_id, key, text) => topicLines.push([key, text]),
+    consultantNews: (id) =>
+      id === 'E'
+        ? {
+            news: { name: 'probe', tokens: 212_000 },
+            orchestrator: { ...(sessions.O as NudgeSession), state: state.O ?? 'idle' },
+          }
+        : null,
+    newsInbox: (_id, key, text) => topicLines.push([key, text]),
   }
   const nudger = new CacheNudger(deps, () => 150_000)
   return {
@@ -340,6 +352,79 @@ describe("a topic session's nudge tells the orchestrator", () => {
     const w = world()
     await w.nudger.tick(IN_WINDOW)
     expect(w.posts.map(([id]) => id)).toEqual(['E'])
+    expect(w.topicLines).toEqual([])
+  })
+})
+
+// Decision 1.267.
+describe("a consultant's cache, the human here, is reported to the orchestrator", () => {
+  const expiry = new Date((UNTIL + 60) * 1000).toISOString().slice(11, 16)
+
+  test('orchestrator idle and warm → one post to it starting Consultant:, none to the consultant', async () => {
+    const w = world({}, { consultant: true })
+    await w.nudger.tick(IN_WINDOW)
+    expect(w.posts).toEqual([
+      [
+        'O',
+        `Consultant: probe has 212K tokens and its cache expires at about ${expiry}; it was not asked, the human is here. Decide whether it renews (tell it to call renew), or raise a topic for the human.`,
+      ],
+    ])
+    expect(w.flags).toEqual(['O'])
+    expect(w.topicLines).toEqual([])
+  })
+
+  test.each<[string, Partial<NudgeSession>, ShownState]>([
+    ['cold', { cache: null }, 'idle'],
+    ['working', {}, 'working'],
+  ])('orchestrator %s → the inbox line, no post', async (_n, over, st) => {
+    const w = world({}, { consultant: true })
+    Object.assign(w.sessions.O as NudgeSession, over)
+    w.state.O = st
+    await w.nudger.tick(IN_WINDOW)
+    expect(w.posts).toEqual([])
+    expect(w.topicLines).toEqual([
+      [
+        'consultant:probe',
+        'probe (consultant) was idle with 212K tokens: decide whether it renews, or raise a topic for the human.',
+      ],
+    ])
+  })
+
+  test('the post undelivered → the inbox line', async () => {
+    const w = world({}, { consultant: true })
+    w.fail()
+    await w.nudger.tick(IN_WINDOW)
+    expect(w.topicLines).toHaveLength(1)
+  })
+
+  test('once per stretch: told again only after a turn the human opened', async () => {
+    const w = world({}, { consultant: true })
+    await w.nudger.tick(IN_WINDOW)
+    await w.nudger.tick(IN_WINDOW + 30)
+    expect(w.posts).toHaveLength(1)
+    w.reads.own = false
+    await w.nudger.turnEnded('E', IN_WINDOW + 40)
+    await w.nudger.tick(IN_WINDOW + 60)
+    expect(w.posts.map(([id]) => id)).toEqual(['O', 'O'])
+  })
+
+  test('the human away → the consultant is nudged directly, the orchestrator not told', async () => {
+    const w = world({}, { consultant: true, away: true })
+    // The orchestrator, away too, would be nudged on its own: under the floor it is not.
+    ;(w.sessions.O as { tokens: number }).tokens = 90_000
+    await w.nudger.tick(IN_WINDOW)
+    expect(w.posts.map(([id]) => id)).toEqual(['E'])
+    expect(w.posts[0]?.[1].startsWith('Cache: ')).toBe(true)
+    expect(w.topicLines).toEqual([])
+  })
+
+  test.each<[string, Partial<NudgeSession>, number]>([
+    ['under the floor', { tokens: 149_999 }, IN_WINDOW],
+    ['outside its window', {}, UNTIL - 900],
+  ])('%s → nothing', async (_n, over, now) => {
+    const w = world(over, { consultant: true })
+    await w.nudger.tick(now)
+    expect(w.posts).toEqual([])
     expect(w.topicLines).toEqual([])
   })
 })

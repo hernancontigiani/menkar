@@ -605,3 +605,47 @@ test('a Cursor worker on its free-requests limit screen is not restarted by wake
     await team.launched.close()
   }
 })
+
+// Task 361: Cursor takes no name from outside, so a name typed in New is kept in Menkar's own
+// names, as a worker's is: the row shows it, not its first message, and the team reaches it by it.
+// A start with no name keeps none.
+test('a Cursor session started from New with a typed name keeps it in an orchestration project, and is addressed by it', async () => {
+  const team = await launchTeam()
+  const work = join(team.home, 'work')
+  try {
+    await team.page.locator('.row').first().dblclick()
+    await expect(team.page.locator('.xterm-rows')).toContainText('stand-in claude ready')
+    await act(team.page, {
+      type: 'startNew',
+      agent: 'cursor',
+      folder: work,
+      name: 'helper',
+      prompt: 'plan the work',
+    })
+    await expect.poll(() => team.starts().length, { timeout: 20_000 }).toBe(1)
+    const id = /--new-session-id ([0-9a-f-]{36})/.exec(team.starts()[0] ?? '')?.[1] ?? ''
+    expect(id).not.toBe('')
+    await expect.poll(team.names).toEqual({ [id]: 'helper' })
+    await expect(team.page.locator('.xterm-rows:visible')).toContainText('plan the work', {
+      timeout: 15_000,
+    })
+    // Found by the next scan of Cursor's folders, after their changes settle.
+    await team.page.waitForTimeout(3000)
+    const row = team.page.locator(`.row[data-session="${id}"] .name`)
+    await expect(row).toHaveText('helper', { timeout: 15_000 })
+    expect(
+      await callAsClaude(team.home, 'send_message', { name: 'helper', text: 'look at a.txt' }),
+    ).toMatch(/^Sent to helper\./)
+
+    await act(team.page, { type: 'startNew', agent: 'cursor', folder: work, name: '' })
+    await expect
+      .poll(() => team.starts().filter((l) => l.startsWith('--new-session-id')).length, {
+        timeout: 20_000,
+      })
+      .toBe(2)
+    await team.page.waitForTimeout(1000)
+    expect(team.names()).toEqual({ [id]: 'helper' })
+  } finally {
+    await team.launched.close()
+  }
+})
