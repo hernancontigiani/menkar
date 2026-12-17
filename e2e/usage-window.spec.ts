@@ -209,7 +209,6 @@ test('USG-51 the footer adds the last limits Claude Code reported, rounded', asy
       /^Blocked waiting on you: 0m {3}5-hour limit 41% · 7-day 13%\n/,
     )
     await expect(footer).toContainText('estimate')
-    // biome-ignore lint/performance/useDomNodeTextContent: the rendered text is the point: the three spaces apart must survive the layout.
     expect(await footer.innerText()).toMatch(
       /^Blocked waiting on you: 0m {3}5-hour limit 41% · 7-day 13%\n/,
     )

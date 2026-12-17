@@ -62,8 +62,7 @@ const HOUR = 60 * MINUTE
 const DAY = 24 * HOUR
 
 export type RelativeTime =
-  | { readonly key: Key; readonly params?: { readonly n: number } }
-  | { readonly date: string }
+  { readonly key: Key; readonly params?: { readonly n: number } } | { readonly date: string }
 
 export function relativeTime(mtimeMs: number, nowMs: number): RelativeTime {
   const age = nowMs - mtimeMs

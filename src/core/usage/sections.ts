@@ -8,8 +8,7 @@ export type SpendPeriod =
   | { readonly kind: 'today' | '7d' | '30d' }
   | { readonly kind: 'month'; readonly stepper: StepperState }
 export type TimePeriod =
-  | { readonly kind: 'day'; readonly day: Day }
-  | { readonly kind: 'week'; readonly first: Day } // seven days from `first`
+  { readonly kind: 'day'; readonly day: Day } | { readonly kind: 'week'; readonly first: Day } // seven days from `first`
 export type TasksPeriod = 'today' | '7d' | '30d'
 
 export interface Sections {

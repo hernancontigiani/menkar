@@ -234,8 +234,7 @@ export function topicSessionInboxText(news: TopicSessionNews): string {
 // five minutes left; never a post to a cold or busy one.
 export function topicSessionPosted(orchestrator: NudgeSession | null, now: number): boolean {
   return (
-    orchestrator !== null &&
-    orchestrator.wakeable &&
+    orchestrator?.wakeable === true &&
     (orchestrator.state === 'idle' || orchestrator.state === 'done') &&
     warmFor(orchestrator.cache, now, NUDGE_MIN_LEFT_S)
   )

@@ -4855,7 +4855,7 @@ export async function runAction(contents: WebContents, action: Action): Promise<
       const incoming = incomingFolder()
       const paths = action.paths ?? (await chooseIncoming(contents))
       // From the newest menu, only files of the incoming folder itself.
-      if (action.paths && action.paths.some((p) => dirname(p) !== incoming)) return {}
+      if (action.paths?.some((p) => dirname(p) !== incoming)) return {}
       const brought = await bringIn(w.shown, paths)
       return brought ? { brought } : {}
     }

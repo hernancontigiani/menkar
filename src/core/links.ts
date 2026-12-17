@@ -12,8 +12,7 @@ export function linkUrl(uri: string): string | null {
 }
 
 export type LinkTarget =
-  | { readonly kind: 'path'; readonly path: string }
-  | { readonly kind: 'url'; readonly url: string }
+  { readonly kind: 'path'; readonly path: string } | { readonly kind: 'url'; readonly url: string }
 
 // A file: link opens as a path, with the file's default app (a folder in the file manager); it
 // names this machine when its host is empty, `localhost` or this host's name. Any other URL goes as

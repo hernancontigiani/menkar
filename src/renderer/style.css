@@ -744,9 +744,6 @@ html.classic .frame-label {
   font-size: 20pt;
   font-weight: 800;
 }
-.status-page.compact .heading {
-  font-size: 18pt;
-}
 .status-page .body {
   max-width: 40ch;
 }
@@ -865,10 +862,6 @@ html.classic .dialog {
   gap: 10px;
   text-align: center;
 }
-.dialog .message .heading {
-  font-weight: 700;
-  font-size: 13pt;
-}
 /* A dialog taller than the window scrolls; its buttons stay reachable at the bottom. */
 .dialog .responses {
   display: flex;
@@ -881,9 +874,6 @@ html.classic .dialog {
   flex: 1;
   padding: 10px 14px;
   border-radius: 0;
-}
-.dialog .responses button + button {
-  border-left: 1px solid color-mix(in srgb, var(--fg) 15%, transparent);
 }
 .dialog .responses .suggested-text {
   color: var(--accent);
@@ -904,9 +894,6 @@ html.classic .dialog {
   gap: 6px;
   align-items: center;
   text-align: left;
-}
-.dialog .field input {
-  flex: 1;
 }
 
 #toasts {
@@ -1411,6 +1398,9 @@ html.classic .drawer-hide {
 .open-row input {
   flex: 1;
 }
+.dialog .field input {
+  flex: 1;
+}
 
 .chat-host {
   position: absolute;
@@ -1512,12 +1502,6 @@ select option {
 }
 .topics-toggle.collapsed::before {
   content: "▸";
-}
-.topics-toggle:hover,
-.topic-row:hover,
-.earlier-row:hover,
-.parked-row:hover {
-  background: color-mix(in srgb, var(--fg) 7%, transparent);
 }
 .topics-empty {
   margin: 0 6px 4px;
@@ -1650,6 +1634,12 @@ button.team-heading.folded::before {
   display: block;
   width: calc(100% - 34px);
 }
+.topics-toggle:hover,
+.topic-row:hover,
+.earlier-row:hover,
+.parked-row:hover {
+  background: color-mix(in srgb, var(--fg) 7%, transparent);
+}
 /* The first-time card (mock F1): the dialog's look, wider, its choices left-aligned. */
 .dialog.orch-card {
   max-width: 560px;
@@ -1724,6 +1714,13 @@ button.team-heading.folded::before {
 .role-window .heading .who {
   color: var(--accent);
 }
+.dialog .message .heading {
+  font-weight: 700;
+  font-size: 13pt;
+}
+.status-page.compact .heading {
+  font-size: 18pt;
+}
 .role-window .role-field {
   display: grid;
   gap: 5px;
@@ -1797,6 +1794,21 @@ button.team-heading.folded::before {
   min-height: 34px;
   padding: 2px 8px 2px 9px;
 }
+.role-window .skill-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.role-window .skill-note,
+.role-window .skill-lock {
+  font-size: 9pt;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.role-window .skill-lock {
+  color: var(--yellow);
+}
 .role-window .skill-row:hover {
   background: color-mix(in srgb, var(--fg) 5%, transparent);
 }
@@ -1833,24 +1845,12 @@ button.team-heading.folded::before {
   gap: 1px;
   min-width: 0;
 }
-.role-window .skill-name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.role-window .skill-note,
-.role-window .skill-lock {
-  font-size: 9pt;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.role-window .skill-lock {
-  color: var(--yellow);
-}
 .role-window .skill-mode > button {
   font-size: 9pt;
   padding: 2px 7px;
+}
+.dialog .responses button + button {
+  border-left: 1px solid color-mix(in srgb, var(--fg) 15%, transparent);
 }
 .role-window .skill-remove {
   font-size: 9pt;
@@ -1963,9 +1963,6 @@ button.team-heading.folded::before {
 }
 .tile-label {
   font-size: 8pt;
-}
-.board-card:hover {
-  background: color-mix(in srgb, var(--fg) 7%, transparent);
 }
 .task-card.waiting {
   border-left-color: var(--red);
@@ -2120,6 +2117,9 @@ button.team-heading.folded::before {
   visibility: hidden;
   pointer-events: none;
 }
+.card-title {
+  overflow-wrap: anywhere;
+}
 .board-card .card-title {
   display: -webkit-box;
   -webkit-box-orient: vertical;
@@ -2149,14 +2149,14 @@ button.team-heading.folded::before {
   font-size: 9pt;
   text-align: left;
 }
+.board-card:hover {
+  background: color-mix(in srgb, var(--fg) 7%, transparent);
+}
 .topic-card.blocking {
   border-left-color: var(--red);
 }
 .task-card.dropped .card-title {
   text-decoration: line-through;
-}
-.card-title {
-  overflow-wrap: anywhere;
 }
 .card-meta {
   display: flex;
@@ -2262,6 +2262,28 @@ button.team-heading.folded::before {
 .away-banner.asking #away-back:hover {
   background: color-mix(in srgb, var(--yellow) 85%, var(--fg));
 }
+/* An agent's version: the away strip's shape, red below the floor, amber for a large jump. */
+.versions-banner {
+  --standing: var(--yellow);
+  background: color-mix(in srgb, var(--standing) 24%, var(--bg));
+}
+.versions-banner[data-standing="old"] {
+  --standing: var(--red);
+}
+.away-banner.versions-banner .icon {
+  color: var(--standing);
+}
+.versions-banner .bar-button {
+  font-weight: 700;
+  padding: 1px 10px;
+  border-radius: var(--control-radius);
+  border: 1px solid color-mix(in srgb, var(--fg) 40%, transparent);
+  background: transparent;
+  color: var(--fg);
+}
+.versions-banner .bar-button:hover {
+  background: color-mix(in srgb, var(--fg) 10%, transparent);
+}
 /* Preparing to quit: the away strip's amber, taller, above it; one line per project. */
 #quit-strip {
   display: flex;
@@ -2334,28 +2356,6 @@ button.team-heading.folded::before {
 }
 #quit-strip #quit-now:hover {
   background: color-mix(in srgb, var(--destructive) 85%, var(--fg));
-}
-/* An agent's version: the away strip's shape, red below the floor, amber for a large jump. */
-.versions-banner {
-  --standing: var(--yellow);
-  background: color-mix(in srgb, var(--standing) 24%, var(--bg));
-}
-.versions-banner[data-standing="old"] {
-  --standing: var(--red);
-}
-.away-banner.versions-banner .icon {
-  color: var(--standing);
-}
-.versions-banner .bar-button {
-  font-weight: 700;
-  padding: 1px 10px;
-  border-radius: var(--control-radius);
-  border: 1px solid color-mix(in srgb, var(--fg) 40%, transparent);
-  background: transparent;
-  color: var(--fg);
-}
-.versions-banner .bar-button:hover {
-  background: color-mix(in srgb, var(--fg) 10%, transparent);
 }
 /* The human's presence at the sidebar's foot, like a chat app's status; a click toggles it. */
 #presence-chip {

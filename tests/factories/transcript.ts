@@ -7,8 +7,7 @@ export const ID = '1b4e28ba-2fa1-11d2-883f-0016d3cca427'
 export const ID2 = '9c2d5f10-3e4b-4c5d-8e6f-7a8b9c0d1e2f'
 
 type Block =
-  | { type: 'text'; text: string }
-  | { type: 'tool_use'; name: string; input?: unknown; id?: string }
+  { type: 'text'; text: string } | { type: 'tool_use'; name: string; input?: unknown; id?: string }
 
 export const text = (value: string): Block => ({ type: 'text', text: value })
 export const toolUse = (name: string, input: unknown = {}): Block => ({

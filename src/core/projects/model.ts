@@ -110,8 +110,7 @@ export interface Projects {
 }
 
 export type Result =
-  | { readonly ok: true; readonly projects: Projects }
-  | { readonly ok: false; readonly refusal: Key }
+  { readonly ok: true; readonly projects: Projects } | { readonly ok: false; readonly refusal: Key }
 
 export function newProjectId(): string {
   return randomUUID().replaceAll('-', '').slice(0, 12)
