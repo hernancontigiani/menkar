@@ -29,10 +29,11 @@ warm starts small. Do these passes in order; they are not exclusive cases.
    was left, and what each one owes.
 5. **Look once more** with `list_sessions`: each session you asked shows working or renewed.
 6. **Call `quit_ready`, then renew yourself** if your context is over the floor with your cache
-   warm, with a handoff that says Menkar is quitting, who renewed and who was left, and that after
-   the restart you tell each one to go on. Otherwise end your turn; over the floor with your cache
-   cold, renew first thing after the restart. Menkar quits once every orchestrator is ready and
-   none of your sessions is mid-turn, mid-renew or starting.
+   warm, with a handoff that says who renewed and who was left. Menkar heads every session renewed
+   now with a line telling it to wait; when the human writes again, tell each one to go on.
+   Otherwise end your turn; over the floor with your cache cold, renew first thing after the
+   restart. Menkar quits once every orchestrator is ready and none of your sessions is mid-turn,
+   mid-renew or starting.
 7. **If you cannot be ready** (a long run the human chose to wait for), don't call `quit_ready`:
    tell the human, who sees your project's line waiting and may Quit now.
 8. **`quit_ready` refused because Menkar is not preparing**: the human cancelled. Tell the sessions

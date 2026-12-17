@@ -502,3 +502,9 @@ something and when the human wants to discuss a topic; everything else — a tur
 - **Closing a task** (`task_close`, `hideOnClose`): the worker started for that task — the
   orchestrator's child, no role, named for that task's number — is stopped after its turn and
   hidden at once. Any other assignee is left as it is.
+
+## The cache-expiry nudge
+
+> Left on 2026-12-16: "with you" holds a session only while the human is here, and an open topic linked to a task in review qualifies its worker (decision 1.263, task 364).
+  nudged, D2); shown `idle` or `done`; not "with you"; while the human is here, not a session of a
+  session, or is in To review waiting on `pr-approval` or `pr-merge` (D14). `build`, `release` and

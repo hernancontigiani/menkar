@@ -611,13 +611,17 @@ session's. The rules are pure, in `src/core/orchestration/nudge.ts`; main's tick
 
 - **Who** (`nudgeCandidates`), all of: its project's mode on; a pane whose agent has a waker and a
   reading with a cache whose life is at least `NUDGE_MIN_TTL_S` (1 hour: five-minute caches are not
-  nudged, D2); shown `idle` or `done`; not "with you"; while the human is here, not a session of a
+  nudged, D2); shown `idle` or `done`; not "with you" while the human is here (marked away, a
+  session with you is nudged like any other of its profile; decision 1.263, the human, 2026-12-16,
+  topic 157); while the human is here, not a session of a
   discussing topic (its `from`, its task's assignee) and not the orchestrator while any topic is
   discussing (D17); the orchestrator and consultants only while the human is away, since they are
   the sessions the human types into (D18); `context_tokens` at or over the floor, `nudge_floor`
   (Settings › Context, 150,000 by default, 0 never; D7); and one of: the orchestrator, an expert, a
   consultant (D4), or a worker whose task waits on `ci`, `pr-approval`, `pr-merge`, `topic N` or a
-  session, or is in To review waiting on `pr-approval` or `pr-merge` (D14). `build`, `release` and
+  session, or is in To review waiting on `pr-approval` or `pr-merge` (D14) or with an open topic
+  linked to it (a topic whose `task` is that task's number, not closed: a wait on it, as `topic N`
+  is; decision 1.263). `build`, `release` and
   `other` do not qualify. A topic session (plan 50, block 8) qualifies with no wait, open topic or
   closed, and a discussing topic holds its own topic session while the human is here.
 - **When**: from `NUDGE_LEAD_S` (600 s) before the cache's `until` to `NUDGE_MIN_LEFT_S` (300 s)
@@ -702,6 +706,17 @@ orchestrator to get its sessions ready, and quits by itself once they are. The r
   maintainer). Nothing to the orchestrator's children: it decides for them. Cancel posts
   `quitCancelText` to each orchestrator reached, dropped if undelivered (D6): `quit_ready`'s
   refusal tells one that missed it.
+- **A session renewed during the preparation** (decision 1.262, the human, 2026-12-16): any
+  session, of any agent, whose renew starts its fresh session while the preparation runs gets a
+  first prompt headed by `quitRenewHeading` ("[Menkar] Quit: Menkar is quitting…": read the
+  handoff, end the turn, do nothing more until told to go on), then the handoff, or the line alone
+  without one (`renewFirstPrompt`). It does not depend on what the handoff says: the fresh session
+  starts before the quit and cannot tell whether the restart its handoff names has happened. The
+  heading is added in `renew()` as the fresh session starts, so a renew asked during the
+  preparation but carried out after a Cancel gets none. A session already started with it when the
+  human cancels is told to go on by its orchestrator (Cancel's post and `quit_ready`'s refusal say
+  so) or by Menkar's Cancel post itself for a renewed orchestrator; a renewed consultant waits for
+  the human, as the heading says.
 - **The watch** (`watchedTabs`), by tab, recomputed at each look: the orchestrator's, its
   children's but those with the human, and the consultants reached. Working sessions outside it
   (with the human, of no one, of a project out or without the mode) do not hold the quit; the strip

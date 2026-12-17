@@ -90,6 +90,7 @@ import {
   type QuitSession,
   quitCardWindow,
   type RunningTab,
+  renewFirstPrompt,
 } from '../core/orchestration/quit'
 import { readOnly } from '../core/orchestration/readonly'
 import { placeStarted, readPlacement } from '../core/orchestration/started'
@@ -2826,6 +2827,20 @@ async function restartSession(
   return true
 }
 
+// The renewed session's first prompt: the handoff, headed by Menkar while it prepares to quit.
+async function renewPrompt(handoffFile: string | undefined): Promise<string | undefined> {
+  if (!quitPrep.running) return handoffFile
+  let handoff: string | null = null
+  if (handoffFile)
+    try {
+      handoff = await readFile(handoffFile, 'utf8')
+    } catch (error) {
+      log.warn('a handoff could not be read to head it', { error })
+      return handoffFile
+    }
+  return savePrompt(randomUUID(), renewFirstPrompt(handoff, true) ?? '')
+}
+
 // A `/clear` nobody types: the tab is re-keyed to a new id first, as a followed
 // clear does, then the old agent is hung up as closing a tab does, then the new session starts in
 // the same tab with the same name. Starting first would race its own SessionStart record.
@@ -2865,6 +2880,7 @@ async function renew(paneId: string): Promise<void> {
     if (!tabById(tabId)) return
     const remote = remoteIds.has(to) ? remoteName(name ?? '', pane.cwd, to) : undefined
     const project = projectOf(projects, to)
+    const promptFile = await renewPrompt(request.promptFile)
     await startPane(tabId, {
       agent,
       start: {
@@ -2877,7 +2893,7 @@ async function renew(paneId: string): Promise<void> {
       sessionId: to,
       ...(realId || !project ? {} : { pending: unboundPending(project.id, pane.cwd ?? '', agent) }),
       ...(remote ? { remote } : {}),
-      ...(request.promptFile ? { promptFile: request.promptFile } : {}),
+      ...(promptFile ? { promptFile } : {}),
     })
     if (name && namedIds.has(from)) nameWhenBound(to, name, agent)
   } finally {

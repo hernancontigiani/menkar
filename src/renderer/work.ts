@@ -26,6 +26,54 @@ function stateLabel(state: TaskState): string {
   }
 }
 
+// A worker's name, `<project>-t<N>`, cut in the middle when it does not fit: its task's number
+// stays whole however long the project's name (decided 2026-12-16). Null for any other name.
+export function workerNameParts(name: string): HTMLElement | null {
+  const parts = /^(.+)(-t\d+)$/.exec(name)
+  if (!parts) return null
+  const head = el('span', { class: 'cut-head' }, parts[1])
+  const node = el('span', { class: 'cut-name' }, head, el('span', { class: 'cut-tail' }, parts[2]))
+  cutHeads.set(node, parts[1] ?? '')
+  // The line it sits in, not the name itself: the name's width follows the text fitted into it.
+  queueMicrotask(() => {
+    if (node.parentElement) cutLines.observe(node.parentElement)
+  })
+  return node
+}
+
+const cutHeads = new WeakMap<HTMLElement, string>()
+
+// The CSS ellipsis stops at the last whole glyph and leaves the rest of the box blank before the
+// task's number; the head is given the longest prefix and "…" that fits instead, so its box ends
+// where its text does.
+const cutLines = new ResizeObserver((entries) => {
+  for (const entry of entries) {
+    const line = entry.target as HTMLElement
+    const node = line.querySelector<HTMLElement>(':scope > .cut-name')
+    const full = node ? cutHeads.get(node) : undefined
+    if (!line.isConnected || !node || full === undefined) {
+      cutLines.unobserve(line)
+      continue
+    }
+    fitHead(node.firstElementChild as HTMLElement, full)
+  }
+})
+
+function fitHead(head: HTMLElement, full: string): void {
+  const fits = () => head.scrollWidth <= head.clientWidth
+  head.textContent = full
+  if (fits()) return
+  let low = 0
+  let high = full.length - 1
+  while (low < high) {
+    const mid = Math.ceil((low + high) / 2)
+    head.textContent = `${full.slice(0, mid)}…`
+    if (fits()) low = mid
+    else high = mid - 1
+  }
+  head.textContent = `${full.slice(0, low)}…`
+}
+
 // The top of the sidebar in the mode (decision 1.177), fixed above the rows: the three count
 // tiles, then what waits on the human.
 export function modeTop(s: WindowState, project: ProjectInfo): HTMLElement[] {
@@ -306,7 +354,11 @@ export function taskCard(task: TaskView): HTMLElement {
       'div',
       { class: 'card-meta' },
       task.assignee === null ? null : stateDot(sessionState(task.assignee)),
-      el('span', { class: 'card-assignee' }, assigneeText(task)),
+      el(
+        'span',
+        { class: 'card-assignee' },
+        workerNameParts(assigneeText(task)) ?? assigneeText(task),
+      ),
       el('span', { class: 'card-progress dim' }, progressText(task)),
     ),
     task.steps.length > 0 && task.state !== 'queued' ? stepSegments(task) : null,

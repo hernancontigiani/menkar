@@ -7,6 +7,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, type Page, test } from '@playwright/test'
+import { quitRenewHeading } from '../src/core/orchestration/quit'
 import type { MenkarApi } from '../src/shared/ipc'
 import { launchApp } from './app'
 import { prepare } from './fixtures'
@@ -22,6 +23,8 @@ const OTHER_ORCH = 'd1d1d1d1-0000-4000-8000-0000000000b1'
 const PROJECT = 'aaaaaaaaaaa1'
 const OTHER = 'bbbbbbbbbbb1'
 const FRESH_PROMPT = 'carry on from the notes'
+// What the renewed orchestrator is started with while the quit is prepared: Menkar heads the handoff.
+const HEADED_PROMPT = `${quitRenewHeading()}\n\n${FRESH_PROMPT}`
 
 function quitTeam(dirs: { readonly root: string; readonly home: string }): Record<string, string> {
   const env = prepare(dirs)
@@ -95,7 +98,7 @@ function quitTeam(dirs: { readonly root: string; readonly home: string }): Recor
       ],
     }),
   )
-  return { ...env, FAKE_CLAUDE_SOCKET: '1', FAKE_CLAUDE_PROMPT_TURN: FRESH_PROMPT }
+  return { ...env, FAKE_CLAUDE_SOCKET: '1', FAKE_CLAUDE_PROMPT_TURN: HEADED_PROMPT }
 }
 
 const act = (page: Page, action: Record<string, unknown>) =>
@@ -135,9 +138,13 @@ async function open() {
     lines<{ id: string; content: string }>('claude-posts.jsonl')
       .filter((p) => p.id === id)
       .map((p) => p.content)
+  // The stand-in appends each launch's argv joined by spaces, and a first prompt keeps its newlines:
+  // a launch ends at its team file, the last word of every start in the orchestration mode.
   const argLines = (): string[] =>
     existsSync(join(home, 'claude-args.txt'))
-      ? readFileSync(join(home, 'claude-args.txt'), 'utf8').trim().split('\n')
+      ? (readFileSync(join(home, 'claude-args.txt'), 'utf8').match(
+          /[\s\S]*?--append-system-prompt-file \S+\n/g,
+        ) ?? [])
       : []
   const snapshot = () => {
     const file = join(root, 'cache', 'menkar', 'control', 'snapshot', `${PROJECT}.json`)
@@ -221,6 +228,8 @@ test('the last window: Quit Menkar? with Cancel the default; Prepare posts the o
     await typeIn(page, 'orchestrator', 'RENEW')
     await expect.poll(() => argLines().length, { timeout: 15_000 }).toBe(3)
     expect(argLines()[2]).toContain(FRESH_PROMPT)
+    const prompt = argLines()[2]?.split(' -n orchestrator ')[1] ?? ''
+    expect(prompt.slice(0, HEADED_PROMPT.length + 1)).toBe(`${HEADED_PROMPT} `)
     await expect(line(page, 'App')).toHaveText('Renewing orchestrator')
     await shot(page, 'quit-strip-renewing.png')
     // The fresh session takes its first turn four seconds after it starts: no quit before it.

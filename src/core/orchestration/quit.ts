@@ -502,6 +502,21 @@ export function quitCancelText(): string {
   return `${QUIT_MARKER} cancelled; the human is staying. Sessions already renewed stay renewed: tell them to go on.`
 }
 
+// The first prompt of a session renewed while Menkar prepares to quit: Menkar heads it, whatever
+// the handoff says, since the fresh session starts before the quit and cannot tell whether the
+// restart it reads about has happened.
+export function quitRenewHeading(): string {
+  return `[Menkar] ${QUIT_MARKER} Menkar is quitting, and this session was renewed while it prepares. Read the handoff below, if there is one, then end your turn. Do nothing more, whatever the handoff says about the restart, until you are told to go on: by the human after the restart, by your orchestrator once the human writes again, or by Menkar saying the quit was cancelled.`
+}
+
+// `handoff` is the renew's prompt, null without one; unchanged while no preparation runs.
+export function renewFirstPrompt(handoff: string | null, preparing: boolean): string | null {
+  if (!preparing) return handoff
+  return handoff === null || handoff === ''
+    ? quitRenewHeading()
+    : `${quitRenewHeading()}\n\n${handoff}`
+}
+
 export function quitReadyAnswer(): string {
   return "Noted. Menkar quits once this project's sessions have ended their turns and finished their renews and starts. Renew now if quitting.md says so, then end your turn."
 }

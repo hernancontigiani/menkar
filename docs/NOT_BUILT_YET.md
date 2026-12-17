@@ -366,6 +366,19 @@ duplicate scan on 2026-12-15; three short copies that work are not worth a chang
 migration instead of a drop, a file from a newer app left untouched). First question: does the
 shared piece take the schema and version as data, and nothing else?
 
+### Splitting `src/main/workspace.ts`
+
+`workspace.ts` is the one owner of the live state, with one `Action` union, and that is deliberate:
+one place decides what a window, tab or session does. Its size is the cost: 5,582 lines on
+2026-12-15, with `runAction` at a cyclomatic complexity of 328 over 846 lines, and
+`startPaneHeld` and `startForAgent` at 55–56 (measured by an Archify code analysis). Splitting it
+now would be a large change with no failure to point at, and it would risk the single owner the
+design relies on.
+
+**Trigger:** a change to one action breaks an unrelated one, or two tasks can't run in parallel
+because both must edit `workspace.ts`. First question: can the actions split by concern (tabs,
+sessions, orchestration) into handlers that still reach the state only through the one owner?
+
 ### A faster Usage report with categories
 
 Since 2026-11-14 a month's report takes ~0.75 s without categories and ~2.3 s with them, on a copy

@@ -43,6 +43,8 @@ ends a turn. The skills that teach agents to use these tools ship with Menkar as
   `/clear` gives it a new id, and an id an agent kept would name nothing.
   - **`renew { prompt? }`:** once this turn ends, the session is hung up as closing a tab does, and
     a fresh session starts in the same tab with the same name and the optional first prompt.
+    While Menkar prepares to quit, that prompt is headed by Menkar's line telling the fresh session
+    to wait (decision 1.262; `docs/orchestration.md`, "Preparing to quit").
   - **`start_session { name?, task?, topic?, prompt? | prompt_file?, remote_control?, group?,
     model?, loose?, role?, folder? }`:** a new Claude session in the caller's project, not selected: a
     worker in the background (decision 1.176, `docs/window.md`), any other session in a tab right
