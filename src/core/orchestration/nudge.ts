@@ -75,13 +75,14 @@ export function nudgeProfile(team: WorkerTeam, id: string): NudgeProfile | null 
   return team.parents[id] === undefined ? 'consultant' : null
 }
 
-function workerWaits(tasks: readonly Task[], id: string): boolean {
-  const task = parkingTask(tasks, id)
+function workerWaits(project: NudgeProject, id: string): boolean {
+  const task = parkingTask(project.tasks, id)
   if (!task) return false
   if (task.state === 'waiting') return task.waitingOn !== undefined && waitQualifies(task.waitingOn)
-  if (task.state === 'to review')
-    return task.reviewWait?.on === 'pr-approval' || task.reviewWait?.on === 'pr-merge'
-  return false
+  if (task.state !== 'to review') return false
+  if (task.reviewWait?.on === 'pr-approval' || task.reviewWait?.on === 'pr-merge') return true
+  // An open topic of a task in review is a wait on it, as "topic N" is.
+  return project.topics.some((t) => t.task === task.number && t.status !== 'closed')
 }
 
 // A discussing topic holds, while the human is here, its own sessions and the orchestrator.
@@ -112,14 +113,14 @@ function eligible(input: NudgeInput, project: NudgeProject, s: NudgeSession): bo
   if (!project.on || !s.wakeable || s.cache === null) return false
   if (s.cache.ttl < NUDGE_MIN_TTL_S) return false
   if (s.state !== 'idle' && s.state !== 'done') return false
-  if (project.withYou.includes(s.id)) return false
+  if (!input.away && project.withYou.includes(s.id)) return false
   if (!input.away && heldByTopic(project, s.id)) return false
   const profile = nudgeProfile(project.team, s.id)
   if (profile === null) return false
   // The orchestrator and consultants are the sessions the human types into.
   if (!input.away && (profile === 'orchestrator' || profile === 'consultant')) return false
   if (!overFloor(s, input.floor)) return false
-  if (profile === 'worker' && !workerWaits(project.tasks, s.id)) return false
+  if (profile === 'worker' && !workerWaits(project, s.id)) return false
   return true
 }
 

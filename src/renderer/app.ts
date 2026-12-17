@@ -79,6 +79,7 @@ import {
   teamTaskLine,
   teamTopicLine,
   waitsOn,
+  workerNameParts,
 } from './work'
 
 let state: WindowState | undefined
@@ -1172,14 +1173,15 @@ function teamText(info: SessionInfo, folder: string | null, project: ProjectInfo
   const role = o.roles[info.id] ?? (o.orchestrator === info.id ? t('orch.orchestrator') : undefined)
   const under = [role, folder].filter((x): x is string => Boolean(x)).join(' · ')
   const weight = weightOf(info.id, project)
+  const cut = workerNameParts(info.name)
   return el(
     'div',
     { class: 'text' },
     el(
       'div',
-      { class: weight ? `name weight-${weight}` : 'name' },
+      { class: `name${weight ? ` weight-${weight}` : ''}${cut ? ' cut-line' : ''}` },
       task?.star ? el('span', { class: 'priority-star', title: task.title }, '★') : null,
-      info.name,
+      cut ?? info.name,
       weight === 'pinned'
         ? el('span', { class: 'pin-mark dim', title: t('row.pinned') }, icon('pin'))
         : null,

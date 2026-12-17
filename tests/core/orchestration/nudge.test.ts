@@ -101,7 +101,11 @@ describe('never nudged', () => {
   test.each<[string, NudgeInput]>([
     ['working', input([session('E', { state: 'working' })])],
     ['blocked', input([session('E', { state: 'blocked' })])],
-    ['with you', input([session('E')], { withYou: ['E'] })],
+    ['with you while the human is here', input([session('E')], { withYou: ['E'] })],
+    [
+      'a human-started session with you, the human away',
+      input([session('H')], { withYou: ['H'] }, { away: true }),
+    ],
     [
       'held by its discussing topic while the human is here',
       input([session('E')], { topics: [topic({})] }),
@@ -188,6 +192,55 @@ describe('nudged, each profile, in the window', () => {
 
   test.each(['build', 'release', 'other'])('a worker waiting on %s is not', (on) => {
     expect(due(input([session('W')], { tasks: [task({ waitingOn: on })] }))).toEqual([])
+  })
+
+  // Decision 1.263: an open topic linked to a task in review is a wait like "topic N".
+  test.each<[string, Partial<Topic>]>([
+    ['open', { status: 'open' }],
+    ['discussing, the human away', { status: 'discussing' }],
+  ])("a worker in review with its task's %s topic → nudged", (name, over) => {
+    const i = input(
+      [session('W')],
+      { tasks: [review('orchestrator')], topics: [topic({ from: 'X', task: 7, ...over })] },
+      { away: name.includes('away') },
+    )
+    expect(due(i)).toEqual(['W'])
+  })
+
+  test.each<[string, Partial<Topic>]>([
+    ['its closed topic', { task: 7, status: 'closed' }],
+    ["another task's open topic", { task: 8, status: 'open' }],
+    ['an open topic of no task', { status: 'open' }],
+  ])('a worker in review with %s is not', (_name, over) => {
+    const i = input([session('W')], {
+      tasks: [review('orchestrator')],
+      topics: [topic({ from: 'X', ...over })],
+    })
+    expect(due(i)).toEqual([])
+  })
+
+  test('a worker in a discussing topic of its task is held while the human is here', () => {
+    const i = input([session('W')], {
+      tasks: [review('orchestrator')],
+      topics: [topic({ from: 'X', task: 7 })],
+    })
+    expect(due(i)).toEqual([])
+  })
+
+  // Decision 1.263: "with you" holds a session only while the human is here.
+  test.each<[string, string, Partial<NudgeProject>]>([
+    ['the orchestrator', 'O', {}],
+    ['an expert', 'E', {}],
+    ['a consultant', 'C', {}],
+    ['a waiting worker', 'W', {}],
+    ['a topic session', 'T', { tasks: [] }],
+  ])('%s with you, the human away → nudged', (_name, id, over) => {
+    expect(due(input([session(id)], { withYou: [id], ...over }, { away: true }))).toEqual([id])
+  })
+
+  test('a worker with you, the human away, with no qualifying wait is not', () => {
+    const i = input([session('W')], { withYou: ['W'], tasks: [inProgress()] }, { away: true })
+    expect(due(i)).toEqual([])
   })
 
   test('a worker in progress, or in review waiting on the orchestrator, is not', () => {

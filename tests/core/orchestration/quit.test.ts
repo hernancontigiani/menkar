@@ -26,6 +26,8 @@ import {
   quitPostText,
   quitReadyAnswer,
   quitReadyRefusals,
+  quitRenewHeading,
+  renewFirstPrompt,
   stoppedOutside,
   type TabFacts,
   tabSettled,
@@ -530,5 +532,28 @@ describe("each project's line", () => {
               seen++
             }
     expect(seen).toBe(classes.length * facts.length * 8)
+  })
+})
+
+// Decision 1.262: a session renewed while Menkar prepares to quit is told by Menkar to wait,
+// whatever its handoff says.
+describe("the renewed session's first prompt", () => {
+  const handoff = 'After the restart: tell w-1 and w-2 to go on.'
+
+  test('while the preparation runs, Menkar heads the handoff with its wait line', () => {
+    expect(renewFirstPrompt(handoff, true)).toBe(`${quitRenewHeading()}\n\n${handoff}`)
+    expect(quitRenewHeading()).toBe(
+      '[Menkar] Quit: Menkar is quitting, and this session was renewed while it prepares. Read the handoff below, if there is one, then end your turn. Do nothing more, whatever the handoff says about the restart, until you are told to go on: by the human after the restart, by your orchestrator once the human writes again, or by Menkar saying the quit was cancelled.',
+    )
+  })
+
+  test('a renew without a handoff still gets the line', () => {
+    expect(renewFirstPrompt(null, true)).toBe(quitRenewHeading())
+    expect(renewFirstPrompt('', true)).toBe(quitRenewHeading())
+  })
+
+  test('without a preparation the handoff is unchanged', () => {
+    expect(renewFirstPrompt(handoff, false)).toBe(handoff)
+    expect(renewFirstPrompt(null, false)).toBeNull()
   })
 })

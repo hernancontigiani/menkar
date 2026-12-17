@@ -2067,7 +2067,8 @@ button.team-heading.folded::before {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  min-width: 160px;
+  /* Room for a worker's name cut in the middle beside its step, with the column's scrollbar. */
+  min-width: 168px;
   min-height: 0;
   padding: 6px;
   border-radius: var(--radius);
@@ -2141,6 +2142,30 @@ button.team-heading.folded::before {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.card-assignee:has(.cut-name) {
+  display: flex;
+}
+/* A worker's name cut in the middle: the project's part gives way, the task's number never. */
+.cut-name {
+  display: flex;
+  min-width: 0;
+  white-space: nowrap;
+}
+.cut-head {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cut-tail {
+  flex: none;
+}
+.row .name.cut-line {
+  display: flex;
+  align-items: center;
+}
+.row .name.cut-line > :not(.cut-name) {
+  flex: none;
 }
 .board-before {
   width: 100%;

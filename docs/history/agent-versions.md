@@ -201,3 +201,13 @@ task 226):
 - `/new` followed by the tab, and the idle wake's restart, after task 227's fixes (the chats found
   under Cursor's config folder; restarts spaced) and task 228's (a resume with no `--add-dir`):
   covered by the stand-in only.
+
+## Cursor — validated at 2026.11.13-eacade1 (2026-11-24), owner: `cursor`
+
+> Left on 2026-12-16: `set`'s OK replaces the human's for a probe re-run within a cap (decision 1.264).
+**Each run spends the human's real Cursor requests, and needs their go.** What needs no model turn
+
+## On a Menkar release
+
+> Left on 2026-12-16: `set`'s OK replaces the human's for a probe re-run within a cap (decision 1.264).
+  relays the human's approval of that very run. It runs on the human's machine, never in the

@@ -140,7 +140,7 @@ the tab.
 - `/summarize` on a resumed pane retelling the whole team block (not conclusive on 2026-11-24).
 
 How to repeat: `scripts/agent-probes/cursor/` (its README), against an extracted or installed build.
-**Each run spends the human's real Cursor requests, and needs their go.** What needs no model turn
+**Each run spends the human's real Cursor requests**, on `set`'s OK within 1.264's cap (below). What needs no model turn
 (a start, the trust box, the items, a resume after a hangup) can be checked by hand with the real
 `cursor-agent` in a private tmux server: a throwaway `HOME` holding a copy of the human's
 `~/.config/cursor/auth.json` (deleted after), every process checked by its `HOME` in
@@ -212,12 +212,17 @@ what is checked.
 
 - **A run that spends the human's own plan** (`--cursor`, `--real-model codex`) exits 2 before
   starting any agent unless given `--approved-by-human`, which the reviewer passes only after `set`
-  relays the human's approval of that very run. It runs on the human's machine, never in the
+  approves that very run (1.264). It runs on the human's machine, never in the
   workflow, which a test keeps free of these flags and of any secret.
   The Codex run copies `~/.codex/auth.json` into a
   `mkdtemp` folder (mode 700, removed in a `finally`), refuses while an earlier copy exists or when
   the access token expires within the hour, and says plainly when Codex refreshed it during the run
   (the human's own Codex is then logged out and needs `codex login`).
+- **Who approves a run that spends the human's own plan** (decision 1.264, the human, 2026-12-16):
+  `set`, for a re-run of a probe already in `scripts/agent-probes/` (Cursor, Codex, OpenCode), at
+  most one run per agent a day of up to 15 Cursor requests or the like on Codex; `set` tells the
+  human of each run after it, needing no answer. Beyond that cap, a new probe, and any run that may
+  log the human's own agent out (Codex refreshing its copied token) wait for the human.
 - **Only the files each probe declares** (`RESULT_FILES` in its `lib`) reach the results (the artifact,
   then `$MENKAR_FILES/release-<tag>-<sha8>/probes/`), with each probe's output and `probes.json` (`{tag,
   deb: {file, sha256, version}, probes: [{agent, version, id, status}]}`), through the release
