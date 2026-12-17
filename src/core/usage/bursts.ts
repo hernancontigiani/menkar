@@ -5,11 +5,7 @@ import { addDays, type Bounds, buckets, type Day, midnight } from './periods'
 export const BURST_GAP_SECONDS = 600
 
 export type ActionKind =
-  | 'message'
-  | 'prompt_answered'
-  | 'topic_discussed'
-  | 'topic_closed'
-  | 'present'
+  'message' | 'prompt_answered' | 'topic_discussed' | 'topic_closed' | 'present'
 export type PresenceKind = 'away' | 'back' | 'app_start'
 
 export interface HumanAction {

@@ -341,8 +341,7 @@ export interface QuitView {
 }
 
 export type QuitReadyResult =
-  | { readonly ok: true; readonly text: string }
-  | { readonly ok: false; readonly text: string }
+  { readonly ok: true; readonly text: string } | { readonly ok: false; readonly text: string }
 
 interface RunProject {
   readonly start: QuitStart

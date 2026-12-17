@@ -167,8 +167,7 @@ export interface UsageView {
 
 // Which day or week Your time asks for.
 export type ActivityWhich =
-  | { readonly kind: 'day'; readonly day: Day }
-  | { readonly kind: 'week'; readonly first: Day }
+  { readonly kind: 'day'; readonly day: Day } | { readonly kind: 'week'; readonly first: Day }
 
 // What Your time draws, with what its arrows and its hover need.
 export interface ActivityView {

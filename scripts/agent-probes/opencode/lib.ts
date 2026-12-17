@@ -236,7 +236,6 @@ export async function launch(model: Model, options: { orchestration?: boolean } 
     page
       .locator('.xterm-rows:visible')
       .first()
-      // biome-ignore lint/performance/useDomNodeTextContent: the rendered text keeps one line per terminal row.
       .innerText()
       .catch(() => '')
   const rowDot = (session: string) =>

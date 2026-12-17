@@ -37,6 +37,11 @@ export const RUN = mkdtempSync(
 export const RESULT_FILES: readonly string[] = [
   'worker-results.txt',
   'waker-results.txt',
+  'summarize-results.txt',
+  'summarize.txt',
+  'summarize-starts.txt',
+  'summarize-hooklog.jsonl',
+  'summarize-screen-limit.txt',
   'alone-results.txt',
   'worker.txt',
   'waker.txt',
@@ -272,7 +277,6 @@ export async function launchTeam(options: TeamOptions = {}) {
     page
       .locator('.xterm-rows:visible')
       .first()
-      // biome-ignore lint/performance/useDomNodeTextContent: one line per terminal row.
       .innerText()
       .catch(() => '')
   return {

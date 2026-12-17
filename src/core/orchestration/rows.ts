@@ -148,8 +148,7 @@ export const TOPICS_SHOWN = 5
 // "Awaiting you" (decision 1.197): the topics, in `shownTopics`' order, then each task whose PR
 // waits on the human's approval or merge, in the tasks' order.
 export type AwaitingRow<T, K> =
-  | { readonly kind: 'topic'; readonly topic: T }
-  | { readonly kind: 'pr'; readonly task: K }
+  { readonly kind: 'topic'; readonly topic: T } | { readonly kind: 'pr'; readonly task: K }
 
 export function awaitingRows<T, K extends CountedTask>(
   topics: readonly T[],

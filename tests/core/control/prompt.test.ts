@@ -32,20 +32,34 @@ describe('a prompt file', () => {
 
   test.each([
     ['a relative path', () => 'prompts/a.md'],
-    ['a folder', () => (mkdirSync(join(dir, 'folder'), { recursive: true }), join(dir, 'folder'))],
+    [
+      'a folder',
+      () => {
+        mkdirSync(join(dir, 'folder'), { recursive: true })
+        return join(dir, 'folder')
+      },
+    ],
     ['a missing file', () => join(dir, 'missing.md')],
     [
       '100 KiB + 1',
-      () => (
-        writeFileSync(join(dir, 'big.md'), 'x'.repeat(PROMPT_MAX_BYTES + 1)), join(dir, 'big.md')
-      ),
+      () => {
+        writeFileSync(join(dir, 'big.md'), 'x'.repeat(PROMPT_MAX_BYTES + 1))
+        return join(dir, 'big.md')
+      },
     ],
-    ['NUL bytes', () => (writeFileSync(join(dir, 'nul.md'), 'a\0b'), join(dir, 'nul.md'))],
+    [
+      'NUL bytes',
+      () => {
+        writeFileSync(join(dir, 'nul.md'), 'a\0b')
+        return join(dir, 'nul.md')
+      },
+    ],
     [
       'bytes that are not UTF-8',
-      () => (
-        writeFileSync(join(dir, 'latin.md'), Buffer.from([0x61, 0xe9, 0x62])), join(dir, 'latin.md')
-      ),
+      () => {
+        writeFileSync(join(dir, 'latin.md'), Buffer.from([0x61, 0xe9, 0x62]))
+        return join(dir, 'latin.md')
+      },
     ],
   ])('%s is refused with a sentence', async (_, make) => {
     const answer = await readPromptFile(make())
