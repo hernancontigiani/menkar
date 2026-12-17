@@ -62,7 +62,7 @@ describe('descriptors and kits', () => {
       'tools',
       'trash',
     ])
-    expect(caps('cursor')).toEqual(['chat', 'tools', 'trash'])
+    expect(caps('cursor')).toEqual(['chat', 'orchestrates', 'tools', 'trash'])
     expect(caps('codex')).toEqual(['context', 'orchestrates', 'tools'])
     expect(caps('opencode')).toEqual(['context', 'orchestrates', 'tools'])
   })

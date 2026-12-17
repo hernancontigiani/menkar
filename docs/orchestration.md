@@ -137,8 +137,8 @@ in the plugin folder, `plugin/guide/orchestration-mode.md`.
     and so would be one whose sessions can't use Menkar's tools (`caps.tools`; all four can).
     Each listed session names its agent, dim, beside its name. With one agent the card has
     neither.
-  - **An agent that may not orchestrate** (`caps.orchestrates` false; Cursor's until its real
-    check of that role passes, decision 1.216, 2026-11-24) is greyed on the Agent line with its
+  - **An agent that may not orchestrate** (`caps.orchestrates` false; none today: Cursor's turned
+    on when its real check of that role passed, decision 1.268, 2026-12-17) is greyed on the Agent line with its
     tooltip ("… can't orchestrate yet; its sessions can work for the orchestrator"), and a listed
     session of it has its radio greyed with the same tooltip; the first session that may
     orchestrate is chosen, or "A new session". It stays offered as a worker. The row menu's

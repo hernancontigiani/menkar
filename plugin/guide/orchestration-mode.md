@@ -369,6 +369,9 @@ that the orchestration is new. In the card's list of sessions the orchestrator m
 unchecked the consultants and any session still in the middle of something with you: a checked
 one comes under the orchestrator and its tab turns read only.
 
+A Cursor orchestrator, the first time, asks to run a few shell commands (`find`, `head`, `echo`,
+`wc`) while it reads its skill and this guide; answer them and it goes on.
+
 An orchestrator that finds nothing configured yet (no session under it, no role, no task) reads
 this guide and walks you through the rest, as if you did not know the mode: what each session is,
 which ones to hand it, the project's rules to write down. You don't need to know this guide to

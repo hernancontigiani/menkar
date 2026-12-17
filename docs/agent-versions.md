@@ -115,6 +115,7 @@ Menkar's floor is 2026.11.13, the version `--new-session-id` was measured on by 
 | The team block as the plugin's `sessionStart` `additional_context`: before the first answer, kept through `/summarize` and `--resume`, frozen at the chat's creation (a changed text is not seen on resume); runs only for a new chat | measured 2026.11.13-eacade1 (cursor.md §5b) | `docs/session-control.md` |
 | The user's `~/.cursor/hooks.json` (always that path, also under `CURSOR_CONFIG_DIR`): `command` run through a shell; a missing program (exit 127) or a failing one (exit 1) is skipped with no screen, no delay and no write (`failClosed` false by default); a slow one delays the turn unless the entry's `timeout` (seconds) cuts it; Cursor never rewrites the file | measured 2026.11.13-eacade1 (task 215) | `docs/packaging.md` |
 | `cli-config.json` (`$CURSOR_CONFIG_DIR`, else `$XDG_CONFIG_HOME/cursor`, else `~/.cursor`) is rewritten by Cursor at every start: reformatted, keys reordered, unknown keys dropped, `permissions.allow` kept; `Mcp(<server>:*)` allows every tool of a server | measured 2026.11.13-eacade1 (task 215) | `docs/session-control.md` |
+| Cursor as the orchestrator (1.268, 2026-12-17): without the allow item no `hooks.json` is written; the "Run this MCP tool?" card read as blocked, the dot leaving it after `y`; it starts a Claude worker with `start_session`; the name typed in New is its name; a worker's message while it is idle wakes it, one `--resume` per wake. A message while it works rests on M13–M14 (`stop`'s followup, no restart), not shown in run 4 because of the probe's timing. While it reads its skill and guide it asks to run `find`, `head`, `echo`, `wc` ("Not in allowlist") | measured 2026.11.13-eacade1 (task 353 run 4, 2026-12-17; the busy point cursor.md M13–M14) | `docs/orchestration.md` |
 | The version word: `cursor-agent --version` prints `2026.11.13-eacade1`, no colour even under `FORCE_COLOR` (word 0) | measured 2026.11.13-eacade1 | `docs/agent-versions.md` |
 | Every TUI start runs a background update check 2 s in, unless the hidden `--disable-auto-update` or the `static` channel; an update installs a new `~/.local/share/cursor-agent/versions/<v>/` | read 2026.11.13-eacade1 (bundle); no update seen on this machine 2026-11-14 to 11-23; left native, no hidden flag passed (1.213) | — |
 
@@ -133,11 +134,9 @@ emptied; an idle worker woken by hangup and `--resume` (no `--add-dir`), its tur
 `send_message`; a team update held and handed over with that wake; `/new` and `/resume` followed by
 the tab.
 
-**Not checked on 2026.11.13-eacade1:**
-- **Cursor as the orchestrator**, woken through its waker, and how often it restarts: until it
-  passes, the descriptor says `orchestrates: false` and the mode's card does not offer Cursor as
-  the orchestrator (1.216);
-- `/summarize` on a resumed pane retelling the whole team block (not conclusive on 2026-11-24).
+**Checked on 2026.11.13-eacade1** (task 353, `cursor`, 2026-12-15, Menkar 1.0.1-659, the real
+`cursor-agent` on the human's login): `/summarize` on a resumed pane passed: the next prompt
+told Menkar's whole team block again, as a followup.
 
 How to repeat: `scripts/agent-probes/cursor/` (its README), against an extracted or installed build.
 **Each run spends the human's real Cursor requests**, on `set`'s OK within 1.264's cap (below). What needs no model turn
