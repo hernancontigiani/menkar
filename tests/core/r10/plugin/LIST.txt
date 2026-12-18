@@ -7,6 +7,7 @@ skills/orchestrator/context.md
 skills/orchestrator/locks-and-environment.md
 skills/orchestrator/quitting.md
 skills/orchestrator/setting-up.md
+skills/orchestrator/status-file.md
 skills/orchestrator/workers.md
 skills/specialize/SKILL.md
 skills/specialize/role-skill-contents.md

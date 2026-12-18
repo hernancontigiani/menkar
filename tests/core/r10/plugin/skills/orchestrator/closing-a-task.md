@@ -22,8 +22,9 @@ Read this when a worker reports a task done. Closing is a checklist, not a feeli
    reviewed. A review that is the human's (a visual change to try, a behaviour to feel) goes to
    them as a topic naming the task (`topic_add` with its `task`) and saying what to try; the task
    stays to review until they answer.
-9. **The index is current**: the project's status file says the task is done and what it left
-   open.
+9. **The status file is current** (`status-file.md`): the task's line leaves it, what it left
+   open enters in one line, its delivery notes go to the history file or nowhere; its prompt file
+   is deleted.
 10. **Locks the worker held** are released, and the lock state says so.
 11. **Commit** as the project's rule says.
 12. **Tell the worker the task is closed.** A long-lived expert then distills and sends you the

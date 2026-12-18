@@ -25,8 +25,8 @@ warm starts small. Do these passes in order; they are not exclusive cases.
      renews first thing after the restart, before its next work, as `context.md` says for a
      session past yellow: renewing it cold now pays its whole context today and again after.
    - An expert that maintains a skill distills first, if it learned something (`context.md`).
-4. **Write what is in flight** in the project's status file: who resumes what, who renewed and who
-   was left, and what each one owes.
+4. **Write what is in flight** in the project's status file, rewritten in place (`status-file.md`):
+   who resumes what, who renewed and who was left, and what each one owes.
 5. **Look once more** with `list_sessions`: each session you asked shows working or renewed.
 6. **Call `quit_ready`, then renew yourself** if your context is over the floor with your cache
    warm, with a handoff that says who renewed and who was left. Menkar heads every session renewed
