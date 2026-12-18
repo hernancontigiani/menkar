@@ -54,7 +54,8 @@ choose.
 
 You don't distill: what you know lives in the project's files (its status, decisions and topics).
 
-- Before your context is **compacted**, write everything in flight in the project's files.
+- Before you are **compacted** or renew, write everything in flight in the project's files, the
+  status file rewritten in place (`status-file.md`).
 - **Renew** yourself past yellow at your next natural break, nothing under discussion with the
   human; past red, as soon as possible. Renew always with a prompt, which is your **handoff**: what
   you **owe**: who holds which lock, who waits on your answer, what you promised. A summary loses
