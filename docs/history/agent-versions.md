@@ -211,3 +211,12 @@ task 226):
 
 > Left on 2026-12-16: `set`'s OK replaces the human's for a probe re-run within a cap (decision 1.264).
   relays the human's approval of that very run. It runs on the human's machine, never in the
+
+## Cursor — validated at 2026.11.13-eacade1 (2026-11-24), owner: `cursor`
+
+> Left on 2026-12-17: task 353 checked Cursor as the orchestrator and `/summarize` on a resumed pane; Cursor orchestrates (decision 1.268).
+**Not checked on 2026.11.13-eacade1:**
+- **Cursor as the orchestrator**, woken through its waker, and how often it restarts: until it
+  passes, the descriptor says `orchestrates: false` and the mode's card does not offer Cursor as
+  the orchestrator (1.216);
+- `/summarize` on a resumed pane retelling the whole team block (not conclusive on 2026-11-24).

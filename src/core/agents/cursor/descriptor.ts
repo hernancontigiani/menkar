@@ -16,7 +16,7 @@ export const descriptor: AgentDescriptor = {
     chat: true,
     context: false,
     tools: true,
-    orchestrates: false,
+    orchestrates: true,
   },
   firstPrompt: true,
   namedAtStart: false,

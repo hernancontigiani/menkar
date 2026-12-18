@@ -2,7 +2,7 @@
 // human's of 2026-11-20): the new orchestrator's agent on a line of its own, defaulting to the
 // agent last started and remembered for the next card; only an agent whose sessions can use
 // Menkar's tools can be chosen; each listed session names its agent; a Cursor session chosen to
-// orchestrate or to work for the orchestrator is said to have limits, and nothing is forbidden.
+// work for the orchestrator is said to have limits, and Cursor may orchestrate (1.268).
 // "Ask an agent" starts the focused agent pane's agent, else the agent last started. And a Claude
 // orchestrator with a Codex worker, end to end, with the stand-in agents.
 import { spawn } from 'node:child_process'
@@ -202,29 +202,25 @@ test('the first-time card with two agents: the agent line defaults to the agent 
   }
 })
 
-test("the first-time card with Cursor installed: Cursor, the agent last started, cannot orchestrate (1.216), so the new orchestrator is Claude Code's and the Cursor session cannot be chosen to orchestrate; checked to work it is said to have limits; its row menu offers no Orchestrator (screenshots)", async () => {
+test('the first-time card with Cursor installed: Cursor, the agent last started, may orchestrate (1.268), so it is the default and its session can be chosen; checked to work it is said to have limits; marked from its row menu or started new, it is the orchestrator (screenshots)', async () => {
   const app = await cardApp(['codex', 'cursor'], { lastAgent: 'cursor', cursorSession: true })
   try {
     await openCard(app.page)
-    const refused = 'Cursor can’t orchestrate yet; its sessions can work for the orchestrator'
-    await expect(agentButton(app.page, 'cursor')).toBeDisabled()
-    await expect(agentButton(app.page, 'cursor')).toHaveAttribute('aria-pressed', 'false')
-    await expect(agentButton(app.page, 'cursor')).toHaveAttribute('title', refused)
-    await expect(agentButton(app.page, 'claude')).toHaveAttribute('aria-pressed', 'true')
+    await expect(agentButton(app.page, 'cursor')).toBeEnabled()
+    await expect(agentButton(app.page, 'cursor')).toHaveAttribute('aria-pressed', 'true')
+    await expect(agentButton(app.page, 'cursor')).not.toHaveAttribute('title', /.+/)
+    await expect(agentButton(app.page, 'claude')).toHaveAttribute('aria-pressed', 'false')
     await expect(agentButton(app.page, 'codex')).toBeEnabled()
     const cursorChoice = card(app.page).locator(`.card-choice:has(input[value="${CURSOR}"])`)
-    await expect(cursorChoice.locator('input')).toBeDisabled()
-    await expect(cursorChoice.locator('input')).not.toBeChecked()
-    await expect(cursorChoice).toHaveAttribute('title', refused)
+    await expect(cursorChoice.locator('input')).toBeEnabled()
+    await expect(cursorChoice).not.toHaveAttribute('title', /.+/)
     const cursorRow = card(app.page).locator(`.card-managed[data-session="${CURSOR}"]`)
     await expect(cursorRow.locator('.card-agent-name')).toHaveText('Cursor')
     const workerLimits = card(app.page).locator(`.card-limits[data-limits="${CURSOR}"]`)
-    const orchestratorLimits = card(app.page).locator('.card-limits[data-limits="orchestrator"]')
     await expect(workerLimits).toBeVisible()
     await expect(workerLimits).toContainText(
       'is a Cursor session: it can work for the orchestrator, with limits — waking it when idle restarts it, and it asks before each tool you have not allowed.',
     )
-    await expect(orchestratorLimits).toBeHidden()
     await shot(app.page, 'card-cursor-worker.png')
 
     // Unchecked: no longer said.
@@ -233,29 +229,50 @@ test("the first-time card with Cursor installed: Cursor, the agent last started,
     await cursorRow.locator('input').check()
     await expect(workerLimits).toBeVisible()
 
-    // Marking it some other way is refused: the project keeps no Cursor orchestrator.
+    // Chosen to orchestrate, it is not listed among the sessions it manages.
+    await cursorChoice.locator('input').check()
+    await expect(cursorRow).toBeHidden()
+    await shot(app.page, 'card-cursor-orchestrator.png')
+
+    // Its row menu offers Orchestrator, and marking it is accepted.
     await card(app.page).locator('.responses button', { hasText: 'Not now' }).click()
     await expect(card(app.page)).toHaveCount(0)
     await act(app.page, { type: 'setOrchestrationMode', project: 'cccccccccccc', on: true })
-    const answer = await act(app.page, { type: 'setOrchestrator', session: CURSOR, on: true })
-    expect(answer).toEqual({ refusal: 'orch.cannotOrchestrate' })
     expect((await shown(app.page)).orchestration.orchestrator).toBeNull()
-    const started = await act(app.page, {
-      type: 'startNew',
-      agent: 'cursor',
-      folder: app.home,
-      name: 'orchestrator',
-      orchestrator: true,
-    })
-    expect(started).toEqual({ refusal: 'orch.cannotOrchestrate' })
-    expect((await shown(app.page)).orchestration.orchestrator).toBeNull()
-
-    // Its row menu offers Orchestrator disabled, saying why.
     await app.page.locator(`.row[data-session="${CURSOR}"]`).click({ button: 'right' })
     const item = app.page.getByRole('menuitem', { name: 'Orchestrator', exact: true })
-    await expect(item).toBeDisabled()
-    await expect(item).toHaveAttribute('title', refused)
+    await expect(item).toBeEnabled()
     await shot(app.page, 'card-cursor-row-menu.png')
+    await item.click()
+    await expect.poll(async () => (await shown(app.page)).orchestration.orchestrator).toBe(CURSOR)
+  } finally {
+    await app.launched.close()
+  }
+})
+
+test('the first-time card: "A new session" with Cursor chosen starts a Cursor orchestrator, marked at once, told to read its skill by path (1.268)', async () => {
+  const app = await cardApp(['cursor'], { lastAgent: 'claude' })
+  try {
+    await openCard(app.page)
+    await agentButton(app.page, 'cursor').click()
+    await expect(agentButton(app.page, 'cursor')).toHaveAttribute('aria-pressed', 'true')
+    await card(app.page).locator('input[value="#new"]').check()
+    for (const box of await card(app.page).locator('.card-managed:visible input').all())
+      await box.uncheck()
+    await card(app.page).locator('.responses button', { hasText: 'Start' }).click()
+    await expect(card(app.page)).toHaveCount(0)
+
+    await expect.poll(() => app.read('cursor-args.txt')).not.toBe('')
+    const args = app.read('cursor-args.txt')
+    expect(args).toMatch(
+      /Load `menkar:orchestrator` by reading its SKILL\.md at \/\S+\/skills\/orchestrator\/SKILL\.md, whole\. You are the orchestrator of the project Client work\./,
+    )
+    const id = /--new-session-id '?([0-9a-f-]+)'?/.exec(args)?.[1]
+    expect(id).toBeDefined()
+    const marked = await shown(app.page)
+    expect(marked.orchestration.on).toBe(true)
+    expect(marked.orchestration.orchestrator).toBe(id)
+    expect(marked.lastAgent).toBe('cursor')
   } finally {
     await app.launched.close()
   }

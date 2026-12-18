@@ -512,3 +512,9 @@ something and when the human wants to discuss a topic; everything else — a tur
 > Left on 2026-12-17: a consultant, while the human is here, is reported to its orchestrator instead of left alone (decision 1.267, task 365).
   discussing (D17); the orchestrator and consultants only while the human is away, since they are
   the sessions the human types into (D18); `context_tokens` at or over the floor, `nudge_floor`
+
+## Switching it, and the marks
+
+> Left on 2026-12-17: Cursor may orchestrate, its real check passed (decision 1.268, task 370).
+  - **An agent that may not orchestrate** (`caps.orchestrates` false; Cursor's until its real
+    check of that role passes, decision 1.216, 2026-11-24) is greyed on the Agent line with its
