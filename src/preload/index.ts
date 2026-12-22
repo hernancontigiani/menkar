@@ -63,6 +63,7 @@ const api: MenkarApi = {
     onChanged: (listener) => subscribe('agentState:changed', listener),
     onToast: (listener) => subscribe('agentState:toast', listener),
     onTopicToast: (listener) => subscribe('topics:toast', listener),
+    onPreparedToast: (listener) => subscribe('prepared:toast', listener),
     onTopicUnfold: (listener) => subscribe('topics:unfold', listener),
   },
   context: {

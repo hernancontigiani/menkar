@@ -83,8 +83,8 @@ Each one is broken by an ordinary-looking line of code.
   yet shown since start waits, unstarted, until its project is shown (decision 1.32). **In the
   orchestration mode a worker's tab may be in the background — not drawn in the strip, its process
   and screen kept — or in its project's one peek tab (decision 1.176); closing a worker's tab sends
-  it there, and only Stop, parking, its task closing, removing or deleting it, its window closing
-  or quitting end it.**
+  it there, and only Stop, parking, its task closing, its project prepared to close and ready
+  (decision 1.270), removing or deleting it, its window closing or quitting end it.**
 - **The app's own state is JSON** (`state.json`, `projects.json`), written whole through a temporary
   file and a rename. **The one exception is the usage history**, SQLite in the data directory: a
   file from a newer app is left untouched and an unreadable one is moved aside, never deleted.

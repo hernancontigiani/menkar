@@ -3,6 +3,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, test } from 'vitest'
 import { TOOL_NAMES } from '../../src/core/control/protocol'
+import { quitPostText } from '../../src/core/orchestration/quit'
 
 const PLUGIN = join(import.meta.dirname, '..', '..', 'plugin')
 const SKILLS = ['distill', 'maintain', 'orchestrator', 'specialize', 'worker']
@@ -344,6 +345,15 @@ describe("Menkar's skills plugin", () => {
       /`quitting.md`: a post starting "\[Menkar\] Quit:"/,
     )
     expect(readFileSync(join(folder, 'workers.md'), 'utf8')).not.toMatch(/quit/i)
+  })
+
+  // Decision 1.270: the post for one project closing names a section, which the file has.
+  test('quitting.md has the section the one-project post names', () => {
+    const named = /quitting\.md says, in "([^"]+)"/.exec(quitPostText('project'))?.[1]
+    expect(named).toBeDefined()
+    const file = readFileSync(join(PLUGIN, 'skills', 'orchestrator', 'quitting.md'), 'utf8')
+    expect(file.split('\n')).toContain(`## ${named}`)
+    expect(normalized(skill('orchestrator').body)).toMatch(/`quitting\.md`:[^`]*close this project/)
   })
 
   // D19: a session told that its parent decides is also told the cache line may ask it.

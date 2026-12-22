@@ -141,26 +141,79 @@ export interface TopicNotice {
   readonly onClick: () => void
 }
 
-// A topic is raised by Menkar, not by a session, so no session's mute applies (decision 1.103).
-export async function notifyTopic(notice: TopicNotice): Promise<void> {
+// What Menkar itself tells the human about a project: no session raised it, so no session's mute
+// applies (decision 1.103).
+interface ProjectNotice {
+  // Whose sound it plays.
+  readonly like: 'blocked' | 'done'
+  readonly sound: boolean
+  readonly focused: WebContents | null
+  readonly toast: (window: WebContents) => void
+  readonly title: string
+  readonly body: string
+  // Its place in the tray.
+  readonly key: string
+  readonly onClick: () => void
+}
+
+// A toast in the focused window that shows the project, else a desktop notification, under the
+// human's two notification settings.
+async function notifyProject(notice: ProjectNotice): Promise<void> {
   const settings = notifySettings((await loadState()).rest)
-  const what = plan('blocked', notice.focused !== null, settings, platform().sounds)
+  const what = plan(notice.like, notice.focused !== null, settings, platform().sounds)
   if (what.sound !== null && notice.sound) playSound(what.sound)
-  const title = t('topics.noticeTitle', { n: String(notice.number) })
   if (what.show === 'toast' && notice.focused) {
-    notice.focused.send('topics:toast', {
-      project: notice.project,
-      number: notice.number,
-      text: `${title}: ${notice.title}`,
-    })
+    notice.toast(notice.focused)
     return
   }
   if (what.show === null || !Notification.isSupported()) return
-  const notification = new Notification({ title, body: notice.title })
+  const notification = new Notification({ title: notice.title, body: notice.body })
   notification.on('click', notice.onClick)
-  tray.show(topicKey(notice.project, notice.number), notification)
+  tray.show(notice.key, notification)
   shown(notification)
 }
+
+export function notifyTopic(notice: TopicNotice): Promise<void> {
+  const { project, number, sound, focused, onClick } = notice
+  const title = t('topics.noticeTitle', { n: String(number) })
+  return notifyProject({
+    like: 'blocked',
+    sound,
+    focused,
+    toast: (window) =>
+      window.send('topics:toast', { project, number, text: `${title}: ${notice.title}` }),
+    title,
+    body: notice.title,
+    key: topicKey(project, number),
+    onClick,
+  })
+}
+
+const preparedKey = (project: string) => `prepared:${project}`
+
+// A project prepared to close is ready (decision 1.270).
+export function notifyPrepared(notice: {
+  readonly project: string
+  readonly name: string
+  readonly focused: WebContents | null
+  readonly onClick: () => void
+}): Promise<void> {
+  const { project, focused, onClick } = notice
+  const title = t('prep.ready', { name: notice.name })
+  return notifyProject({
+    like: 'done',
+    sound: true,
+    focused,
+    toast: (window) => window.send('prepared:toast', { project, text: title }),
+    title,
+    body: t('prep.closeTabs'),
+    key: preparedKey(project),
+    onClick,
+  })
+}
+
+// Its preparation ended: the notice leads nowhere any more.
+export const withdrawPrepared = (project: string): void => tray.seen(preparedKey(project))
 
 // After any change: a notice whose topic was seen, closed, or left the mode leaves the tray.
 export function syncTopicNotices(topics: Topics, on: (projectId: string) => boolean): void {

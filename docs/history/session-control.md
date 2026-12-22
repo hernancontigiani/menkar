@@ -378,3 +378,20 @@ no team post reads nothing. A team update is a user line with `origin.kind` `pee
   logged and dropped (the away post falls back to the inbox line). A turn only own posts opened —
   team updates, cache posts and topic-session posts (`ownPost`) — is passed over by `last_reply`
   and wakes nobody.
+
+## The shape
+
+> Left on 2026-12-22: `quit_ready`, the quit posts and a renew's heading also serve one project prepared to close, with Menkar running (decision 1.270, plan 52, task 377).
+    While Menkar prepares to quit, that prompt is headed by Menkar's line telling the fresh session
+    to wait (decision 1.262; `docs/orchestration.md`, "Preparing to quit").
+  - **`quit_ready {}`** (decision 1.258, D9): the orchestrator says its project is ready for Menkar
+    to quit, after Menkar posted that the human wants to quit. Refused, in our own sentences, for a
+    caller that is not its project's orchestrator ("Only the orchestrator says its project is ready
+    to quit.") and when no preparation runs or the project is not in it ("Menkar is not preparing to
+    quit: if it was, the human cancelled. Tell the sessions you renewed to go on.", the word a
+    missed Cancel leaves). Accepted, it notes the project's mark, which survives the orchestrator's
+    renew, and answers "Noted. Menkar quits once this project's sessions have ended their turns and
+    finished their renews and starts. Renew now if quitting.md says so, then end your turn." A
+- **The quit posts** (decision 1.258; `docs/orchestration.md`, "Preparing to quit"): "[Menkar]
+  Quit: …" to each orchestrator of a project being prepared (with its counts), to each eligible
+  consultant (without), and Cancel's word to each orchestrator reached. Each goes alone, directly

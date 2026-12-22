@@ -754,3 +754,20 @@ on an id that never had a session, as before. The card's start is one the human 
 
 **Trigger:** the human closes Menkar while the card's orchestrator starts and loses it. First
 question: should the card's start get a saved tab at once, as `start_session`'s sessions do?
+
+### Preparing a project that is not in the orchestration mode
+
+Preparing one project to close (decision 1.270, 2026-12-22) asks its orchestrator to get its sessions
+ready. A project without the mode has no orchestrator to ask, and Menkar renewing sessions itself was
+rejected with Prepare and quit: a session renewed mid-step is cut.
+
+**Trigger:** the human wants to close such a project with large warm sessions in it. First question:
+who decides what each session writes in its handoff?
+
+### Preparing when a window that is not the last closes
+
+Closing a window that is not the last asks only whether to stop its sessions (decision 1.270, not
+chosen on 2026-12-21): the project is prepared from the project list, before its tabs are closed.
+
+**Trigger:** the human closes a window and loses warm sessions they meant to prepare. First question:
+does the card offer it for each project of the window, or only the one shown?

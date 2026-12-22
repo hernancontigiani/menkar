@@ -760,6 +760,53 @@ orchestrator to get its sessions ready, and quits by itself once they are. The r
   Prepare would read it); quitting at once when every post fails (quitting unprepared is Quit
   now's, the human's); a time limit (it cuts the run the procedure waits for).
 
+### One project alone
+
+Decision 1.270 (the human, 2026-12-21 and 2026-12-22). The human ends the day's work on one project
+and goes on with another: the same preparation runs for that project alone, and Menkar keeps
+running. **The rules above are reused whole** — who is posted, when a tab is settled, what each line
+says. Three things change, by the preparation's `scope` (`'app'` or `'project'`): it covers one
+project; the agents read other words, under the same "Quit:" marker (`docs/session-control.md`);
+and it ends by stopping the project's workers and telling the human, instead of quitting. Each
+project prepared has its own `QuitPrep` (`src/main/quit-prep.ts`), so two run at once, each
+independent. Which panes ended a turn is main's, not a preparation's: a turn that ended before the
+preparation started counts too.
+
+- **Ready is told once, and the watch goes on**, so the line stays true: a session put back to work
+  turns it to "‹name› is working", then to ready again. The human is told the first time only.
+- **At the first ready Menkar stops the project's workers**, before the notice (`workersToStop`):
+  the sessions whose tab a close only hides (`backgroundable`), since nothing else would end them.
+  A worker "with you", the orchestrator, experts, consultants and topic sessions are left: the human
+  closes their tabs. The workers' transcripts stay, they are not marked parked, and
+  `resume_session` brings them back. Once per run: a worker resumed after it is not stopped again. A
+  project with nothing to prepare ends the same way, once its watched sessions are quiet.
+- **How a run ends.** Before ready, Cancel, which posts `quitCancelText` to the orchestrator if it
+  was reached. Once ready, or when the project cannot be prepared, Dismiss, which posts nothing. In
+  silence, when no session of the project has a pane or is starting, or the project is deleted. An
+  orchestrator whose pane is gone before ready, and not starting (a renew's gap is starting), could
+  never call `quit_ready`: the run stays, "Orchestrator not running", to be dismissed; closed
+  after ready, it changes nothing. There is no time limit, and a run does not outlive the app.
+- **Its renews are headed** as a quit's are, only for a session of that project (`renewScope`) and
+  only until it is first ready: a renew after that is ordinary work.
+- **What a quit does to it.** Prepare and quit takes over: every one-project run ends in silence and
+  the quit's preparation starts over every project (`startQuitPrep`), since its post says something
+  else and it needs its own `quit_ready`. A project already prepared has nothing warm over the floor
+  left, so it is not posted again; one halfway is, one warm read. While Menkar prepares to quit no
+  project is prepared alone. Quit now, or a close that quits, ends the runs in silence; Restart now
+  ends them as Cancel does. Opening the quit card and pressing Cancel changes nothing.
+- **The notice** (`notifyPrepared`, `src/main/agentstate.ts`), "‹name› is ready to close", takes a
+  topic's path: a toast in the focused window that shows the project, else a desktop notification,
+  under the two notification settings, with the sound of a finished session. Pressing it shows the
+  project. It leaves the tray when the run ends.
+- **Rejected**: one `QuitPrep` holding several runs (every method would take a project, and the
+  quit's own path would be rewritten for it); a tool of its own, `close_ready` (two tools for one
+  act, and an orchestrator that picks the wrong one); another marker, "Close:" (the own-post rule and
+  the skill's index would each need a second one); stopping the watch at ready (the strip would say
+  "ready" over a session at work); telling the human through a topic (a topic asks for a decision);
+  the orchestrator stopping its workers (`park_session` takes only a worker whose task waits, and the
+  ending would rest on it forgetting none); leaving them in the background, named to the human (the
+  human wants the end a quit gives); Menkar closing the window or the other tabs by itself.
+
 ## Rejected
 
 - **Clearing away on activity, or after a while of it** (1.188, 1.167): away ends only by the

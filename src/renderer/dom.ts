@@ -33,6 +33,7 @@ const PATHS: Readonly<Record<string, string>> = {
   check: '<polyline points="3,8.5 6.5,12 13,4.5"/>',
   edit: '<path d="M10.5 2.5l3 3-8 8H2.5v-3z"/>',
   trash: '<path d="M3 4.5h10M6 4.5V3h4v1.5M4.5 4.5l.7 9h5.6l.7-9"/>',
+  exit: '<path d="M9.5 5V3.5a1 1 0 0 0-1-1h-5a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h5a1 1 0 0 0 1-1V11"/><line x1="6" y1="8" x2="14" y2="8"/><polyline points="11.5,5.5 14,8 11.5,10.5"/>',
   close: '<line x1="4" y1="4" x2="12" y2="12"/><line x1="12" y1="4" x2="4" y2="12"/>',
   pin: '<path d="M6 2.5h4M7 2.5v3.5L5 9h6L9 6V2.5M8 9v4.5"/>',
   terminal:

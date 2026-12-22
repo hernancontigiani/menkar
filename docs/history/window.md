@@ -168,3 +168,14 @@ Cursor) takes the newest session of that folder modified since the tab started, 
   frame and the header, and its accelerators (reload, DevTools, close the window, quit) fired over
   the terminal's keys. No key of Menkar's came from it; copy and paste are Chromium's own in fields
   and the editor, and the terminal's `Ctrl+Shift+C` / `Ctrl+Shift+V`.
+
+## Background workers and the peek tab
+
+> Left on 2026-12-22: a project prepared to close stops its workers once it is ready (decision 1.270, plan 52, task 377).
+  its task closing, Remove, trash or delete, deleting the project, its window closing, quitting or
+  its process exiting end a worker. The first such close ever shows "‹name› keeps running in the
+
+## Windows and quitting
+
+> Left on 2026-12-22: Restart now also ends the preparation of one project (decision 1.270, plan 52, task 377).
+  During a preparation to quit it first ends it as the strip's Cancel does.

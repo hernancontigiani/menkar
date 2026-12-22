@@ -19,7 +19,8 @@ Seven files beside this one hold detail; read each when its moment comes:
   a check fails in a part nobody touched.
 - `closing-a-task.md`: when a worker reports a task done.
 - `workers.md`: handing out work, a long wait, or a task closing.
-- `quitting.md`: a post starting "[Menkar] Quit:", or the human about to quit Menkar.
+- `quitting.md`: a post starting "[Menkar] Quit:", or the human about to quit Menkar or to close
+  this project.
 - `context.md`: a session's context passing yellow or red, renewing one, or your own context.
 - `status-file.md`: before you write the project's status file.
 

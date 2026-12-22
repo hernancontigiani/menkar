@@ -28,6 +28,7 @@ import {
   quitReadyRefusals,
   quitRenewHeading,
   renewFirstPrompt,
+  renewScope,
   stoppedOutside,
   type TabFacts,
   tabSettled,
@@ -393,7 +394,7 @@ describe('the run', () => {
     expect(run.ready('p1', true)).toEqual({ ok: false, text: quitReadyRefusals.notPreparing })
     expect(run.look([look('p1', [tab('p1-O', {}, true)])]).due).toBe(false)
     expect(quitReadyRefusals.notPreparing).toBe(
-      'Menkar is not preparing to quit: if it was, the human cancelled. Tell the sessions you renewed to go on.',
+      'Menkar is not preparing to quit or to close this project: that ended, or the human cancelled it. If they cancelled, tell the sessions you renewed to go on.',
     )
     expect(quitCancelText()).toBe(
       'Quit: cancelled; the human is staying. Sessions already renewed stay renewed: tell them to go on.',
@@ -422,7 +423,7 @@ describe('the run', () => {
     clock.t += QUIT_SETTLE_MS
     expect(run.look([look('p1', [tab('p1-O', {}, true)])]).lines[0]?.state.kind).toBe('ready')
     expect(quitReadyRefusals.notOrchestrator).toBe(
-      'Only the orchestrator says its project is ready to quit.',
+      'Only the orchestrator says its project is ready.',
     )
   })
 
@@ -555,5 +556,76 @@ describe("the renewed session's first prompt", () => {
   test('without a preparation the handoff is unchanged', () => {
     expect(renewFirstPrompt(handoff, false)).toBe(handoff)
     expect(renewFirstPrompt(null, false)).toBeNull()
+  })
+})
+
+// Decision 1.270: one project prepared to close while Menkar goes on.
+describe('one project prepared alone', () => {
+  // T8 — quit_ready answers by what is being prepared.
+  test('quit_ready answers by what is being prepared', () => {
+    const NOTED_PROJECT =
+      "Noted. Menkar tells the human once this project's sessions have ended their turns and finished their renews and starts, and stops your workers then. Renew now if quitting.md says so, then end your turn."
+    const NOTED_QUIT =
+      "Noted. Menkar quits once this project's sessions have ended their turns and finished their renews and starts. Renew now if quitting.md says so, then end your turn."
+    const alone = (cls: QuitClass) => new QuitRun([start('p1', cls)], () => 0, 'project')
+    expect(alone(IN).ready('p1', true)).toEqual({ ok: true, text: NOTED_PROJECT })
+    // Nothing to prepare, so never posted: its call is still about this project.
+    expect(alone(NOTHING).ready('p1', true)).toEqual({ ok: true, text: NOTED_PROJECT })
+    const clock = new Clock(0)
+    const ready = new QuitRun([start('p1', IN)], clock.read, 'project')
+    ready.ready('p1', true)
+    ready.turnEnded('p1-O')
+    const tabs = [look('p1', [tab('p1-O', {}, true)])]
+    ready.look(tabs)
+    clock.t += QUIT_SETTLE_MS
+    expect(ready.look(tabs).due).toBe(true)
+    expect(ready.ready('p1', true)).toEqual({ ok: true, text: NOTED_PROJECT })
+    expect(new QuitRun([start('p1', IN)], () => 0).ready('p1', true)).toEqual({
+      ok: true,
+      text: NOTED_QUIT,
+    })
+    ready.cancel()
+    expect(ready.ready('p1', true)).toEqual({ ok: false, text: quitReadyRefusals.notPreparing })
+    expect(alone(IN).ready('p1', false)).toEqual({
+      ok: false,
+      text: quitReadyRefusals.notOrchestrator,
+    })
+  })
+
+  // T9 — Only the prepared project's renews are headed; a quit heads every project's.
+  test("a renew is headed for the quit, or for its own project's preparation", () => {
+    const p1 = new Set(['p1'])
+    expect(renewScope('p1', false, p1)).toBe('project')
+    expect(renewScope('p2', false, p1)).toBeNull()
+    expect(renewScope(null, false, p1)).toBeNull()
+    expect(renewScope('p1', false, new Set())).toBeNull()
+    expect(renewScope('p1', true, new Set())).toBe('app')
+    expect(renewScope(null, true, new Set())).toBe('app')
+    expect(renewFirstPrompt('go on', true, 'project')).toBe(
+      `${quitRenewHeading('project')}\n\ngo on`,
+    )
+  })
+
+  // T10 — The marker is what makes a post Menkar's own and what the skill's index names; Menkar
+  // goes on running, so no text may say it quits.
+  test('every text starts with the marker, and none says Menkar is quitting', () => {
+    const texts = [
+      quitPostText('project'),
+      quitConsultantText('15:05', 212_000, null, 'project'),
+      quitConsultantText('15:05', 212_000, 'menkar:distill', 'project'),
+      quitCancelText('project'),
+      quitRenewHeading('project').replace('[Menkar] ', ''),
+    ]
+    for (const text of texts) {
+      expect(text.startsWith('Quit: ')).toBe(true)
+      expect(text).not.toMatch(/Menkar is quitting|Menkar quits|quit Menkar|restart/)
+    }
+    expect(texts).toEqual([
+      'Quit: the human wants to close this project for now; Menkar itself keeps running. Get this project\'s sessions ready as your orchestrator skill\'s quitting.md says, in "When only this project closes", then call quit_ready, and renew yourself if your context is over the floor with your cache warm. Menkar then tells the human, who closes the tabs.',
+      'Quit: the human wants to close this project for now. Your context is 212K tokens and your prompt cache expires at about 15:05. If nothing you hold needs this conversation, renew now with a handoff prompt (renew) that says the project is closing, so the fresh session waits for the human; otherwise answer "stay".',
+      'Quit: the human wants to close this project for now. Your context is 212K tokens and your prompt cache expires at about 15:05. If nothing you hold needs this conversation, run menkar:distill, then renew with a handoff prompt (renew) that says the project is closing, so the fresh session waits for the human; otherwise answer "stay".',
+      'Quit: cancelled; the human is going on with this project. Sessions already renewed stay renewed: tell them to go on.',
+      'Quit: the human is closing this project for now, and this session was renewed while it is prepared. Read the handoff below, if there is one, then end your turn. Do nothing more, whatever the handoff says, until you are told to go on: by the human, by your orchestrator once the human writes again, or by Menkar saying it was cancelled.',
+    ])
   })
 })

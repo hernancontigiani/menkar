@@ -380,7 +380,7 @@ const TOOLS: readonly (Tool & { name: ToolName })[] = [
   {
     name: 'quit_ready',
     description:
-      "Tells Menkar your project's sessions are ready for it to quit, after Menkar posted that the human wants to quit: call it once you followed your orchestrator skill's quitting.md, then renew yourself if it says so, or end your turn. Menkar quits once every orchestrator is ready and none of your sessions is mid-turn, mid-renew or starting. Only the orchestrator, while Menkar is preparing to quit.",
+      "Tells Menkar your project's sessions are ready, after Menkar posted that the human wants to quit Menkar or to close this project: call it once you followed your orchestrator skill's quitting.md, then renew yourself if it says so, or end your turn. For a quit, Menkar quits once every orchestrator is ready and none of your sessions is mid-turn, mid-renew or starting; for this project alone, it then stops your workers and tells the human. Only the orchestrator, while Menkar is preparing one of the two.",
     inputSchema: { type: 'object', properties: {} },
   },
 ]

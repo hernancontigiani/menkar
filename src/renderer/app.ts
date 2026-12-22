@@ -29,7 +29,14 @@ import type { SessionInfo } from '../core/sessions/info'
 import { withStarting } from '../core/sessions/starting'
 import { DEFAULT_SETTINGS, SIDEBAR_MIN_WIDTH } from '../core/settings'
 import { shortcutLabel } from '../core/shortcuts'
-import type { Action, ActionResult, TabView, TaskView, WindowState } from '../shared/workspace'
+import type {
+  Action,
+  ActionResult,
+  ProjectPrepView,
+  TabView,
+  TaskView,
+  WindowState,
+} from '../shared/workspace'
 import { appName } from './about'
 import { openAddSession } from './addsession'
 import { boardFrame, renderBoard, sizeBoard } from './board'
@@ -449,7 +456,10 @@ export function render(next: WindowState): void {
 // strips, in every window, with what each project still waits on and the two ways out.
 function quitStrip(): HTMLElement {
   const cancel = el('button', { class: 'bar-button', id: 'quit-cancel' }, t('dialog.cancel'))
-  cancel.addEventListener('click', () => void act({ type: 'cancelPrepare' }))
+  cancel.addEventListener('click', () => {
+    const project = $('quit-strip').dataset.project
+    void act(project ? { type: 'endProjectPrep', project } : { type: 'cancelPrepare' })
+  })
   const now = el('button', { class: 'bar-button', id: 'quit-now' }, t('quit.now'))
   now.addEventListener('click', () => void quitNowAsking())
   return el(
@@ -491,10 +501,43 @@ function quitLineText(state: QuitLineState): string {
   }
 }
 
+// The project this window shows, prepared to close while Menkar goes on (decision 1.270): the
+// quit's own strip, with its one state and one button.
+function renderProjectPrep(strip: HTMLElement, prep: ProjectPrepView): void {
+  const { line, ready } = prep
+  strip
+    .querySelector('.quit-heading')
+    ?.replaceChildren(
+      ready ? t('prep.ready', { name: line.name }) : t('prep.heading', { name: line.name }),
+    )
+  strip
+    .querySelector('.quit-lines')
+    ?.replaceChildren(
+      el(
+        'div',
+        { class: 'quit-line', 'data-state': ready ? 'ready' : line.state.kind },
+        el('span', { class: 'quit-state' }, ready ? t('prep.closeTabs') : quitLineText(line.state)),
+      ),
+    )
+  const working = strip.querySelector<HTMLElement>('.quit-stopped')
+  if (!working) return
+  working.hidden = prep.working.length === 0
+  working.textContent = working.hidden
+    ? ''
+    : t('prep.stillWorking', { list: prep.working.join(', ') })
+}
+
 function renderQuit(s: WindowState): void {
   const strip = $('quit-strip')
   const prep = s.quitPrep
-  strip.hidden = prep === null
+  const alone = prep === null ? s.projectPreps[s.shown] : undefined
+  strip.hidden = prep === null && !alone
+  if (alone) strip.dataset.project = s.shown
+  else delete strip.dataset.project
+  strip.classList.toggle('ready', alone?.ready === true)
+  $('quit-now').hidden = alone !== undefined
+  $('quit-cancel').textContent = alone?.dismiss ? t('toast.dismiss') : t('dialog.cancel')
+  if (alone) renderProjectPrep(strip, alone)
   if (prep === null) return
   strip
     .querySelector('.quit-heading')
@@ -534,6 +577,15 @@ async function quitNowAsking(): Promise<void> {
   if (!result.unsaved || !result.paths) return
   if (await askUnsaved(result.paths, result.unsaved)) await act({ type: 'quitNow', force: true })
 }
+
+window.menkar.agentState.onPreparedToast(({ project, text }) =>
+  toast(text, {
+    action: {
+      label: t('toast.show'),
+      run: () => void act({ type: 'switchProject', project }),
+    },
+  }),
+)
 
 window.menkar.window.onConfirmQuitUnsaved(({ paths, names }) => {
   void askUnsaved(paths, names).then((go) => act({ type: 'quitUnsavedAnswered', go }))
@@ -1995,6 +2047,53 @@ function renderNotices(s: WindowState): void {
 
 // ---------------------------------------------------------------- dialogs
 
+// In the row of a project in the mode with a session running (decision 1.270): its orchestrator
+// gets it ready to close while Menkar goes on. Already under way, it shows the project, where the
+// strip is.
+function prepareButton(p: ProjectInfo, s: WindowState): HTMLElement | null {
+  const running = (id: string) => s.running.includes(id)
+  if (!p.orchestration.on || !p.members.some(running)) return null
+  const prep = s.projectPreps[p.id]
+  const { orchestrator } = p.orchestration
+  const blocked = prep
+    ? null
+    : s.quitPrep
+      ? t('prep.quitting')
+      : orchestrator === null || !running(orchestrator)
+        ? t('prep.orchestratorNotRunning')
+        : null
+  const tooltip = prep
+    ? prep.ready
+      ? t('prep.readyTooltip')
+      : t('prep.preparingTooltip')
+    : (blocked ?? t('prep.tooltip'))
+  const node = el('button', { class: 'prepare-button', title: tooltip }, icon('exit'))
+  if (prep) node.dataset.state = prep.ready ? 'ready' : 'preparing'
+  node.disabled = blocked !== null
+  node.addEventListener('click', (event) => {
+    event.stopPropagation()
+    closePopover()
+    if (prep) void act({ type: 'switchProject', project: p.id })
+    else void prepareProjectDialog(p)
+  })
+  return node
+}
+
+async function prepareProjectDialog(p: ProjectInfo): Promise<void> {
+  const answer = await showDialog({
+    heading: t('prep.question', { name: p.name }),
+    body: t('prep.body'),
+    buttons: [
+      { label: t('dialog.cancel'), value: 'cancel' },
+      { label: t('prep.prepare'), value: 'prepare', style: 'suggested' },
+    ],
+    defaultValue: 'prepare',
+  })
+  if (answer.value !== 'prepare') return
+  const { refusal } = await act({ type: 'prepareProject', project: p.id })
+  if (refusal) toast(translate(refusal))
+}
+
 function openProjectPopover(anchor: HTMLElement): void {
   const s = state
   if (!s) return
@@ -2014,6 +2113,7 @@ function openProjectPopover(anchor: HTMLElement): void {
         { class: 'dim', title: t('projects.memberCount') },
         String(p.members.length - Object.values(p.earlier).flat().length),
       ),
+      prepareButton(p, s),
       rename,
       remove,
       teamButton(p, closePopover),

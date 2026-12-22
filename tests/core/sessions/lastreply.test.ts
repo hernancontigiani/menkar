@@ -6,6 +6,7 @@ import { mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, test } from 'vitest'
+import { quitConsultantText } from '../../../src/core/orchestration/quit'
 import {
   lastReply,
   lastTurnRewrote,
@@ -332,18 +333,19 @@ describe("the orchestrator's post about a topic session is Menkar's own too", ()
 })
 
 // Plan 51: a Quit post is Menkar's own too; a consultant's "stay" after it is passed over.
-const quitPost = () =>
-  peer(
-    'menkar',
-    '[Menkar] Quit: the human wants to quit Menkar. Your context is 212K tokens and your prompt cache expires at about 15:05. If nothing you hold needs this conversation, renew now with a handoff prompt (renew) that says Menkar is quitting, so the fresh session waits for the human; otherwise answer "stay". (14:55:00)',
-  )
+const QUIT_POST =
+  '[Menkar] Quit: the human wants to quit Menkar. Your context is 212K tokens and your prompt cache expires at about 15:05. If nothing you hold needs this conversation, renew now with a handoff prompt (renew) that says Menkar is quitting, so the fresh session waits for the human; otherwise answer "stay". (14:55:00)'
+const PROJECT_POST = `[Menkar] ${quitConsultantText('15:05', 212_000, null, 'project')} (14:55:00)`
 
 describe("a Quit post is Menkar's own", () => {
-  test("a consultant's stay after a Quit post is passed over", async () => {
+  test.each([
+    ['the quit', QUIT_POST],
+    ['one project closing', PROJECT_POST],
+  ])("a consultant's stay after a Quit post is passed over: %s", async (_, post) => {
     const file = transcript([
       user('do it'),
       assistant([text(REPORT)]),
-      ...quitPost(),
+      ...peer('menkar', post),
       assistant('stay'),
     ])
     expect(await lastReply(file)).toBe(REPORT)
