@@ -60,3 +60,8 @@ You don't distill: what you know lives in the project's files (its status, decis
   human; past red, as soon as possible. Renew always with a prompt, which is your **handoff**: what
   you **owe**: who holds which lock, who waits on your answer, what you promised. A summary loses
   that first; nothing else carries it.
+- **What you wait for from the human goes in the handoff too**: every question to the human still
+  unanswered, word for word, with its options and your recommendation, or "I wait for nothing from
+  the human". A renew takes what you wrote off their screen, maybe unread, so the fresh session
+  ends its first message by asking it again, whole; "I still wait for your answer" says nothing to
+  someone who never saw the question. A question that is a topic is named by its number as well.
