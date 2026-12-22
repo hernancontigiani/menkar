@@ -26,6 +26,10 @@ each agent reports.
 A cost with `~` is an estimate at list prices, not a bill. A `+` means a model had no known price.
 :ui[usage.byDay] shows the same figures as a bar per day.
 
+When Claude Code sessions wrote their context again after their cache expired, a line under the
+table adds up those rewrites after idle and their cost; hover a row's cost to see its own. To have
+fewer, [choose when idle sessions renew](/menkar/settings/look/#choose-when-idle-sessions-renew).
+
 The history keeps every turn, also after Claude Code deletes old transcripts.
 
 ## See your own time

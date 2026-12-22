@@ -46,6 +46,21 @@ Cada sesión de Claude Code, Codex y OpenCode muestra un anillo con cuánto de s
 desde 60 %, rojo desde 80 %. Cambiá los dos umbrales en :ui[settings.section.context]. Pasá el
 puntero sobre un anillo para ver la cifra exacta.
 
+Para que te avise antes de que se llene la ventana del modelo, escribí tu límite en
+:ui[prefs.contextMax], en la misma sección. El anillo se llena entonces en tu límite; pasado ese
+punto, se pone de un rojo más vivo con el centro relleno.
+
+## Elegí cuándo se renuevan las sesiones inactivas
+
+El caché de una sesión de Claude Code inactiva vence después de una hora, más o menos, y su próximo
+turno paga por escribir de nuevo todo su contexto. En
+[el modo de orquestación](/menkar/es/orchestration/), unos diez minutos antes Menkar le pregunta a
+una sesión grande e inactiva, o a su orquestador, si la renueva: que arranque de cero en su pestaña
+con las notas que escribe antes.
+
+En :ui[settings.section.context], definí a partir de cuánto contexto pregunta en
+:ui[prefs.nudgeFloor]. Empieza en 150; con 0 no pregunta nunca.
+
 ## Arrancá sin las últimas pestañas
 
 Menkar reabre cada ventana con sus pestañas y retoma sus sesiones. Para arrancar vacío, apagá

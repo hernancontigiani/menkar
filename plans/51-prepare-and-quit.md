@@ -579,8 +579,8 @@ the answers are in decision 1.256's row.
 
 - [ ] `plugin/skills/orchestrator/quitting.md` (§3.7, with D12's answer); `SKILL.md`'s list line;
       `workers.md`'s section moved out; T20.
-- [ ] `README.md`; `docs/NOT_BUILT_YET.md` (§5's three entries).
-- [ ] The site's "Close a window", English and Spanish (D10), once the other session's edits to
+- [x] `README.md`; `docs/NOT_BUILT_YET.md` (§5's three entries). *(Task 378, 2026-12-22.)*
+- [x] The site's "Close a window", English and Spanish (D10), once the other session's edits to
       those files are merged; a capture only if D10 says (b), then `npm run captures` and
       `npm run captures:reviewed`.
 - **Verify:** `npm run ci` (the history check included).
@@ -643,3 +643,8 @@ deviations and findings, one line each:
   written, at `set`'s answer: those files belong to other work in the tree. Their exact text, EN and
   ES, is in `prompts/reports/menkar-t348-plan51-b4.md`, to go in with plan 50's PR after #83. Until
   then the exit's fifth and sixth rows are open.
+
+**Block 4's user text (`menkar-t378`, task 378, 2026-12-22).** Written in `README.md`,
+`docs/NOT_BUILT_YET.md` and the site's "Close a window", both languages: the exit's fifth and sixth
+rows are closed. Against the pending text, Prepare and quit is said to be offered only while a large
+session's cache is still warm, as `prepareOffered` has it.

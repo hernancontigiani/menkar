@@ -755,6 +755,88 @@ on an id that never had a session, as before. The card's start is one the human 
 **Trigger:** the human closes Menkar while the card's orchestrator starts and loses it. First
 question: should the card's start get a saved tab at once, as `start_session`'s sessions do?
 
+### Keep-alive turns for an idle session's cache
+
+Shortly before an idle session's prompt cache expires, Menkar asks it, or its orchestrator, once per
+idle stretch whether it renews (`docs/orchestration.md`, "The cache-expiry nudge"); after a "stay" the
+cache goes cold. A turn sent every hour only to keep the cache warm would read the whole context each
+time, cheaper than one rewrite only if the session is used again before those reads add up to it,
+which nobody knows while it idles; each such turn also grows the context and draws on the plan's
+limits.
+
+**Trigger:** the Usage window's rewrites after idle show those after a "stay" costing more than a
+keep-alive would have. First question: how many cache lives did those sessions idle before their
+next turn?
+
+### Nudging sessions with a 5-minute cache
+
+The cache line is sent only to a session whose cache lives an hour or more (`NUDGE_MIN_TTL_S`,
+decision 1.246, D2): with a 5-minute cache it would come after every short pause. The human's own
+history wrote almost every cache for an hour (66.4M of 68.2M tokens in 3 days, read 2026-12-13).
+
+**Trigger:** sessions run with 5-minute caches for long (an API key, past a plan's limit, or
+`FORCE_PROMPT_CACHING_5M`), and Usage shows their rewrites after idle adding up. First question:
+nudge at half their life, or only above a higher floor?
+
+### The cache reading, rewrites and nudge for agents other than Claude Code
+
+Only Claude Code's sessions say how long their prompt cache lives (its status line and its
+transcript), so only theirs show warm or cold in `list_sessions`, count rewrites after idle and are
+asked to renew. A life guessed for another agent would post to sessions already cold, which causes
+the rewrite the post exists to avoid.
+
+**Trigger:** another agent's transcript or database records its cache writes with their life. First
+question: does it also say when the cache expires, or is that counted from the last write?
+
+### A fresh session that takes a cold one's task
+
+Renewing takes a turn in the old session, which writes its handoff; in a cold session that turn first
+writes the whole context again. Starting a fresh session with the cold one's name, role and task from
+its last report would skip that turn, but the last report may lack what the handoff would say. The
+orchestrator renews a worker before parking it on a long wait instead (decision 1.248, D24).
+
+**Trigger:** rewrites right after `resume_session` become a large share of the rewrites after idle
+(16 of 1,736 USD in the 30 days to 2026-12-13). First question: is the last report enough for the
+fresh session to go on?
+
+### Grok Build as a coding agent
+
+The human heard (2026-12-14, not checked) that Cursor's CLI is being replaced by "Grok Build". A new
+agent is a kit, a descriptor and the registries (`docs/agents.md`), probed in a throwaway home before
+any code.
+
+**Trigger:** the human installs Grok Build's CLI. First question: does it replace `cursor-agent` for
+the people Menkar serves, or sit beside it as a fifth agent?
+
+### Restart now preparing to quit
+
+Settings' Restart now quits at once, with no Prepare and quit (decision 1.258, D7): it applies a
+setting, and a new build is installed by quitting, which does offer it. During a preparation, Restart
+now ends it as Cancel does and restarts.
+
+**Trigger:** the human restarts from Settings with sessions running and finds large sessions
+starting cold. First question: should Restart now ask with the same three choices, and does the
+relaunch wait for the preparation?
+
+### Preparing to quit with several windows on Linux
+
+On Linux only the last window's close offers Prepare and quit (decision 1.258, D16); closing a window
+that is not the last stops its sessions. Offering it there would make a window's close quit the app,
+which no close on Linux does today, and a Quit command is a feature of its own.
+
+**Trigger:** the human quits Linux Menkar with two windows open and finds a window's sessions cut.
+First question: a Quit command for the app (a menu item or a key) that asks once, or Prepare on any
+window's close?
+
+### A time limit on a preparation
+
+A preparation, of the quit or of one project, waits as long as an orchestrator has not said ready
+(decision 1.258, D5); the strip shows how long it has waited, and Quit now or Cancel is the human's
+limit. A limit that quits anyway would cut the very run the procedure waits for.
+
+**Trigger:** a preparation left running unseen, the machine never quitting. First question: a limit
+that quits, or one that only tells the human?
+
 ### Preparing a project that is not in the orchestration mode
 
 Preparing one project to close (decision 1.270, 2026-12-22) asks its orchestrator to get its sessions

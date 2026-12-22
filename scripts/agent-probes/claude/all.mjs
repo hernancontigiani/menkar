@@ -13,6 +13,7 @@ const PROBES = [
   'account-card',
   'cache-ttl',
   'peer-delivery',
+  'osc8-links',
 ]
 const failed = []
 for (const probe of PROBES) {

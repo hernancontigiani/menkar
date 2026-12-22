@@ -63,6 +63,11 @@ rather than appending an exception to it.
 | Stopping a worker until its task can go on | park, parked | aparcar, aparcado | pause, suspend, archive / pausar, suspender, archivar, estacionar | `orch.parked` |
 | A session the human took from the orchestrator | with you | con vos | taken over, manual / tomada, manual | `orch.withYouBadge` |
 | The human's presence when not at the desk | away | ausente | idle, offline, AFK / inactivo, desconectado | `presence.away` |
+| How full a session's context is, drawn by its name | context ring | anillo de contexto | gauge, meter, context bar / medidor, barra de contexto | `prefs.ring` |
+| What spares a session paying again for the context it already sent, until it expires | cache | caché (masculine) | prompt cache, memory / caché de prompt, memoria | `prefs.nudgeFloor` |
+| Context a session writes again because its cache had expired | rewrite after idle | reescritura tras inactividad | cold start, cache miss / arranque en frío | `usage.rewritesLine` |
+| Starting a session fresh in its tab from notes it writes first | renew | renovar | restart, reset / reiniciar, resetear | `quit.renewing` |
+| Getting sessions ready before Menkar quits or a project closes | prepare | preparar | wind down, shut down / apagar | `quit.prepare`, `prep.tooltip` |
 
 ## Commands and labels
 - A command is complete and copyable, in a code block; a step that shows it does not also

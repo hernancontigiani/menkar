@@ -45,6 +45,20 @@ Each Claude Code, Codex and OpenCode session shows a ring with how full its cont
 yellow from 60 %, red from 80 %.
 Change both thresholds under :ui[settings.section.context]. Hover a ring for the exact figure.
 
+To be warned before the model's own window fills, type your limit in :ui[prefs.contextMax], in the
+same section. The ring is then full at your limit; past it, it turns a brighter red with a filled
+center.
+
+## Choose when idle sessions renew
+
+An idle Claude Code session's cache expires after about an hour, and its next turn then pays to
+write its whole context again. In [the orchestration mode](/menkar/orchestration/), Menkar asks a
+large idle session, or its orchestrator, about ten minutes before that, whether to renew it: start
+it fresh in its tab from notes it writes first.
+
+Under :ui[settings.section.context], set from how much context it asks in :ui[prefs.nudgeFloor]. It
+starts at 150; 0 turns it off.
+
 ## Start without the last tabs
 
 Menkar reopens each window with its tabs and resumes their sessions. To start empty, turn off

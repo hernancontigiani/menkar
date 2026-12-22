@@ -26,6 +26,11 @@ los proyectos. Sus cifras cubren las sesiones de todos los agentes;
 Un costo con `~` es una estimación a precio de lista, no una factura. Un `+` indica un modelo sin
 precio conocido. :ui[usage.byDay] muestra las mismas cifras como una barra por día.
 
+Cuando sesiones de Claude Code volvieron a escribir su contexto porque su caché había vencido, una
+línea debajo de la tabla suma esas reescrituras tras inactividad y su costo; pasá el puntero sobre
+el costo de una fila para ver las suyas. Para tener menos,
+[elegí cuándo se renuevan las sesiones inactivas](/menkar/es/settings/look/#elegí-cuándo-se-renuevan-las-sesiones-inactivas).
+
 El historial guarda cada turno, también después de que Claude Code borra transcripts viejos.
 
 ## Mirá tu propio tiempo

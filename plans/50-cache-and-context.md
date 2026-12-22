@@ -933,7 +933,7 @@ what 1.247 says, block 3. Block 7's D19 clause is added later to the lines this 
       topic-session post), old text to history.
 - [x] `docs/orchestration.md`, "The cache-expiry nudge"; `docs/session-control.md`, the post;
       `plugin/guide/orchestration-mode.md`.
-- [ ] `docs/NOT_BUILT_YET.md`: keep-alive turns; nudging short caches (D2). *(The two entries' text is in `prompts/reports/menkar-t335-plan50-b7.md`; `set` adds them after PR #83, which holds the file.)*
+- [x] `docs/NOT_BUILT_YET.md`: keep-alive turns; nudging short caches (D2). *(The two entries' text is in `prompts/reports/menkar-t335-plan50-b7.md`; added by task 378, 2026-12-22.)*
 - Verify: `npm run ci`; `npm run ui-check` with `e2e/preferences-rows.spec.ts` extended for the
   floor's row (screenshot), and `e2e/orchestration.spec.ts` extended: a stand-in Claude session
   whose statusline session file the test writes with `cache_expires_at` = the real now + 9 minutes
@@ -1638,3 +1638,9 @@ orchestrator `SKILL.md` and `workers.md`, worker, the new maintain).
 - `npm run ci` fails only at `history`, on a line of `plans/00-STATUS.md` §3 (plan 50's row)
   changed by the orchestrator, not by this block.
 
+### The user's text — `menkar-t378` (task 378), 2026-12-22
+
+Written: the four `docs/NOT_BUILT_YET.md` entries of the Exit (two had no pending text: other agents'
+cache, and a fresh session taking a cold one's task), `README.md`'s lines, and the site's
+`settings/look.md` (the maximum, "Choose when idle sessions renew") and `usage/window.md` (the line of
+rewrites after idle), both languages. No capture changed.

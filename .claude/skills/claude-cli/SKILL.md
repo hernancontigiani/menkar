@@ -125,9 +125,14 @@ Read before answering; never answer from memory what one of these says:
 - Before proposing a field as the measure of something, read the code that fills it, for the case
   asked. On 2026-12-13 I proposed `prompt_cache.last_miss_cause` for misses at a restart, and
   decision 1.251 was built on it. The ledger is per process: a resume's first request counts as
-  cold, never as a miss.
+  cold, never as a miss. Claude Code's ledger is not the server's cache: on 2026-12-14 I told
+  t334 "a resume is always cold" and had to correct it; t332's data shows hits inside the TTL.
 - A "will it work" with a cheap probe gets the probe before the answer: `peer-delivery.mjs` took 10
   minutes and replaced a guess (2026-12-13).
+- "Did it ever work?": run the versions still on disk (`PROBE_CLAUDE_VERSION`, the harness README)
+  before calling a regression; on 2026-12-22 a fenced block's missing link was the same on 2.1.352.
+- A reply taller than the pty never sends its upper rows: probe screens must fit the whole reply
+  (`osc8-links.mjs` undercounted at 40 rows, 2026-12-22).
 - If this file contradicts the docs, the docs win and this file is stale.
 
 ## Your context

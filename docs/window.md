@@ -200,6 +200,11 @@ It registers what it needs from a function app calls, such as `buildFrame` (2026
   - **Still not joined:** an address that a program sending no OSC 8 broke with its own newlines.
     Its rows after the first don't start with `http`, so only the first row's piece is a link, and
     it would open cut. Nothing guesses where such an address ends.
+  - **Nor inside a fenced code block** (decision 1.271, 2026-12-22): Claude Code sends no OSC 8
+    there, so `Ctrl+click` opens the first row's piece (measured on 2.1.352 and 2.1.355). Menkar does
+    not join the rows; the way out is to ask the session for the address outside the block.
+  - **Since 2.1.352 at the latest**, Claude Code links a bare address without `FORCE_HYPERLINK` too; the
+    variable then changes only a Markdown link, whose label becomes the link instead of "label (url)".
 - Each agent pane is registered for the agent-state module (`src/main/panes.ts`): its screen
   mirror, whether its agent owns the foreground, whether it is seen, and `reveal()`.
 
