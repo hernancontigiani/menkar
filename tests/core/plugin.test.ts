@@ -356,6 +356,17 @@ describe("Menkar's skills plugin", () => {
     expect(normalized(skill('orchestrator').body)).toMatch(/`quitting\.md`:[^`]*close this project/)
   })
 
+  // Decision 1.274: a question asked before a renew is in a conversation the human no longer sees.
+  test("the orchestrator's handoff carries its unanswered questions, and the reload asks them again", () => {
+    const context = normalized(
+      readFileSync(join(PLUGIN, 'skills', 'orchestrator', 'context.md'), 'utf8'),
+    )
+    expect(context).toMatch(/every question to the human still unanswered, word for word/)
+    expect(normalized(skill('orchestrator').body)).toMatch(
+      /When you reload after a renew or a compaction\*\*, say only what changed, and end with what you wait for from the human: .{0,90}or that you wait for nothing/,
+    )
+  })
+
   // D19: a session told that its parent decides is also told the cache line may ask it.
   test("the worker's and the orchestrator's renewing lines name Menkar's cache line", () => {
     expect(normalized(skill('worker').body)).toContain(

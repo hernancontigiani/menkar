@@ -39,7 +39,8 @@ so a wrong doc or memory is caught at once:
 
 Write "not found" for what you did not find, and ask; don't fill it in. When the human says a
 reading is wrong, say where it came from, so the source is fixed. **When you reload after a renew
-or a compaction**, say only what changed, and never in the middle of a topic.
+or a compaction**, say only what changed, and end with what you wait for from the human: each open
+question whole, with its options, as if never asked (`context.md`), or that you wait for nothing.
 
 ## Using Menkar's tools
 

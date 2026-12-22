@@ -64,13 +64,15 @@ const openai = (
 }
 
 export const TABLE: Readonly<Record<string, Rows>> = {
-  // From SOURCE on 2026-12-13, after COPIED: the page gives no day they took effect.
+  // From SOURCE after COPIED: the 5.2 models on 2026-12-13, the 5.6 ones on 2026-12-22. The page
+  // gives no day they took effect.
   'claude-fable-5-2': p(8, 10, 16, 0.2, 40),
   'claude-mythos-5-2': p(8, 10, 16, 0.2, 40),
   'claude-fable-5-1': p(10, 12.5, 20, 0.25, 50),
   'claude-mythos-5-1': p(10, 12.5, 20, 0.25, 50),
   'claude-fable-5': p(10, 12.5, 20, 1, 50),
   'claude-mythos-5': p(10, 12.5, 20, 1, 50),
+  'claude-opus-5-6': p(4, 5, 8, 0.2, 20),
   'claude-opus-5-5': p(4, 5, 8, 0.2, 20),
   'claude-opus-5': p(5, 6.25, 10, 0.5, 25),
   'claude-opus-4-8': p(5, 6.25, 10, 0.5, 25),
@@ -79,6 +81,7 @@ export const TABLE: Readonly<Record<string, Rows>> = {
   'claude-opus-4-5': p(5, 6.25, 10, 0.5, 25),
   'claude-opus-4-1': p(15, 18.75, 30, 1.5, 75),
   'claude-opus-4': p(15, 18.75, 30, 1.5, 75),
+  'claude-sonnet-5-6': p(2, 2.5, 4, 0.1, 10),
   'claude-sonnet-5-5': p(2, 2.5, 4, 0.1, 10),
   'claude-sonnet-5': p(2, 2.5, 4, 0.2, 10),
   'claude-sonnet-4-6': p(3, 3.75, 6, 0.3, 15),
