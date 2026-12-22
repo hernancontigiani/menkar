@@ -167,6 +167,7 @@ test('TRM-10 no `claude` on the PATH: nothing typed, the warning in bold yellow,
 })
 
 test('TRM-11 a session whose folder is gone starts in HOME, the warning first, then the command', async () => {
+  test.fail(MAC, 'a Mac’s pane does not show the typed line that runs the command from its file')
   const { launched, home, page } = await started({ tabs: [['long']] }, {}, (h) =>
     rmSync(join(h, 'work', 'web'), { recursive: true }),
   )

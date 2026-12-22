@@ -8,7 +8,8 @@ day the test **is fixed or deleted**. The date is not extended: if the fix did n
 what the row was hiding is that the test is not worth what it costs.
 
 What does **not** go here: a test that fails twenty runs out of twenty is not flaky, **it is
-broken**, and goes straight to review.
+broken**, and goes straight to review. The one exception is a test that always fails on one system for
+a known cause: it is marked in its spec with `test.fail(<condition>, <reason>)`.
 
 The format is exactly these three columns — the check parses them.
 

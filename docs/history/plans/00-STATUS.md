@@ -2993,3 +2993,6 @@ Deviations and what the plan did not anticipate:
 
 > Left on 2026-12-22: 1.1 is being released.
 | — | 1.1 | **1.0.1 is out** (2026-12-09). On `main` for 1.1 since then: Copy file name and Copy file path (#58), the question and other-login cards on Claude Code 2.1.339 and later (#62), the ring red from 80 % (#63), Electron 45.6.1 (#61). Its first priority is macOS, the next row |
+
+> Left on 2026-12-22: the 1.1 release PR (#113) is merged.
+| — | 1.1 | **Being released** (2026-12-22). Its changelog is approved by the human (`prompts/CHANGELOG-1.1-draft.md`: goes into `CHANGELOG.md` with the tag's date). Claude Code is validated at 2.1.356 (task 385), and the code analysis found no new import cycle. A new folder's trust dialog reads as blocked (task 387). The release PR carries the version, the changelog, 2.1.356's files and task 387's. Left: the rehearsal (`gh workflow run release-check.yml -f ref=main`); the tag, on the human's go; the probes and the release-reviewer; the human publishes. macOS stays experimental, without plan 49's block 7 (1.260) |

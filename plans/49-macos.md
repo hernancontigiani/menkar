@@ -517,6 +517,9 @@ Needs **D10**, and block 6's rehearsal with a `.dmg`. The steps are in section 8
 - [ ] `docs/agent-versions.md`: each agent's macOS line. D4 goes back to the human with the result on
       notifications.
 - [ ] Remove the `package` job's `--grep-invert "TRM-11|TRM-23"` once both pass on the Mac (`set`, 2026-12-12).
+- [ ] Remove each `test.fail(MAC, …)` once its test passes: TRM-11, LOOK-56, `ui-size` and `work-view` ×3 (the human,
+      2026-12-22, task 389; the header's one is task 368). LOOK-56's cause is not proven: it reads a pixel 3 px from
+      the right edge and 2 px down, perhaps outside the window's rounded corner; LOOK-63 reads one at 12 px and passes.
 
 **Verification:** every row of section 8's table has a result. A fix that only a real Mac can confirm is
 written as not confirmed until the next day there.
