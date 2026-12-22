@@ -16,7 +16,10 @@ const require = createRequire(join(REPO, 'package.json'))
 // Fake, never a credential: Claude Code only needs a key it was told the user approved.
 const FAKE_KEY = `sk-ant-api03-${'Z'.repeat(80)}AA`
 
+// PROBE_CLAUDE_VERSION runs an older version still on disk, to tell a regression from a gap.
 export function claudeBinary() {
+  const version = process.env.PROBE_CLAUDE_VERSION
+  if (version) return realpathSync(join(homedir(), '.local/share/claude/versions', version))
   return realpathSync(join(homedir(), '.local/bin/claude'))
 }
 
@@ -149,12 +152,14 @@ export async function runClaude(
   run,
   api,
   args,
-  { seconds = 20, cols = 120, rows = 40, keys = [], extraEnv = {} },
+  { seconds = 20, cols = 120, rows = 40, keys = [], extraEnv = {}, resize },
 ) {
   const quoted = [claudeBinary(), ...args].map((a) => `'${a.replaceAll("'", `'"'"'`)}'`).join(' ')
+  // `resize: [seconds, cols]` narrows the pty then; the kernel signals the redraw to claude.
+  const later = resize ? `(sleep ${resize[0]}; stty cols ${resize[1]}) & ` : ''
   const child = spawn(
     'script',
-    ['-qfec', `stty cols ${cols} rows ${rows}; exec ${quoted}`, '/dev/null'],
+    ['-qfec', `stty cols ${cols} rows ${rows}; ${later}exec ${quoted}`, '/dev/null'],
     {
       cwd: run.work,
       detached: true,

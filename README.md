@@ -117,6 +117,18 @@ Menkar, and Settings › About shows the version of each that this release was t
   session of a folder, or opens a new window.
 - **Closing a tab, a window or the app hangs up its agent**, as closing a terminal does; nothing is
   typed into it. Closing a window with agents still working asks first.
+- **Prepare and quit**: in the orchestration mode, quitting (closing the last window on Linux,
+  `Cmd+Q` on a Mac) while a large session's prompt cache is still warm offers Prepare and quit beside
+  Cancel and Quit now. Menkar asks the orchestrators to get their sessions ready, renewing the large
+  ones so they start small next time, shows a strip in every window with what each project still
+  waits on, and quits by itself once they are ready. Cancel and Quit now stay on the strip.
+- **Prepare one project to close** with the exit icon in its row of the project list, for a project
+  in the orchestration mode with sessions running: its orchestrator gets its sessions ready, then
+  Menkar stops its workers and tells you, and you close its other tabs. Menkar keeps running.
+- **Renew idle sessions before their cache expires**: in the orchestration mode, about ten minutes
+  before a large idle Claude Code session's prompt cache expires, Menkar asks the session, or its
+  orchestrator, whether to start it fresh from notes it writes first. Settings › Context sets from
+  how much context.
 - **Files** open in tabs from the ▾ menu or `Ctrl+Shift+O`, with syntax colors; `Ctrl+S` saves, and
   a Markdown file has a rendered preview (`Ctrl+Shift+V`). Claude Code's own files (`~/.claude`,
   `~/.claude.json`) open read only. From a terminal, `menkar open <file>…` opens files in the
@@ -155,7 +167,9 @@ left. It holds:
 - the terminal's font and scrollback;
 - reopening tabs on start;
 - notifications;
-- the context ring's thresholds;
+- the context ring's thresholds, and the maximum context you want in a session, where the ring is
+  full;
+- from how much context an idle session is asked to renew before its cache expires;
 - the language (English or Spanish);
 - About.
 
@@ -164,7 +178,8 @@ Code keep its transcripts for 10 years instead of 30 days. Under Usage & classif
 the classification of your turns by development stage. All three are off until you turn them on.
 
 The header's Usage button opens a window with how long your agents worked and how many tokens
-they used, per project and session, by period or by day.
+they used, per project and session, by period or by day. A line under the table adds up what Claude
+Code sessions cost by writing their context again after their cache expired.
 
 ## Chat, MCP servers and Ghostty
 

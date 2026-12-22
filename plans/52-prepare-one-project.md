@@ -328,7 +328,7 @@ The four blocks are one pull request, in this order. No new dependency.
       `es.ts`.
 - [x] `npm run captures`; each image that changed is opened and signed off (`npm run
       captures:reviewed`). `project-dropdown` is expected to change.
-- [ ] (`docs/` done; `README.md` and the site **pending**, §8) `docs/window.md` and its history, `docs/NOT_BUILT_YET.md`, `README.md`, and the site's page in both
+- [x] `docs/window.md` and its history, `docs/NOT_BUILT_YET.md`, `README.md`, and the site's page in both
       languages. The site and `README.md` do not mention Prepare and quit yet (plan 51's text is
       pending): this paragraph goes with it or after it.
 - **Verification:** `npm run ci` and `npm run ui-check`. The screenshots must show: the row with the icon in
@@ -340,9 +340,8 @@ The four blocks are one pull request, in this order. No new dependency.
 
 Executed on 2026-12-22 by `menkar-t377` (task 377), blocks 1–4, on `main` at 3d89626, uncommitted.
 
-**Pending.** The paragraph for `README.md` and the site's "Close a window" in both languages: plan
-51's text on Prepare and quit is not in the tree, and `set` decided (2026-12-22) that this one goes
-with it or after it. Its text is in the task's report. **This plan is not deleted until it is in.**
+**The user's text is in** (`menkar-t378`, task 378, 2026-12-22): the paragraph is in `README.md` and
+in the site's "Close a window", both languages, after plan 51's.
 
 **D7's open fact, answered.** Stopping an idle worker posts nothing to its orchestrator:
 `e2e/prepare-project.spec.ts` holds the orchestrator at one post, the preparation's, five seconds after

@@ -235,3 +235,8 @@ One section per version, the release notes' only source; written only with the h
 **Everything in this repository is in English**: code, comments, docs, plans, commit messages. The
 conversation with the human may be in Spanish. User-visible strings are English in the code and
 translated through the i18n catalogs.
+
+**Text people read (a PR's title and body, the changelog, the docs, the app's strings) starts with a
+verb that says what the change does, and names the concrete thing.** Never end on "what changes",
+"what matters" or "what's needed": if the reader can ask "which ones?", write the answer. Not "a
+judge's panel cut to what changes" but "show only the editable fields in a judge's panel".
