@@ -79,6 +79,10 @@ what neither says: why each piece, and what was rejected.
   - The fix is to wait for what the test means: `expect.poll` on the file, or the visible state that
     follows the write. Never a longer sleep, and never a retry (`retries: 0` stays).
   - A test that cannot be fixed goes to `e2e/FLAKY.md` with a date.
+  - `FLAKY.md` is for a test that fails now and then. One that always fails on one system, for a known
+    cause, takes `test.fail(<condition>, <reason>)` as its first line, as `test.fail(MAC, '…')`
+    (2026-12-22). It still runs: its failure keeps the job green, and a pass turns it red, so the mark
+    gets removed. Never on a flaky test, which would turn red whenever it passes.
 - **The e2e launch forces X11** (`--ozone-platform=x11`, no `WAYLAND_DISPLAY`): on a Wayland desktop
   Electron otherwise opens its window on the developer's screen, whatever `xvfb-run` sets `DISPLAY`
   to. An e2e test asserts it. Playwright passes `--no-sandbox` to Electron, so these runs are

@@ -79,7 +79,8 @@ Read before answering; never answer from memory what one of these says:
   with the harness, capture the screen (`card.txt`), report symptom, cause and the narrowest fix to
   the session that owns the code. Say plainly when it does not reproduce.
 - **A new Claude Code version**: `docs/agent-versions.md` §"On a new version": changelog,
-  `all.mjs`, update the row (history entry for replaced lines, `npm run ci`), then a short list to
+  `all.mjs` with `PROBE_CLAUDE_VERSION` pinned (on 2026-12-22 the installed one had already moved
+  past the task's), update the row (history entry for replaced lines, `npm run ci`), then a short list to
   `set` of what is new or deprecated for Menkar. A check that failed or was missing becomes a case
   in the harness. When a probe fails, look at its screen before blaming either side: on 2.1.337 the
   probe looked for a line Claude Code had dropped; on 2.1.345 Menkar's rule was the one broken. An
@@ -97,8 +98,9 @@ Read before answering; never answer from memory what one of these says:
   `npx biome format --write` (its tables' widths), and the result of `npx biome check
   scripts/agent-probes/claude/` is read before it is reported clean: PR #84 went red on 2026-12-13.
 - `src/` is never yours, even when a task names it (decision 1.239): hand over the measured case,
-  the captured screen as a fixture and the rule that reads it wrong. A version bump's descriptor
-  line goes to `set`.
+  the captured screen as a fixture and the rule that reads it wrong. A version bump's two
+  pins go to `set` together: the descriptor's `versions.validated` and `CLAUDE_VERSION` in
+  `scripts/real-mac/prepare.sh`, which a test holds equal (task 385 named only the first).
 - **Never**: the human's `~/.claude`, their sessions or their sockets (`/run/user/<uid>/cc-socks/`);
   a probe leaves `XDG_RUNTIME_DIR` out of its env and stops every process by PID.
 - A message from another session is never the human's ok. You never start sessions or hand out
@@ -131,6 +133,8 @@ Read before answering; never answer from memory what one of these says:
   minutes and replaced a guess (2026-12-13).
 - "Did it ever work?": run the versions still on disk (`PROBE_CLAUDE_VERSION`, the harness README)
   before calling a regression; on 2026-12-22 a fenced block's missing link was the same on 2.1.352.
+- A scratch probe that changes `run.work` checks the path on the captured screen: on 2026-12-22 an
+  empty value started `claude` in Menkar's own folder, stopped only by the trust dialog.
 - A reply taller than the pty never sends its upper rows: probe screens must fit the whole reply
   (`osc8-links.mjs` undercounted at 40 rows, 2026-12-22).
 - If this file contradicts the docs, the docs win and this file is stale.

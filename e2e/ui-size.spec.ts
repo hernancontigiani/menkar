@@ -6,6 +6,7 @@ import { join } from 'node:path'
 import { type ElectronApplication, expect, type Page, test } from '@playwright/test'
 import { launchApp, savedCursorTab, savedState } from './app'
 import { press } from './keys'
+import { MAC } from './system'
 
 const onScreen = (page: Page, selector: string) =>
   page
@@ -30,6 +31,10 @@ const choose = (settings: Page, percent: string) =>
   settings.locator('[data-key="ui_scale"]').selectOption(percent)
 
 test('decision 1.36: Interface size grows the header and the Settings window at once, and the terminal keeps its font', async () => {
+  test.fail(
+    MAC,
+    'the strip of a Mac’s window buttons keeps the height it was created with when the header grows',
+  )
   let root = ''
   const launched = await launchApp({
     prepare: (dirs) => {
