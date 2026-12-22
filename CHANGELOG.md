@@ -1,5 +1,29 @@
 # Changelog
 
+## 1.1.0 — 2026-12-22
+
+macOS, and orchestrating for less.
+
+- **Menkar runs on macOS**, as an experimental build: macOS 26 or later on Apple silicon, from the
+  `.dmg` on the release page, with a Mac's own keys and menu.
+- **Quit without leaving your sessions cold:** in the orchestration mode, Prepare and quit asks each
+  orchestrator to get its sessions ready, shows what each project still waits on, and quits by
+  itself.
+- **Prepare one project to close** from its row in the project list, while Menkar keeps running.
+- **Set the maximum context you want in a session** in Settings › Context: the ring is full at your
+  number. The ring also turns red from 80 % by default; it was 90 %.
+- **See what cold sessions cost:** Usage adds up the context Claude Code sessions wrote again after
+  their cache expired, and `menkar usage export --rows rewrites` lists each one.
+- **Cursor can be the orchestrator**, and a Cursor session keeps the name you typed in New.
+- **An orchestrator that renews asks you its open questions again.**
+- **Copy file name and Copy file path** in the Files section, and Ctrl+Shift+D (Cmd+Shift+D on a
+  Mac) to take control of a worker and hand it back.
+- **A first prompt lost because Menkar closed** before its session began is sent at the next start.
+- **Claude Code's redrawn question card, the card of another login's session, and the dialog that
+  asks to trust a new folder** show as blocked.
+- **OpenCode 2.4 and later** shows its context again, and nothing of its server is left running.
+- **Validated with** Claude Code 2.1.356 and OpenCode 2.5.1.
+
 ## 1.0.1 — 2026-12-08
 
 Fixes only.

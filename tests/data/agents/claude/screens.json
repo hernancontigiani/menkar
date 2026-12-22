@@ -436,5 +436,71 @@
     "title": "✳ Claude Code",
     "screen": "\n ▐▛███▛█   Claude Code v2.1.345\n▝▜██████▀  Opus 5.5 · API Usage Billing\n ▝▝   ▝▝   /tmp/probe/work\n\n\n❯ PROBE-CALL please                                                                                                     \n\n● OK\n\n✻ Cogitated for 0s · done 8:53 AM\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔\n  Rewind\n\n  Restore the code and/or conversation to the point before…\n\n    PROBE-CALL please\n    No code changes\n\n  ❯ (current)",
     "state": "idle"
+  },
+  {
+    "name": "the trust dialog of a new folder (2.1.356)",
+    "title": "",
+    "screen": "\n────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────\n Trust this folder?\n\n /tmp/probe/work\n\n Files here can run code without asking. Learn more: https://code.claude.com/docs/en/permissions\n\n ❯ No, exit",
+    "state": "blocked"
+  },
+  {
+    "name": "the same dialog on its second choice, 34 columns, a long path (2.1.356)",
+    "title": "",
+    "screen": "\n──────────────────────────────────\n Trust this folder?\n\n │ /tmp/probe/a-rather-long-folde\n │ r-name-that-wraps-in-a-narrow-\n │ pane/and-another-one-in-it/wor\n │ k\n\n Files here can run code without\n asking.\n Learn more\n\n   No, exit\n ❯ Yes, I trust this folder",
+    "state": "blocked"
+  },
+  {
+    "name": "the trust dialog of a repository's subfolder (2.1.356)",
+    "title": "",
+    "screen": "\n────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────\n Trust this repository?\n\n /tmp/probe/work\n\n Files here can run code without asking. Learn more: https://code.claude.com/docs/en/permissions\n\n ❯ No, exit",
+    "state": "blocked"
+  },
+  {
+    "name": "the same dialog on its second choice, cut at 24 columns (2.1.356)",
+    "title": "",
+    "screen": "\n────────────────────────\n Trust this repository?\n\n │ /tmp/probe/a-rather-\n │ long-folder-name-tha\n │ t-wraps-in-a-narrow-\n │ pane/and-another-one\n │ -in-it/work\n\n Files here can run\n code without asking.\n Learn more\n\n   No, exit\n ❯ Yes, I trust this ",
+    "state": "blocked"
+  },
+  {
+    "name": "the trust dialog of a new folder (2.1.352)",
+    "title": "",
+    "screen": "\n────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────\n Accessing workspace:\n\n /tmp/probe/work\n\n Quick safety check: Is this a project you created or one you trust? (Like your own code, a well-known open source\n project, or work from your team). If not, take a moment to review what's in this folder first.\n\n Claude Code'll be able to read, edit, and execute files here.\n\n Files here can run code and change settings without asking. Security guide: https://code.claude.com/docs/en/security\n\n ❯ No, exit",
+    "state": "blocked"
+  },
+  {
+    "name": "the same dialog at 34 columns, a long path (2.1.352)",
+    "title": "",
+    "screen": "\n──────────────────────────────────\n Accessing workspace:\n\n /tmp/probe/a-rather-long-folder-\n name-that-wraps-in-a-narrow-pane\n /and-another-one-in-it/work\n\n Quick safety check: Is this a\n project you created or one you\n trust? (Like your own code, a\n well-known open source project,\n or work from your team). If not,\n take a moment to review what's\n in this folder first.\n\n Claude Code'll be able to read,\n edit, and execute files here.\n\n Files here can run code and\n change settings without asking.\n Security guide\n\n ❯ No, exit",
+    "state": "blocked"
+  },
+  {
+    "name": "the trust dialog of a folder with settings and hooks, more than 14 lines (2.1.352)",
+    "title": "",
+    "screen": "\n────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────\n Accessing workspace:\n\n /tmp/probe/work\n\n Quick safety check: Is this a project you created or one you trust? (Like your own code, a well-known open source\n project, or work from your team). If not, take a moment to review what's in this folder first.\n\n Claude Code'll be able to read, edit, and execute files here.\n\n ⚠ This folder pre-approves 1 tool permission in .claude/settings.json:\n   Bash(ls:*)\n These will apply without asking. Only proceed if you trust this configuration.\n ⚠ This folder configures hooks that can run commands without asking, declared in .claude/settings.json\n\n Trusting this folder loads .claude/settings.json (runs commands) and .mcp.json here or above (MCP servers).\n Files here can run code and change settings without asking. Security guide: https://code.claude.com/docs/en/security\n\n ❯ No, exit",
+    "state": "blocked"
+  },
+  {
+    "name": "the trust dialog of a repository's subfolder, on its second choice (2.1.352)",
+    "title": "",
+    "screen": "\n────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────\n Accessing workspace:\n\n /tmp/probe/work/sub\n\n Quick safety check: Is this a project you created or one you trust? (Like your own code, a well-known open source\n project, or work from your team). If not, take a moment to review what's in this folder first.\n\n Claude Code'll be able to read, edit, and execute files here.\n\n Files here can run code and change settings without asking. Security guide: https://code.claude.com/docs/en/security\n\n This folder is part of the repository at:\n │ /tmp/probe/work\n Saying yes trusts that whole repository, including anything added there later, and its settings can run commands.\n\n   No, exit\n ❯ Yes, I trust this folder and its repository",
+    "state": "blocked"
+  },
+  {
+    "name": "the trust dialog quoted in a reply (2.1.356)",
+    "title": "✳ Claude Code",
+    "screen": "\n ▐▛███▛█   Claude Code v2.1.356\n▝▜██████▀  Opus 5.6 · API Usage Billing\n ▝▝   ▝▝   /tmp/probe/work\n\n\n❯ PROBE-CALL please                                                                                                     \n\n● It shows:\n\n  ──────────────────────────────\n   Trust this folder?\n\n   /tmp/probe/work\n\n   Files here can run code without asking. Learn more\n\n   ❯ No, exit\n\n✻ Cooked for 0s · done 4:51 PM\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n                                                                                                    ◐ medium · /effort\n────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────\n❯ ",
+    "state": "idle"
+  },
+  {
+    "name": "the trust dialog sent as a message (2.1.356)",
+    "title": "✳ Claude Code",
+    "screen": "\n ▐▛███▛█   Claude Code v2.1.356\n▝▜██████▀  Opus 5.6 · API Usage Billing\n ▝▝   ▝▝   /tmp/probe/work\n\n\n❯ PROBE-CALL                                                                                                            \n  ──────────────────────────────                                                                                        \n   Trust this folder?                                                                                                   \n                                                                                                                        \n   /tmp/probe/work                                                                                                      \n                                                                                                                        \n   Files here can run code without asking. Learn more                                                                   \n                                                                                                                        \n   ❯ No, exit                                                                                                           \n\n● PROBE-DONE\n\n✻ Cooked for 0s · done 4:51 PM\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n                                                                                                    ◐ medium · /effort\n────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────\n❯ ",
+    "state": "idle"
+  },
+  {
+    "name": "the trust dialog's words typed in the box (2.1.356)",
+    "title": "✳ Claude Code",
+    "screen": "\n ▐▛███▛█   Claude Code v2.1.356\n▝▜██████▀  Opus 5.6 · API Usage Billing\n ▝▝   ▝▝   /tmp/probe/work\n\n\n❯ PROBE-CALL please                                                                                                     \n\n● PROBE-DONE\n\n✻ Brewed for 0s · done 4:51 PM\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n                                                                                                    ◐ medium · /effort\n────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────\n❯  Trust this folder? ❯ No, exit",
+    "state": "idle"
   }
 ]

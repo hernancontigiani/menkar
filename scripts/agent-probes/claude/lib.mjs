@@ -57,13 +57,13 @@ export function makeRun(name, { trusted = [] } = {}) {
 }
 
 // A stand-in for the Messages API. `answer(body)` returns the content blocks of the reply, and may
-// give the reply's `usage`; requests are kept in order, with their headers, for the checks to read.
+// give the reply's `usage`, or an HTTP status as `error`, now or later; requests are kept in order, with their headers, for the checks to read.
 export async function startApi(answer) {
   const requests = []
   const server = createServer((req, res) => {
     const chunks = []
     req.on('data', (c) => chunks.push(c))
-    req.on('end', () => {
+    req.on('end', async () => {
       let body = {}
       try {
         body = JSON.parse(Buffer.concat(chunks).toString('utf8'))
@@ -76,7 +76,12 @@ export async function startApi(answer) {
         res.end('{"input_tokens":100}')
         return
       }
-      const { blocks, stop, usage } = answer(body, requests.length)
+      const { blocks, stop, usage, error } = await answer(body, requests.length)
+      if (error) {
+        res.writeHead(error, { 'content-type': 'application/json' })
+        res.end('{"type":"error","error":{"type":"overloaded_error","message":"Overloaded"}}')
+        return
+      }
       reply(res, body, blocks, stop, usage)
     })
   })

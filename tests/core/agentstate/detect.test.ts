@@ -185,6 +185,10 @@ describe("Claude Code's rules", () => {
       ['● It shows:', '   Claude wants to exit plan mode', '   ❯ 1. Yes'],
     ],
     ['a question card that is gone', [rule, ' ☐ Pick', 'Which one?', '❯ 1. One', '● Done.']],
+    [
+      'a trust dialog that is gone',
+      [rule, ' Trust this folder?', ' /work', ' ❯ No, exit', '● Done.'],
+    ],
   ])('%s is idle', (_, lines) => {
     expect(detectState('claude', 'Claude Code', above(...lines))).toBe('idle')
   })
@@ -200,11 +204,25 @@ describe("Claude Code's rules", () => {
     expect(detectState('claude', '✳ Claude Code', picker)).toBe('idle')
   })
 
+  test('the trust dialog quoted at the end of the screen, indented as a reply is, is idle', () => {
+    const quoted = [rule, ' Trust this folder?', ' /work', ' ❯ No, exit'].map((l) => `  ${l}`)
+    expect(detectState('claude', 'Claude Code', screen('● It shows:', ...quoted))).toBe('idle')
+  })
+
   test.each(['1. One', spinner, '☐ Pick'])('"%s" typed in the box is idle', (typed) => {
     const box = screen('● Done.', '✻ Brewed for 3s', rule, `❯ ${typed}`)
     expect(detectState('claude', 'Claude Code', box)).toBe('idle')
     expect(detectState('claude', 'Claude Code', `${box}\n  ${typed}`)).toBe('idle')
   })
+
+  test.each(['Trust this folder?', ' ❯ No, exit'])(
+    'the trust dialog\'s "%s" typed in the box is idle',
+    (typed) => {
+      const typedBox = screen('● Done.', rule, `❯ ${typed}`)
+      expect(detectState('claude', 'Claude Code', typedBox)).toBe('idle')
+      expect(detectState('claude', 'Claude Code', `${typedBox}\n  ${typed}`)).toBe('idle')
+    },
+  )
 
   test('AST-10 other permission prompts are blocked', () => {
     for (const text of [

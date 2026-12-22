@@ -60,6 +60,12 @@ const HEADED_CARD = new RegExp(
   'mu',
 )
 
+// The dialog of a folder Claude Code has not run in: a rule in the first column, its heading one space
+// in (the last one is 2.1.352's), any number of lines, and the cursor on a choice at the screen's end.
+// A quoted one is indented further, and the input box below it ends the screen.
+const TRUST_DIALOG =
+  /^─+\n (?:trust\s+this\s+(?:folder|repository)\?|accessing\s+workspace:)\n(?:(?!─).*\n)* ❯ (?:no, exit|yes, i trust).*$(?![\s\S])/mu
+
 // The 2.1.337 question card in a pane too short for it, its head scrolled off: the screen ends on a
 // numbered choice in the first column. The input box's text starts there too, but under the box's
 // rule.
@@ -99,6 +105,7 @@ function detect(title: string, screen: string): RawState {
     READ_OUTSIDE_CARD.test(recent) ||
     QUESTION_CARD.test(bottom(screen, Number.POSITIVE_INFINITY)) ||
     HEADED_CARD.test(bottom(screen, Number.POSITIVE_INFINITY)) ||
+    TRUST_DIALOG.test(bottom(screen, Number.POSITIVE_INFINITY)) ||
     CARD_CHOICE.test(recent) ||
     EMPTY_PLAN_CARD.test(recent) ||
     (recent.includes('esc to cancel') &&
