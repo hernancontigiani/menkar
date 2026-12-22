@@ -2990,3 +2990,6 @@ Deviations and what the plan did not anticipate:
 
 > Left on 2026-12-22: the look at rewrites is done and the consultants stay (decision 1.273).
 | 2.24 | **1.1 is published after this week's look at rewrites and cold sessions** (the human, 2026-12-15): on 2026-12-18 (Friday), `menkar usage --by hour --json` (`rewrites`) for 12-14 to 12-18 against the week before ($3.2–4.0 a rewrite), across menkar, ccai and LM; then whether consultants (loose sessions with a role, 1.107) stay or go, and only then 1.1, without plan 49's block 7 (1.260) | `set`, the human | 1.1's publication; PR #83 and the texts after it |
+
+> Left on 2026-12-22: 1.1 is being released.
+| — | 1.1 | **1.0.1 is out** (2026-12-09). On `main` for 1.1 since then: Copy file name and Copy file path (#58), the question and other-login cards on Claude Code 2.1.339 and later (#62), the ring red from 80 % (#63), Electron 45.6.1 (#61). Its first priority is macOS, the next row |

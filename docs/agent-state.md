@@ -70,6 +70,13 @@ built.
   as the new question card is: its heading under the rule in the first column, a choice below, and no
   other rule, since below one is the input box. "Change login" opens the `/login` menu, which stays
   idle like the others: a person has to have chosen it.
+- **The trust dialog of a new folder is blocked** (the human's decision of 2026-12-22; Menkar never
+  answers it). Two shapes are read: "Trust this folder?", or "Trust this repository?" from a
+  repository's subfolder (captured on 2.1.356), and "Accessing workspace:" (2.1.352). It is read from
+  the rule in the first column with that heading one space in, down to the cursor on "No, exit" or
+  "Yes, I trust …" at the end of the screen, since the lines between vary with the folder and the
+  pane's width. A pane so short that the heading is scrolled off reads idle. `--add-dir`'s own dialog
+  ("Adding a new directory:") is not read: Menkar does not pass that flag to Claude Code.
 - **Not covered:** a pane so short that the card's head is scrolled off, or, up to 2.1.337, its
   selected choice. From 2.1.339 the choices are indented as a reply's lines are, so a rule on them
   alone would read a quoted list as a card; such a session reads idle until the pane grows.

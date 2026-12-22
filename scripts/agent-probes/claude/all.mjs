@@ -14,6 +14,8 @@ const PROBES = [
   'cache-ttl',
   'peer-delivery',
   'osc8-links',
+  'start',
+  'screens',
 ]
 const failed = []
 for (const probe of PROBES) {
