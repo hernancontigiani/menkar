@@ -1461,6 +1461,15 @@ select option {
   left: 12px;
   background: var(--on-accent);
 }
+.project-row .prepare-button:disabled {
+  opacity: 0.45;
+}
+.project-row .prepare-button[data-state="preparing"] {
+  color: var(--yellow);
+}
+.project-row .prepare-button[data-state="ready"] {
+  color: var(--green);
+}
 .project-row .team-button {
   opacity: 0.45;
 }
@@ -2325,6 +2334,13 @@ button.team-heading.folded::before {
 #quit-strip .quit-line[data-state="notRunning"] > span,
 #quit-strip .quit-line[data-state="unreachable"] > span {
   color: var(--overlay0);
+}
+/* One project prepared alone: one state, no name before it, so it may wrap. */
+#quit-strip[data-project] .quit-lines {
+  display: block;
+}
+#quit-strip.ready .quit-heading {
+  color: var(--green);
 }
 #quit-strip .quit-stopped {
   margin-top: 4px;

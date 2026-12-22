@@ -44,3 +44,13 @@ Consultants are not yours to message here: Menkar posts them itself.
 When the human quits without Menkar's post (shutting the machine down, say), do the same passes
 and tell them when every session is at a safe point, or which one is not yet and how long it
 needs. After the restart, tell each one to go on.
+
+## When only this project closes
+
+The post says the human is closing this project and Menkar keeps running. Do the same passes, with
+four differences. The handoff you ask for says "This project is closing for now", not "Menkar is
+quitting". Where a step says "after the restart", read "when the human writes again". And Menkar
+does not quit: once every session has ended its turn it stops your workers itself, keeping their
+conversations, and tells the human, who closes the other tabs, maybe hours later. Don't park or
+stop them yourself. Until the human writes again, start nothing and wake nobody; then bring back
+with `resume_session` each worker whose task goes on.

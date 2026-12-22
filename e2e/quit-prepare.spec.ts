@@ -4,105 +4,19 @@
 // and quit; the strip says what each project waits on; the app quits by itself once the
 // orchestrator said ready and its turn ended, or with Quit now. On a Mac the quit is asked for as
 // Cmd+Q does.
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, type Page, test } from '@playwright/test'
 import { quitRenewHeading } from '../src/core/orchestration/quit'
-import type { MenkarApi } from '../src/shared/ipc'
-import { launchApp } from './app'
-import { prepare } from './fixtures'
-import { MAC } from './system'
-
-type PageGlobals = { menkar: MenkarApi }
+import { QUIT_TEAM } from './fixtures'
+import { act, askToQuit, dialog, openQuitTeam, strip } from './quit-team'
 
 const SHOTS = 'test-results/quit-prepare'
 
-const ORCH = 'd1d1d1d1-0000-4000-8000-0000000000a1'
-const WORKER = 'd1d1d1d1-0000-4000-8000-0000000000a2'
-const OTHER_ORCH = 'd1d1d1d1-0000-4000-8000-0000000000b1'
-const PROJECT = 'aaaaaaaaaaa1'
-const OTHER = 'bbbbbbbbbbb1'
+const ORCH = QUIT_TEAM.orchestrator
 const FRESH_PROMPT = 'carry on from the notes'
 // What the renewed orchestrator is started with while the quit is prepared: Menkar heads the handoff.
 const HEADED_PROMPT = `${quitRenewHeading()}\n\n${FRESH_PROMPT}`
-
-function quitTeam(dirs: { readonly root: string; readonly home: string }): Record<string, string> {
-  const env = prepare(dirs)
-  const cwd = join(dirs.home, 'work', 'app')
-  mkdirSync(cwd, { recursive: true })
-  const transcripts = join(dirs.home, '.claude', 'projects', cwd.replace(/[^A-Za-z0-9]/g, '-'))
-  mkdirSync(transcripts, { recursive: true })
-  const reports = join(dirs.root, 'cache', 'menkar', 'sessions')
-  mkdirSync(reports, { recursive: true })
-  const names: Record<string, string> = {
-    [ORCH]: 'orchestrator',
-    [WORKER]: 'app-t1',
-    [OTHER_ORCH]: 'docs-orch',
-  }
-  for (const [id, name] of Object.entries(names))
-    writeFileSync(
-      join(transcripts, `${id}.jsonl`),
-      `${[
-        { type: 'custom-title', customTitle: name },
-        { type: 'user', cwd, message: { content: `work as ${name}` } },
-        {
-          type: 'assistant',
-          message: { role: 'assistant', content: [{ type: 'text', text: 'Ok.' }] },
-        },
-      ]
-        .map((l) => JSON.stringify(l))
-        .join('\n')}\n`,
-    )
-  writeFileSync(
-    join(reports, `${ORCH}.json`),
-    JSON.stringify({
-      session_id: ORCH,
-      percentage: 21,
-      window: 1_000_000,
-      input_tokens: 212_000,
-      updated_at: new Date().toISOString(),
-      cache_ttl: 3600,
-      cache_expires_at: Math.floor(Date.now() / 1000) + 40 * 60,
-    }),
-  )
-  writeFileSync(join(dirs.home, 'notes.md'), 'Notes\n')
-  writeFileSync(
-    join(dirs.root, 'config', 'menkar', 'projects.json'),
-    JSON.stringify({
-      version: 1,
-      current: PROJECT,
-      projects: [
-        {
-          id: PROJECT,
-          name: 'App',
-          members: [ORCH, WORKER],
-          groups: [],
-          parents: { [WORKER]: ORCH },
-          orchestration: { on: true, orchestrator: ORCH },
-        },
-        {
-          id: OTHER,
-          name: 'Docs',
-          members: [OTHER_ORCH],
-          groups: [],
-          orchestration: { on: true, orchestrator: OTHER_ORCH },
-        },
-      ],
-      windows: [
-        {
-          current: PROJECT,
-          tabs: {
-            [PROJECT]: [ORCH, WORKER].map((id) => ({ panes: [id], orientation: 'horizontal' })),
-          },
-        },
-      ],
-    }),
-  )
-  return { ...env, FAKE_CLAUDE_SOCKET: '1', FAKE_CLAUDE_PROMPT_TURN: HEADED_PROMPT }
-}
-
-const act = (page: Page, action: Record<string, unknown>) =>
-  page.evaluate((a) => (globalThis as unknown as PageGlobals).menkar.window.act(a as never), action)
 
 async function shot(page: Page, name: string): Promise<void> {
   mkdirSync(SHOTS, { recursive: true })
@@ -110,72 +24,12 @@ async function shot(page: Page, name: string): Promise<void> {
 }
 
 async function open() {
-  let home = ''
-  let root = ''
-  const launched = await launchApp({
-    prepare: (dirs) => {
-      home = dirs.home
-      root = dirs.root
-      return quitTeam(dirs)
-    },
-  })
-  const page = launched.window
-  let exited = false
-  const exit = new Promise<void>((resolve) =>
-    launched.app.process().once('exit', () => {
-      exited = true
-      resolve()
-    }),
-  )
-  const lines = <T>(name: string): T[] =>
-    existsSync(join(home, name))
-      ? readFileSync(join(home, name), 'utf8')
-          .trim()
-          .split('\n')
-          .map((line) => JSON.parse(line) as T)
-      : []
-  const posts = (id: string) =>
-    lines<{ id: string; content: string }>('claude-posts.jsonl')
-      .filter((p) => p.id === id)
-      .map((p) => p.content)
-  // The stand-in appends each launch's argv joined by spaces, and a first prompt keeps its newlines:
-  // a launch ends at its team file, the last word of every start in the orchestration mode.
-  const argLines = (): string[] =>
-    existsSync(join(home, 'claude-args.txt'))
-      ? (readFileSync(join(home, 'claude-args.txt'), 'utf8').match(
-          /[\s\S]*?--append-system-prompt-file \S+\n/g,
-        ) ?? [])
-      : []
-  const snapshot = () => {
-    const file = join(root, 'cache', 'menkar', 'control', 'snapshot', `${PROJECT}.json`)
-    return existsSync(file)
-      ? (JSON.parse(readFileSync(file, 'utf8')) as {
-          sessions: { id: string; cacheUntil?: number | null; pane: string | null }[]
-        })
-      : { sessions: [] }
-  }
+  const team = await openQuitTeam(HEADED_PROMPT)
+  const { page } = team
   await expect(page.locator('.tab')).toHaveCount(2)
-  // The orchestrator running with its cache read, and the worker running, before any close.
-  await expect
-    .poll(
-      () =>
-        snapshot().sessions.filter((s) => s.pane !== null && (s.id !== ORCH || s.cacheUntil))
-          .length,
-      { timeout: 30_000 },
-    )
-    .toBe(2)
-  return { launched, page, posts, argLines, exit, hasExited: () => exited, home }
+  return team
 }
 
-// What quits the app: on Linux the last window's close; on a Mac only a quit (Cmd+Q, the app's
-// own `quit`), since closing its last window leaves the app running.
-const askToQuit = (launched: Awaited<ReturnType<typeof open>>['launched']) =>
-  MAC
-    ? launched.app.evaluate(({ app }) => app.quit())
-    : launched.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.close())
-
-const dialog = (page: Page) => page.locator('[role="alertdialog"]')
-const strip = (page: Page) => page.locator('#quit-strip')
 const line = (page: Page, project: string) =>
   strip(page).locator('.quit-line', { hasText: project }).locator('.quit-state')
 

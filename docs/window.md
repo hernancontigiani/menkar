@@ -310,8 +310,9 @@ seen one at a time.
   `Ctrl+B x` on its only pane, Close other tabs, Close all tabs — sends it to the background
   (`closeOrHide`, `toBackground`), still running; the selection moves by `withoutTab`'s rule, which
   never picks a background tab. A second pane of that tab is hung up first (D2). Only Stop, parking,
-  its task closing, Remove, trash or delete, deleting the project, its window closing, quitting or
-  its process exiting end a worker. The first such close ever shows "‹name› keeps running in the
+  its task closing, its project prepared to close and ready (decision 1.270), Remove, trash or
+  delete, deleting the project, its window closing, quitting or its process exiting end a worker.
+  The first such close ever shows "‹name› keeps running in the
   background" with Show, then `background_toast` in `state.json` keeps it from coming back
   (`src/core/background-toast.ts`).
 - **Pinning**: the peek's pin or double-click, a double-click on its row and ⋮ Open (D3) make it an
@@ -389,7 +390,7 @@ seen one at a time.
 - Settings' Restart now quits every window at once without that question (`quitApp()`, 2026-11-10):
   the same save and hang-up, then the relaunch. Unsaved edits are asked about first, on Settings
   (`docs/preferences.md`).
-  During a preparation to quit it first ends it as the strip's Cancel does.
+  A preparation to quit, or of one project, it first ends as the strip's Cancel does.
 - **The quit card** (decisions 1.256 and 1.258, 2026-12-14). A close that ends the app
   (`closeEndsApp`: on Linux the last window's, on macOS only a noted quit) **with a project to
   prepare** (`prepareOffered`, the rules in `docs/orchestration.md`, "Preparing to quit") shows
@@ -417,6 +418,28 @@ seen one at a time.
   for the working sessions outside the watch, and **Cancel** and **Quit now**. It is the window
   state's `quitPrep`, redrawn on every change of its facts and every `QUIT_TICK_MS` (30 s) for the
   time waited.
+- **One project prepared to close** (decision 1.270, 2026-12-22; its rules are in
+  `docs/orchestration.md`, "One project alone"), with Menkar going on.
+  - **The icon** (`prepareButton`, `src/renderer/app.ts`): an exit, a door with an arrow, before
+    Rename in the row of the project list, only for a project in the mode with a session running in
+    any window. The row's colour at rest, amber while preparing, green once ready, its tooltip
+    saying which. Disabled, with the reason as its tooltip, when the orchestrator is not running or
+    Menkar is preparing to quit. For a project under way it shows the project, where its strip is.
+    `prepareProject` checks all of it again in main: the list does not redraw while it is open.
+  - **The question** first, "Prepare ‹name› to close?", with **Prepare** the default: the icon has no
+    text, and a slip next to Rename would post to the sessions and spend tokens.
+  - **The strip** is the quit's own element, only in the window that shows the project, following it
+    to another window: "Preparing ‹name› to close" and its one state in the quit's words, with
+    **Cancel**; once ready, "‹name› is ready to close" and "Close its tabs when you want.", in
+    green, with **Dismiss**, which a project that cannot be prepared has too. Under it, "Still
+    working: ‹names›" for its sessions at work outside the watch, which closing would cut. It is the
+    window state's `projectPreps`, by project id. The two strips never share a window: a quit's
+    preparation ends every project's.
+  - **The notice** when it is first ready, once: `docs/orchestration.md`.
+  - **Rejected**: a square in a circle for the icon (it reads as Stop) or the moon (it means the human
+    is away); the icon beside Delete; no question; no strip, with Cancel as the icon pressed again
+    (a session at a permission prompt has to be seen somewhere); the strip in every window (the human
+    has gone on with another project).
 - **The auto-quit**: once every project is ready for the settle, the app quits as Quit now does.
   With edited files anywhere, the strip's heading turns to "Ready to quit: unsaved edits in ‹file›"
   and the question opens in the most recently focused window (`window:confirm-quit-unsaved`);

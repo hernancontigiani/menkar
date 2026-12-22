@@ -11,7 +11,7 @@ import {
   warmFor,
 } from './nudge'
 import { QUIT_NAMES_MAX, type QuitLine, type QuitLineState } from './quit-view'
-import type { WorkerTeam } from './team'
+import { backgroundable, type WorkerTeam } from './team'
 
 export * from './quit-view'
 
@@ -22,6 +22,10 @@ export const QUIT_MARKER = 'Quit:'
 export const QUIT_SETTLE_MS = 3_000
 // How often the strip is redrawn for the time it has waited.
 export const QUIT_TICK_MS = 30_000
+
+// What a preparation covers: every project and then the app quits, or one project the human closes
+// while Menkar goes on (decision 1.270).
+export type PrepScope = 'app' | 'project'
 
 // ---------------------------------------------------------------- the card
 
@@ -153,6 +157,7 @@ export function preparationPosts(
   floor: number,
   nowS: number,
   clock: (atS: number) => string,
+  scope: PrepScope = 'app',
 ): QuitPost[] {
   const posts: QuitPost[] = []
   projects.forEach((p, i) => {
@@ -165,7 +170,7 @@ export function preparationPosts(
         session: orchestrator.id,
         tab: orchestrator.tab,
         kind: 'orchestrator',
-        text: quitPostText(),
+        text: quitPostText(scope),
       })
     for (const s of consultantsToPost(p, floor, nowS)) {
       if (s.cache === null || s.tokens === null) continue
@@ -174,7 +179,7 @@ export function preparationPosts(
         session: s.id,
         tab: s.tab,
         kind: 'consultant',
-        text: quitConsultantText(clock(s.cache.until), s.tokens, s.distill),
+        text: quitConsultantText(clock(s.cache.until), s.tokens, s.distill, scope),
       })
     }
   })
@@ -218,6 +223,11 @@ export function stoppedOutside(
 ): string[] {
   return running.filter((r) => r.state === 'working' && !watched.has(r.tab)).map((r) => r.name)
 }
+
+// The sessions Menkar stops once their project, prepared alone, is ready: the workers whose tab a
+// close only hides, which would go on running with no tab.
+export const workersToStop = (p: QuitProject): string[] =>
+  p.sessions.filter((s) => backgroundable(p.team, p.withYou, s.id)).map((s) => s.id)
 
 // ---------------------------------------------------------------- the gate
 
@@ -367,6 +377,7 @@ export class QuitRun {
   constructor(
     starts: readonly QuitStart[],
     private readonly clock: () => number,
+    private readonly scope: PrepScope = 'app',
   ) {
     this.started = clock()
     for (const start of starts)
@@ -388,6 +399,12 @@ export class QuitRun {
     if (p && !delivered) p.cls = { kind: 'out', reason: 'unreachable' }
   }
 
+  // The project's orchestrator ended before the project was ready: it can never call quit_ready.
+  orchestratorGone(project: string): void {
+    const p = this.projects.get(project)
+    if (p && counted(p.cls)) p.cls = { kind: 'out', reason: 'notRunning' }
+  }
+
   // The orchestrators that were reached, by project, for Cancel's post.
   postedProjects(): string[] {
     return [...this.projects.values()].filter((p) => p.cls.kind === 'in').map((p) => p.start.id)
@@ -396,10 +413,10 @@ export class QuitRun {
   ready(project: string, isOrchestrator: boolean): QuitReadyResult {
     if (!isOrchestrator) return { ok: false, text: quitReadyRefusals.notOrchestrator }
     const p = this.projects.get(project)
-    if (!this.active || p?.cls.kind !== 'in')
-      return { ok: false, text: quitReadyRefusals.notPreparing }
+    const asked = p?.cls.kind === 'in' || (this.scope === 'project' && p?.cls.kind === 'nothing')
+    if (!this.active || !p || !asked) return { ok: false, text: quitReadyRefusals.notPreparing }
     if (p.readyAt === null) p.readyAt = ++this.seq
-    return { ok: true, text: quitReadyAnswer() }
+    return { ok: true, text: quitReadyAnswer(this.scope) }
   }
 
   turnEnded(tab: string): void {
@@ -477,11 +494,16 @@ export class QuitRun {
 
 // ---------------------------------------------------------------- the texts
 
+// The heading of quitting.md's section for one project.
+export const CLOSING_HEADING = 'When only this project closes'
+
 const thousands = (tokens: number) => `${Math.round(tokens / 1000)}K`
 
 // English: an agent reads them. The frame adds "[Menkar] ", the time and, for the orchestrator, its
 // counts.
-export function quitPostText(): string {
+export function quitPostText(scope: PrepScope = 'app'): string {
+  if (scope === 'project')
+    return `${QUIT_MARKER} the human wants to close this project for now; Menkar itself keeps running. Get this project's sessions ready as your orchestrator skill's quitting.md says, in "${CLOSING_HEADING}", then call quit_ready, and renew yourself if your context is over the floor with your cache warm. Menkar then tells the human, who closes the tabs.`
   return `${QUIT_MARKER} the human wants to quit Menkar. Get this project's sessions ready as your orchestrator skill's quitting.md says, then call quit_ready, and renew yourself if your context is over the floor with your cache warm. Menkar quits once every orchestrator is ready and none of your sessions is mid-turn, mid-renew or starting.`
 }
 
@@ -490,38 +512,63 @@ export function quitConsultantText(
   expires: string,
   tokens: number,
   distill: string | null,
+  scope: PrepScope = 'app',
 ): string {
+  const [wants, says] =
+    scope === 'project'
+      ? ['close this project for now', 'the project is closing']
+      : ['quit Menkar', 'Menkar is quitting']
   const renew = distill
     ? `run ${distill}, then renew with a handoff prompt (renew)`
     : 'renew now with a handoff prompt (renew)'
-  return `${QUIT_MARKER} the human wants to quit Menkar. Your context is ${thousands(tokens)} tokens and your prompt cache expires at about ${expires}. If nothing you hold needs this conversation, ${renew} that says Menkar is quitting, so the fresh session waits for the human; otherwise answer "stay".`
+  return `${QUIT_MARKER} the human wants to ${wants}. Your context is ${thousands(tokens)} tokens and your prompt cache expires at about ${expires}. If nothing you hold needs this conversation, ${renew} that says ${says}, so the fresh session waits for the human; otherwise answer "stay".`
 }
 
-export function quitCancelText(): string {
+export function quitCancelText(scope: PrepScope = 'app'): string {
+  if (scope === 'project')
+    return `${QUIT_MARKER} cancelled; the human is going on with this project. Sessions already renewed stay renewed: tell them to go on.`
   return `${QUIT_MARKER} cancelled; the human is staying. Sessions already renewed stay renewed: tell them to go on.`
 }
 
 // The first prompt of a session renewed while Menkar prepares to quit: Menkar heads it, whatever
 // the handoff says, since the fresh session starts before the quit and cannot tell whether the
 // restart it reads about has happened.
-export function quitRenewHeading(): string {
+export function quitRenewHeading(scope: PrepScope = 'app'): string {
+  if (scope === 'project')
+    return `[Menkar] ${QUIT_MARKER} the human is closing this project for now, and this session was renewed while it is prepared. Read the handoff below, if there is one, then end your turn. Do nothing more, whatever the handoff says, until you are told to go on: by the human, by your orchestrator once the human writes again, or by Menkar saying it was cancelled.`
   return `[Menkar] ${QUIT_MARKER} Menkar is quitting, and this session was renewed while it prepares. Read the handoff below, if there is one, then end your turn. Do nothing more, whatever the handoff says about the restart, until you are told to go on: by the human after the restart, by your orchestrator once the human writes again, or by Menkar saying the quit was cancelled.`
 }
 
-// `handoff` is the renew's prompt, null without one; unchanged while no preparation runs.
-export function renewFirstPrompt(handoff: string | null, preparing: boolean): string | null {
-  if (!preparing) return handoff
-  return handoff === null || handoff === ''
-    ? quitRenewHeading()
-    : `${quitRenewHeading()}\n\n${handoff}`
+// Which preparation heads the renew of a session of `project`, null for none: the quit's heads
+// every session's. `preparing`: the projects prepared alone that were not ready yet.
+export function renewScope(
+  project: string | null,
+  quitting: boolean,
+  preparing: ReadonlySet<string>,
+): PrepScope | null {
+  if (quitting) return 'app'
+  return project !== null && preparing.has(project) ? 'project' : null
 }
 
-export function quitReadyAnswer(): string {
+// `handoff` is the renew's prompt, null without one; unchanged while no preparation runs.
+export function renewFirstPrompt(
+  handoff: string | null,
+  preparing: boolean,
+  scope: PrepScope = 'app',
+): string | null {
+  if (!preparing) return handoff
+  const heading = quitRenewHeading(scope)
+  return handoff === null || handoff === '' ? heading : `${heading}\n\n${handoff}`
+}
+
+export function quitReadyAnswer(scope: PrepScope = 'app'): string {
+  if (scope === 'project')
+    return "Noted. Menkar tells the human once this project's sessions have ended their turns and finished their renews and starts, and stops your workers then. Renew now if quitting.md says so, then end your turn."
   return "Noted. Menkar quits once this project's sessions have ended their turns and finished their renews and starts. Renew now if quitting.md says so, then end your turn."
 }
 
 export const quitReadyRefusals = {
-  notOrchestrator: 'Only the orchestrator says its project is ready to quit.',
+  notOrchestrator: 'Only the orchestrator says its project is ready.',
   notPreparing:
-    'Menkar is not preparing to quit: if it was, the human cancelled. Tell the sessions you renewed to go on.',
+    'Menkar is not preparing to quit or to close this project: that ended, or the human cancelled it. If they cancelled, tell the sessions you renewed to go on.',
 } as const

@@ -232,6 +232,8 @@ export interface EventChannels {
   'agentState:toast': { readonly paneId: string; readonly text: string }
   // A topic raised or turned blocking, in the focused window that shows its project.
   'topics:toast': { readonly project: string; readonly number: number; readonly text: string }
+  // A project prepared to close is ready, in the focused window that shows it.
+  'prepared:toast': { readonly project: string; readonly text: string }
   // Show this topic's context: a notice about it was clicked.
   'topics:unfold': { readonly number: number }
   // What a chat's process said (plan 14); `ended`: Claude's process exited.
@@ -298,6 +300,7 @@ export interface MenkarApi {
     onChanged(listener: (states: AgentStates) => void): () => void
     onToast(listener: (toast: EventChannels['agentState:toast']) => void): () => void
     onTopicToast(listener: (toast: EventChannels['topics:toast']) => void): () => void
+    onPreparedToast(listener: (toast: EventChannels['prepared:toast']) => void): () => void
     onTopicUnfold(listener: (topic: EventChannels['topics:unfold']) => void): () => void
   }
   readonly context: {

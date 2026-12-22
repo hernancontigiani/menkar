@@ -476,3 +476,97 @@ export function clientWork(
   )
   return env
 }
+
+export const QUIT_TEAM = {
+  orchestrator: 'd1d1d1d1-0000-4000-8000-0000000000a1',
+  worker: 'd1d1d1d1-0000-4000-8000-0000000000a2',
+  docsOrchestrator: 'd1d1d1d1-0000-4000-8000-0000000000b1',
+  app: 'aaaaaaaaaaa1',
+  docs: 'bbbbbbbbbbb1',
+  notes: 'ccccccccccc1',
+} as const
+
+// An orchestrator whose statusline file says a 1-hour cache warm for 40 minutes at 212K tokens, a
+// worker under it, a second project in the mode whose orchestrator is not running, and one without
+// the mode. A session started with `promptTurn` takes its first turn by itself.
+export function quitTeam(
+  dirs: { readonly root: string; readonly home: string },
+  promptTurn: string,
+): Record<string, string> {
+  const env = prepare(dirs)
+  const cwd = join(dirs.home, 'work', 'app')
+  mkdirSync(cwd, { recursive: true })
+  const transcripts = join(dirs.home, '.claude', 'projects', cwd.replace(/[^A-Za-z0-9]/g, '-'))
+  mkdirSync(transcripts, { recursive: true })
+  const reports = join(dirs.root, 'cache', 'menkar', 'sessions')
+  mkdirSync(reports, { recursive: true })
+  const names: Record<string, string> = {
+    [QUIT_TEAM.orchestrator]: 'orchestrator',
+    [QUIT_TEAM.worker]: 'app-t1',
+    [QUIT_TEAM.docsOrchestrator]: 'docs-orch',
+  }
+  for (const [id, name] of Object.entries(names))
+    writeFileSync(
+      join(transcripts, `${id}.jsonl`),
+      `${[
+        { type: 'custom-title', customTitle: name },
+        { type: 'user', cwd, message: { content: `work as ${name}` } },
+        {
+          type: 'assistant',
+          message: { role: 'assistant', content: [{ type: 'text', text: 'Ok.' }] },
+        },
+      ]
+        .map((l) => JSON.stringify(l))
+        .join('\n')}\n`,
+    )
+  writeFileSync(
+    join(reports, `${QUIT_TEAM.orchestrator}.json`),
+    JSON.stringify({
+      session_id: QUIT_TEAM.orchestrator,
+      percentage: 21,
+      window: 1_000_000,
+      input_tokens: 212_000,
+      updated_at: new Date().toISOString(),
+      cache_ttl: 3600,
+      cache_expires_at: Math.floor(Date.now() / 1000) + 40 * 60,
+    }),
+  )
+  writeFileSync(join(dirs.home, 'notes.md'), 'Notes\n')
+  writeFileSync(
+    join(dirs.root, 'config', 'menkar', 'projects.json'),
+    JSON.stringify({
+      version: 1,
+      current: QUIT_TEAM.app,
+      projects: [
+        {
+          id: QUIT_TEAM.app,
+          name: 'App',
+          members: [QUIT_TEAM.orchestrator, QUIT_TEAM.worker],
+          groups: [],
+          parents: { [QUIT_TEAM.worker]: QUIT_TEAM.orchestrator },
+          orchestration: { on: true, orchestrator: QUIT_TEAM.orchestrator },
+        },
+        {
+          id: QUIT_TEAM.docs,
+          name: 'Docs',
+          members: [QUIT_TEAM.docsOrchestrator],
+          groups: [],
+          orchestration: { on: true, orchestrator: QUIT_TEAM.docsOrchestrator },
+        },
+        { id: QUIT_TEAM.notes, name: 'Notes', members: [], groups: [] },
+      ],
+      windows: [
+        {
+          current: QUIT_TEAM.app,
+          tabs: {
+            [QUIT_TEAM.app]: [QUIT_TEAM.orchestrator, QUIT_TEAM.worker].map((id) => ({
+              panes: [id],
+              orientation: 'horizontal',
+            })),
+          },
+        },
+      ],
+    }),
+  )
+  return { ...env, FAKE_CLAUDE_SOCKET: '1', FAKE_CLAUDE_PROMPT_TURN: promptTurn }
+}

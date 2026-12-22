@@ -157,6 +157,18 @@ export interface WindowState {
   readonly presence: PresenceView
   // While Menkar prepares to quit: the strip under the header, in every window.
   readonly quitPrep: QuitPrepView | null
+  // The projects prepared to close while Menkar goes on, by id.
+  readonly projectPreps: Readonly<Record<string, ProjectPrepView>>
+}
+
+// One project prepared to close while Menkar goes on (decision 1.270).
+export interface ProjectPrepView {
+  readonly line: QuitLine
+  readonly ready: boolean
+  // Ending it now tells no session: it was ready already, or it can never be.
+  readonly dismiss: boolean
+  // Its sessions at work outside the preparation, by name, which closing would cut.
+  readonly working: readonly string[]
 }
 
 export interface QuitPrepView {
@@ -297,6 +309,9 @@ export type Action =
   | { readonly type: 'prepareQuit' }
   | { readonly type: 'keepPreparing' }
   | { readonly type: 'cancelPrepare' }
+  // One project prepared to close (decision 1.270); ending it is its strip's Cancel or Dismiss.
+  | { readonly type: 'prepareProject'; readonly project: string }
+  | { readonly type: 'endProjectPrep'; readonly project: string }
   // Without `force`, edited files anywhere are answered as `unsaved` and `paths`, to ask first.
   | { readonly type: 'quitNow'; readonly force?: boolean }
   // The auto-quit's question about edited files: saved or discarded, or cancelled.

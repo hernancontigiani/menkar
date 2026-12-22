@@ -108,3 +108,9 @@ after 1.0 (1.191); no native Windows** (1.190).
 
 > Replaced 2026-12-15 (task 357): the usage history uses the built-in `node:sqlite`; node-pty is the one native module.
   every installer. Native modules (node-pty, better-sqlite3) are rebuilt for Electron.
+
+## Product rules the code must hold
+
+> Left on 2026-12-22: a project prepared to close stops its workers once it is ready (decision 1.270, plan 52, task 377).
+  it there, and only Stop, parking, its task closing, removing or deleting it, its window closing
+  or quitting end it.**

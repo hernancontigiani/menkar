@@ -91,6 +91,8 @@ import {
   quitCardWindow,
   type RunningTab,
   renewFirstPrompt,
+  renewScope,
+  workersToStop,
 } from '../core/orchestration/quit'
 import { readOnly } from '../core/orchestration/readonly'
 import { placeStarted, readPlacement } from '../core/orchestration/started'
@@ -260,6 +262,7 @@ import type {
   ActionResult,
   DoneView,
   PaneAgent,
+  ProjectPrepView,
   QuitPrepView,
   TabEntry,
   TabView,
@@ -274,12 +277,14 @@ import { mainKitOf, paneOfCaller } from './agents/registry'
 import type { PaneNotice, WakePane } from './agents/types'
 import {
   agentStates,
+  notifyPrepared,
   notifyTopic,
   onShownChange,
   paneShown,
   refreshAgentStates,
   setQuietCheck,
   syncTopicNotices,
+  withdrawPrepared,
 } from './agentstate'
 import { closeChat, ghosttyInstalled, openInGhostty, startChat } from './chat'
 import { closing } from './closing'
@@ -330,7 +335,7 @@ import {
   undoBring,
 } from './project-files'
 import { currentNotices, currentProjects, dismissNotice, setProjects } from './projects'
-import { QuitPrep } from './quit-prep'
+import { QuitPrep, startQuitPrep } from './quit-prep'
 import { rememberConnected } from './remote-live'
 import { noteStarted, sessions, shownSessions, startedIds } from './sessions'
 import { firstScanDone, startPhase, startShown } from './startup'
@@ -739,6 +744,9 @@ function stateFor(windowId: string): WindowState | undefined {
     guidePath: guidePath(),
     presence: presenceNow(),
     quitPrep: quitView,
+    projectPreps: Object.fromEntries(
+      [...projectPreps].flatMap(([id, { view }]) => (view ? [[id, view]] : [])),
+    ),
   }
 }
 
@@ -964,6 +972,8 @@ function changed(options: { projects?: boolean } = {}): void {
   push()
   publishSnapshots()
   if (options.projects) {
+    // The mode off, the mark moved or a project deleted changes what a preparation waits on.
+    quitChanged()
     teamChanged()
     clearTimeout(saveTimer)
     saveTimer = undefined
@@ -1512,7 +1522,7 @@ function onPaneExit(paneId: string): void {
   }
   if (turns.get(paneId) === 'open' && pane.sessionId) turnEnd(paneId, pane.sessionId, agentOf(pane))
   turns.delete(paneId)
-  quitPrep.forgetPane(paneId)
+  endedTurns.delete(paneId)
   quitChanged()
   permissions.exited(paneId)
   forgetTeam(paneId)
@@ -2155,7 +2165,10 @@ async function handleControl(request: ControlRequest): Promise<ControlAnswer> {
       )
     }
     case 'quit_ready':
-      return quitPrep.ready(project.id, workerTeam(project).orchestrator === sessionId)
+      return (projectPreps.get(project.id)?.prep ?? quitPrep).ready(
+        project.id,
+        workerTeam(project).orchestrator === sessionId,
+      )
     case 'trash_files': {
       const checked = trashCheck(workerTeam(project).orchestrator, sessionId, request.args.names)
       return checked.ok ? trashNamed(project.id, checked.names) : refuse(checked.text)
@@ -2691,6 +2704,14 @@ function seeTopic(projectId: string, number: number): void {
   if (next !== currentTopics()) setTopics(next)
 }
 
+// In the window that holds it, brought forward; nothing when no window does.
+function showProject(projectId: string): void {
+  const w = layout.windows.find((x) => x.id === holder(layout, projectId))
+  if (!w) return
+  putWindow({ ...w, shown: projectId })
+  windows.get(w.id)?.focus()
+}
+
 // A topic's notice clicked: the orchestrator's tab shown, the Topics section open, the topic
 // unfolded. A permission topic leads to the session that waits instead, while its pane is there.
 function showTopic(projectId: string, number: number): void {
@@ -2700,13 +2721,7 @@ function showTopic(projectId: string, number: number): void {
   const waiting = topic?.kind === 'permission' ? paneOfSession(topic.from) : undefined
   const pane = waiting ?? (orchestrator ? paneOfSession(orchestrator) : undefined)
   if (pane) revealPane(pane.id)
-  else {
-    const w = layout.windows.find((x) => x.id === holder(layout, projectId))
-    if (w) {
-      putWindow({ ...w, shown: projectId })
-      windows.get(w.id)?.focus()
-    }
-  }
+  else showProject(projectId)
   if (project?.topicsCollapsed) projects = setTopicsCollapsed(projects, projectId, false)
   seeTopic(projectId, number)
   changed({ projects: true })
@@ -2827,9 +2842,15 @@ async function restartSession(
   return true
 }
 
-// The renewed session's first prompt: the handoff, headed by Menkar while it prepares to quit.
-async function renewPrompt(handoffFile: string | undefined): Promise<string | undefined> {
-  if (!quitPrep.running) return handoffFile
+// The renewed session's first prompt: the handoff, headed by Menkar while it prepares to quit, or
+// prepares the session's project alone.
+async function renewPrompt(
+  projectId: string | null,
+  handoffFile: string | undefined,
+): Promise<string | undefined> {
+  const preparing = [...projectPreps].flatMap(([id, { prep }]) => (prep.preparing ? [id] : []))
+  const scope = renewScope(projectId, quitPrep.running, new Set(preparing))
+  if (scope === null) return handoffFile
   let handoff: string | null = null
   if (handoffFile)
     try {
@@ -2838,7 +2859,7 @@ async function renewPrompt(handoffFile: string | undefined): Promise<string | un
       log.warn('a handoff could not be read to head it', { error })
       return handoffFile
     }
-  return savePrompt(randomUUID(), renewFirstPrompt(handoff, true) ?? '')
+  return savePrompt(randomUUID(), renewFirstPrompt(handoff, true, scope) ?? '')
 }
 
 // A `/clear` nobody types: the tab is re-keyed to a new id first, as a followed
@@ -2880,7 +2901,7 @@ async function renew(paneId: string): Promise<void> {
     if (!tabById(tabId)) return
     const remote = remoteIds.has(to) ? remoteName(name ?? '', pane.cwd, to) : undefined
     const project = projectOf(projects, to)
-    const promptFile = await renewPrompt(request.promptFile)
+    const promptFile = await renewPrompt(project?.id ?? null, request.promptFile)
     await startPane(tabId, {
       agent,
       start: {
@@ -3519,7 +3540,8 @@ function stopRecorded(paneId: string, sessionId: string): void {
 // applies winning. The renew is read before any await: a turn seen ending while renew awaits is
 // not a turn without a report.
 function turnEnd(paneId: string, sessionId: string, agent: AgentId | null): void {
-  quitPrep.turnEnded(paneId, panes.get(paneId)?.tabId ?? null)
+  endedTurns.add(paneId)
+  for (const prep of everyPrep()) prep.turnEnded(panes.get(paneId)?.tabId ?? null)
   const project = projectOf(projects, sessionId)
   const orchestrator = project ? inboxOrchestrator(project) : null
   if (!project || !orchestrator) return
@@ -3773,23 +3795,26 @@ function quitSession(id: string): QuitSession[] {
   ]
 }
 
-function quitProjects(): QuitProject[] {
-  return projects.projects.map((p) => {
-    const o = orchestrationInfo(p)
-    return {
-      id: p.id,
-      name: p.name,
-      on: o.on,
-      team: workerTeam(p),
-      withYou: o.withYou,
-      sessions: p.members.flatMap(quitSession),
-    }
-  })
+function quitProject(p: Project): QuitProject {
+  const o = orchestrationInfo(p)
+  return {
+    id: p.id,
+    name: p.name,
+    on: o.on,
+    team: workerTeam(p),
+    withYou: o.withYou,
+    sessions: p.members.flatMap(quitSession),
+  }
 }
 
-function runningTabs(): RunningTab[] {
+const quitProjects = (): QuitProject[] => projects.projects.map(quitProject)
+
+// Of one project, or of every one and none.
+function runningTabs(projectId?: string): RunningTab[] {
   return [...panes.values()].flatMap((pane) =>
-    agentOf(pane) && pane.sessionId
+    agentOf(pane) &&
+    pane.sessionId &&
+    (projectId === undefined || projectOf(projects, pane.sessionId)?.id === projectId)
       ? [{ tab: pane.tabId, name: sessionName(pane.sessionId), state: shownOf(pane.id) ?? null }]
       : [],
   )
@@ -3826,19 +3851,29 @@ function tabFacts(tab: string) {
   }
 }
 
-const quitPrep = new QuitPrep({
-  projects: quitProjects,
-  running: runningTabs,
+// Panes that ended a turn since they started, before a preparation or during it: a pane's first
+// prompt is then not pending, even when the agent's Stop record never comes.
+const endedTurns = new Set<string>()
+
+const prepDeps = {
+  endedTurn: (pane: string) => endedTurns.has(pane),
   facts: tabFacts,
   floor: () => settings.nudge_floor,
   now,
-  clock: (at) => timeOfDay(at * 1000).slice(0, 5),
-  wake: (id, text, counts) => wakeTarget(id, text, counts),
-  posting: (id) => {
+  clock: (at: number) => timeOfDay(at * 1000).slice(0, 5),
+  wake: (id: string, text: string, counts: boolean) => wakeTarget(id, text, counts),
+  posting: (id: string) => {
     const pane = paneOfSession(id)
     if (pane) ownPostDelivered(pane.id)
   },
-  markStretch: (id) => nudger.markStretch(id),
+  markStretch: (id: string) => nudger.markStretch(id),
+}
+
+const quitPrep = new QuitPrep({
+  ...prepDeps,
+  scope: 'app',
+  projects: quitProjects,
+  running: () => runningTabs(),
   unsaved: () => unsavedEverywhere().map((p) => basename(p)),
   quit: async () => {
     const paths = unsavedEverywhere()
@@ -3864,14 +3899,81 @@ const quitPrep = new QuitPrep({
   },
 })
 
-// Many changes come at once: the preparation looks once they have settled.
+// The projects prepared to close while Menkar goes on (decision 1.270), by id; one goes when its
+// run ends.
+interface ProjectPrep {
+  readonly prep: QuitPrep
+  view: ProjectPrepView | null
+}
+const projectPreps = new Map<string, ProjectPrep>()
+
+const everyPrep = (): QuitPrep[] => [quitPrep, ...[...projectPreps.values()].map((x) => x.prep)]
+
+// Checked again here: the dropdown does not redraw while it is open.
+function prepareProject(projectId: string): ActionResult {
+  const project = projects.projects.find((p) => p.id === projectId)
+  if (!project || projectPreps.has(projectId)) return {}
+  if (quitPrep.running) return { refusal: 'prep.quitting' }
+  const { on, orchestrator } = orchestrationInfo(project)
+  if (!on || runningTabs(projectId).length === 0) return {}
+  if (!orchestrator || !agentOf(paneOfSession(orchestrator)))
+    return { refusal: 'prep.orchestratorNotRunning' }
+  const own = () => quitProjects().filter((p) => p.id === projectId)
+  const prep = new QuitPrep({
+    ...prepDeps,
+    scope: 'project',
+    projects: own,
+    running: () => runningTabs(projectId),
+    stopWorkers: () => {
+      for (const id of own().flatMap(workersToStop)) {
+        const pane = paneOfSession(id)
+        if (!pane) continue
+        log.info('a worker was stopped', { session: id, after: 'prepared' })
+        stopPane(pane)
+      }
+    },
+    told: () => {
+      notifyPrepared({
+        project: projectId,
+        name: projects.projects.find((p) => p.id === projectId)?.name ?? project.name,
+        focused: focusedShowing(projectId),
+        onClick: () => {
+          showProject(projectId)
+          notifySeen()
+          changed({ projects: true })
+        },
+      }).catch((error: unknown) =>
+        log.warn('a prepared project’s notification failed', { project: projectId, error }),
+      )
+    },
+    show: (view) => {
+      entry.view = view
+      if (view === null) {
+        projectPreps.delete(projectId)
+        withdrawPrepared(projectId)
+      }
+      push()
+    },
+  })
+  const entry: ProjectPrep = { prep, view: null }
+  projectPreps.set(projectId, entry)
+  void prep.start()
+  return {}
+}
+
+// The app is ending, or a quit prepares every project: nobody is told.
+function endProjectPreps(): void {
+  for (const { prep } of [...projectPreps.values()]) prep.end()
+}
+
+// Many changes come at once: the preparations look once they have settled.
 let quitLookQueued = false
 function quitChanged(): void {
-  if (!quitPrep.running || quitLookQueued) return
+  if (quitLookQueued || !everyPrep().some((prep) => prep.running)) return
   quitLookQueued = true
   setImmediate(() => {
     quitLookQueued = false
-    quitPrep.changed()
+    for (const prep of everyPrep()) prep.changed()
   })
 }
 
@@ -4184,6 +4286,7 @@ function hangUpWindow(windowId: string): void {
 // leave its temporary file instead of the new projects.json.
 async function finishClose(windowId: string): Promise<void> {
   const last = windows.size <= 1
+  if (last) endProjectPreps()
   recordMaximized(windowId)
   clearTimeout(saveTimer)
   saveTimer = undefined
@@ -4206,6 +4309,7 @@ async function finishClose(windowId: string): Promise<void> {
 // Restart now's quit: the layout saved as the last window's close saves it, every pty hung up,
 // with no question. Its question opened behind Settings, so the button seemed to do nothing.
 export async function quitApp(): Promise<void> {
+  endProjectPreps()
   for (const windowId of windows.keys()) recordMaximized(windowId)
   clearTimeout(saveTimer)
   saveTimer = undefined
@@ -4260,9 +4364,10 @@ async function quitNow(): Promise<void> {
   await quitApp()
 }
 
-// Restart now during a preparation ends it as Cancel does.
+// Restart now ends every preparation as Cancel does.
 export async function cancelQuitPrep(): Promise<void> {
   await quitPrep.cancel()
+  for (const { prep } of [...projectPreps.values()]) await prep.dismiss()
 }
 
 const unsavedAnswered = new Set<string>()
@@ -5361,11 +5466,19 @@ export async function runAction(contents: WebContents, action: Action): Promise<
     case 'prepareQuit':
       quitCardOpen = false
       closing.quitCancelled()
-      void quitPrep.start()
+      void startQuitPrep(
+        quitPrep,
+        [...projectPreps.values()].map((x) => x.prep),
+      )
       return {}
     case 'keepPreparing':
       quitCardOpen = false
       closing.quitCancelled()
+      return {}
+    case 'prepareProject':
+      return prepareProject(action.project)
+    case 'endProjectPrep':
+      await projectPreps.get(action.project)?.prep.dismiss()
       return {}
     case 'cancelPrepare':
       await quitPrep.cancel()
