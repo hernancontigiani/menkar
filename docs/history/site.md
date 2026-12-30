@@ -62,3 +62,8 @@ until the first release**. How its text is written — who reads it, the words, 
 repository is public, so a run deploys. **The first deploy is the human's, at the first release**
 (Settings › Pages, source GitHub Actions, then run `docs` by hand); until then the site is
 previewed locally. Turning on a trigger then is the release pipeline's step. The Install page links
+
+> Replaced 2026-12-30 (task 399, decision 1.280): the site runs on the app's Node 24. It was:
+Astro needs a newer Node 22 than the app: `site/package.json`'s `engines` holds its minimum, and
+with `engine-strict` an install on an older Node stops at once (`EBADENGINE`) instead of leaving a
+tree that cannot build.

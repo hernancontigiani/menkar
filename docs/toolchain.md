@@ -22,10 +22,29 @@ what neither says: why each piece, and what was rejected.
   On macOS the three folders are
   `MENKAR_DIRS_ROOT`'s instead (read there only), and the temporary directory's path is the resolved
   one, since `/var` is a link there.
-- **Node `>=22.15.0`** (`package.json`'s `engines`): Codex's compressed rollouts are read with
-  zlib's zstd stream (`createZstdDecompress`), which Node has from 22.15.0 on. The app itself runs
-  on Electron's Node (24 with Electron 45); the floor is for Vitest and the scripts, which run on
-  the developer's Node.
+- **Node 24 LTS with its npm 11** (2026-12-30), pinned by `.nvmrc` (`nvm use` reads it) and
+  `package.json`'s `engines` (`>=24.0.0 <25`): Electron 45 runs Node 24.23, so Vitest and the
+  scripts run on the Node the app runs, and Node 24 is supported until April 2028 (22 ends in April
+  2027). Not Node 26: newer than Electron's Node until Electron reaches it. `@types/node` follows the
+  24 major. Every workflow's `setup-node` names `24` itself, not `node-version-file`: the release
+  workflows check out a tag, and a fix tag cut from an older one has no `.nvmrc`
+  (`tests/scripts/workflows.test.ts` holds every step to `.nvmrc`'s value). An older tag's
+  `engines` (`<23`) only warns on 24 (`EBADENGINE`): `engine-strict` is off at the root.
+- **npm's install-time guards, in `.npmrc`** (2026-12-30): `min-release-age=7` refuses to add or
+  update to a version published less than 7 days ago (`ETARGET … with a date before …`); a range
+  resolves to the newest older version, and `npm ci` installs the lockfile as it is. Dependabot's
+  npm entry waits the same 7 days (`cooldown`), security updates excepted.
+  `strict-allow-scripts=true` fails the install (`ESTRICTALLOWSCRIPTS`) when a dependency has an
+  install script `allowScripts` in `package.json` neither allows nor denies: without it npm 11 runs
+  such a script and only warns. `allowScripts` allows node-pty's, pinned to its version (`npm
+  approve-scripts node-pty`), so a node-pty bump fails until its script is approved again; it denies
+  `electron-winstaller`'s (Windows' Squirrel only) and `fsevents`'s (an optional macOS dev
+  dependency that ships its binary; not installed on Linux, so written by hand). The root's own
+  `postinstall` is not a dependency's and always runs. Not `ignore-scripts=true`: it overrides
+  `allowScripts` (npm/cli#9450) and would skip the root's `postinstall`. npm 10 ignores both
+  settings without a word.
+- **Codex's compressed rollouts** are read with zlib's zstd stream (`createZstdDecompress`), which
+  Node has from 22.15.0 on, below the floor.
 - **Playwright's `_electron.launch`** on the built app, under `xvfb-run -a`, with `forbidOnly`, no
   retries and a trace only on a retry. `e2e/app.ts` launches with a temporary `HOME` and XDG set,
   on its worker's own X server (below).
@@ -168,9 +187,10 @@ The site (`site/`, `docs/site.md`) has its own `package.json`, so `npm run ci` m
   build with its links validator, then `site/scripts/check.mjs` (nothing loaded from another
   origin, every image in the build, the twins); `-- --release` also fails a page holding a pending
   `<!-- plan N: … -->` block. Run it after changing a page, the plugin or the captures.
-- **The site needs a newer Node 22 than the app**: Astro sets the minimum, written in
-  `site/package.json`'s `engines`, and `site/.npmrc`'s `engine-strict=true` makes `site:install`
-  refuse an older one at once. The app's own `engines` is unchanged.
+- **The site runs on the app's Node 24** (2026-12-30; Astro needs 22.23.4 or later):
+  `site/package.json`'s `engines` holds it, and `site/.npmrc`'s `engine-strict=true` makes
+  `site:install` refuse another at once. The root's `.npmrc` guards do not reach `npm --prefix
+  site`, which reads `site/.npmrc`.
 - **The site's TypeScript is in no gate**: `tsc -p site` is run by hand.
 - **`npm run captures`** is not a check of the app and not part of `npm run ui-check`
   (`playwright.captures.config.ts` matches only `e2e/captures/captures.run.ts`); it needs
@@ -192,7 +212,7 @@ Nothing runs on a push to a branch. Each can also be started by hand, and `docs.
 | `.github/workflows/release-check.yml` | Called by `release.yml` with `tag` and `artifact`, or run by hand with `ref` for a rehearsal: `build` (a rehearsal only: `release.yml`'s package steps on that ref, uploaded as `packages-<sha8>`), and `build-mac` (a rehearsal only: `package-macos.yml` on that ref), then `check`: `npm run release:check` on the runner VM, its evidence uploaded as `release-check-<tag>` or `release-check-rehearsal-<sha8>` for 30 days. Beside them, `documented-install`: `release:check --repository --published`, the ref's documented commands on the version already published, its evidence uploaded as `documented-install`. Every job `contents: read`, no token ("Release check", below) |
 | `.github/workflows/release-probes.yml` | By hand, with `tag` and `run` (the tag's `release` run): `probes` installs Claude Code, Codex and OpenCode at the versions the tag's descriptors say, each checked against its publisher's checksums, and runs `npm run release:probes` once on the run's `packages-<tag>` and the tag's code; its results are uploaded as `release-probes-<tag>` for 30 days, also when a probe fails. `contents: read` and `actions: read`, no secret, no environment |
 | `.github/workflows/publish.yml` | A published release: `upload` (the only job that uploads, in the `packages` environment, `contents: read` and `id-token: write`) checks the files against `SHA256SUMS` and pushes them to Cloudsmith; `repository` (`contents: read`) runs `release:check --repository --tag <tag>` with `main`'s commands; `credential` (no permission) fails when the upload fell back to the API key, and no job waits for it; `site` (`actions: write` only), after `repository`, starts `docs.yml` on `main` |
-| `.github/workflows/pr.yml` | A pull request against `origin/<its base>`, or, by hand, the branch it is run on against `origin/<base>` (default `main`); an older run of the same PR or ref cancelled. Its `site` job runs `npm --prefix site ci` and the site's check on Node 22.23.x when the branch changed `site/` against its base, and passes doing nothing otherwise; it is not a required check. Its `macos` job calls `checks-macos.yml`, not required either |
+| `.github/workflows/pr.yml` | A pull request against `origin/<its base>`, or, by hand, the branch it is run on against `origin/<base>` (default `main`); an older run of the same PR or ref cancelled. Its `site` job runs `npm --prefix site ci` and the site's check on Node 24 when the branch changed `site/` against its base, and passes doing nothing otherwise; it is not a required check. Its `macos` job calls `checks-macos.yml`, not required either |
 | `.github/workflows/checks-macos.yml` | Called by `pr.yml` alone, on `macos-26`: `unit` runs `npm ci`, then the type check, Vitest, the build and `scripts/macos-facts.mjs`, each one whichever of the others failed; `e2e`, in three parts, sets the screen and runs the suite on the built app ("The suite on macOS", below), keeping `test-results/` for 7 days on failure; `package` calls `package-macos.yml`. `contents: read`, no secret |
 | `.github/workflows/package-macos.yml` | Called by `checks-macos.yml`, `release.yml` and a rehearsal of `release-check.yml` (`ref`, `label`), on `macos-26`: the `.dmg` built (`CSC_FOR_PULL_REQUEST` on a pull request's build alone), `check-package-mac.mjs --record`, the version, terminal, hang-up and integrations specs on the app copied into `/Applications`, then `Menkar_arm64.dmg` and `SHA256SUMS-macos`, checked; uploaded as `packages-macos-<label>` (the `.dmg`, its copy and their sums, no `.blockmap`) and `package-check-macos-<label>` (the check's listing and `test-results/`, also when red), for 30 days. `label` is the tag, or the first 8 hex digits of the commit built: in a pull request, GitHub's merge commit, not the branch's head. `contents: read`, no secret, no environment |
 

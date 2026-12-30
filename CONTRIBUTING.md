@@ -15,7 +15,7 @@ documents its tables point to.
 
 1. Fork the repository and create a branch from `main`: `feature/<short-name>` or
    `fix/<short-name>`.
-2. Install the dependencies (Node 22 LTS and npm, on Linux):
+2. Install the dependencies (Node 24 LTS and npm, on Linux):
 
    ```sh
    npm ci
