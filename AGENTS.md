@@ -107,8 +107,10 @@ Each one is broken by an ordinary-looking line of code.
 
 - **TypeScript `strict`, no `any`** (an unavoidable one is line-scoped with its reason). `tsc` stays at
   zero errors; Biome lints and formats.
-- **Node 22 LTS and npm.** A runtime dependency is justified in the plan that adds it: it ships in
-  every installer. The one native module, node-pty, is rebuilt for Electron.
+- **Node 24 LTS and npm 11** (`.nvmrc`), the Node Electron runs; `.npmrc` refuses versions under
+  7 days old and fails on an install script `allowScripts` does not name. A runtime dependency is
+  justified in the plan that adds it: it ships in every installer. The one native module,
+  node-pty, is rebuilt for Electron.
 - **Three layers, and the line between them is the architecture:**
   - `src/core/` — the logic (sessions, transcripts, projects, usage, providers, agent state):
     **imports nothing from Electron and nothing from the DOM**, tested with Vitest on plain Node.

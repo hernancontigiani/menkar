@@ -114,3 +114,7 @@ after 1.0 (1.191); no native Windows** (1.190).
 > Left on 2026-12-22: a project prepared to close stops its workers once it is ready (decision 1.270, plan 52, task 377).
   it there, and only Stop, parking, its task closing, removing or deleting it, its window closing
   or quitting end it.**
+
+> Replaced 2026-12-30 (task 399, decision 1.280): the toolchain runs Node 24 LTS with npm 11 and `.npmrc`'s install guards. It was:
+- **Node 22 LTS and npm.** A runtime dependency is justified in the plan that adds it: it ships in
+  every installer. The one native module, node-pty, is rebuilt for Electron.

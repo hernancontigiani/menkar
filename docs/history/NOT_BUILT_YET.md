@@ -359,3 +359,8 @@ A release builds Linux x64 alone: one `.deb` and one `.rpm` for `amd64`/`x86_64`
 runner. An `arm64` build would be a second architecture on every release: an ARM runner or a
 cross-build, node-pty and better-sqlite3 rebuilt for it, both packages checked and installed on it,
 and the package service carrying both.
+
+> Left on 2026-12-23: Grok Build was researched (task 392).
+The human heard (2026-12-14, not checked) that Cursor's CLI is being replaced by "Grok Build". A new
+agent is a kit, a descriptor and the registries (`docs/agents.md`), probed in a throwaway home before
+any code.

@@ -1,6 +1,6 @@
 #!/bin/bash
 # Sets up the rented Mac for the day on the real Mac, run there as ec2-user over SSH, after
-# `collect.sh send` has put the scripts and the .dmg in ~/real-mac. Node 22, the repository at a ref
+# `collect.sh send` has put the scripts and the .dmg in ~/real-mac. Node 24, the repository at a ref
 # and its build, the four agents' CLIs at the versions Menkar is validated with, and Screen Sharing.
 # Each download is checked against its publisher's sum. It writes ~/real-mac, the agents' own
 # folders, one marked block in the login shell's rc file, and Screen Sharing's switch, which is its
@@ -13,7 +13,7 @@
 set -euo pipefail
 
 ROOT="$HOME/real-mac"
-NODE_LINE=22
+NODE_LINE=24
 MIN_MACOS=26
 MIN_FREE_GB=20
 
@@ -68,7 +68,7 @@ echo "== prepare.sh, $(date -u +%FT%TZ), macOS $(sw_vers -productVersion) ($(sw_
 # The .dmg and its sums, as the release's job wrote them.
 (cd "$ROOT/dmg" && shasum -a 256 --check --strict SHA256SUMS-macos)
 
-# Node 22 from nodejs.org, checked against the release's SHASUMS256.txt.
+# Node 24 from nodejs.org, checked against the release's SHASUMS256.txt.
 node_base="https://nodejs.org/dist/latest-v$NODE_LINE.x"
 curl -fsSL --retry 3 -o "$ROOT/downloads/SHASUMS256.txt" "$node_base/SHASUMS256.txt"
 node_line="$(grep -E "  node-v$NODE_LINE\.[0-9]+\.[0-9]+-darwin-arm64\.tar\.gz\$" "$ROOT/downloads/SHASUMS256.txt")" ||

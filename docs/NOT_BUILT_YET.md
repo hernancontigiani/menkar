@@ -801,9 +801,11 @@ fresh session to go on?
 
 ### Grok Build as a coding agent
 
-The human heard (2026-12-14, not checked) that Cursor's CLI is being replaced by "Grok Build". A new
-agent is a kit, a descriptor and the registries (`docs/agents.md`), probed in a throwaway home before
-any code.
+Grok Build is the official successor of Cursor's CLI: a CLI of its own, `grok`, and a desktop app, with
+no end date found for `cursor-agent` (read on 2026-12-23, `plans/ideas/research/grok-build.md`). For
+Menkar it is a new agent, not a version of Cursor (1.275). A new agent is a kit, a descriptor and the
+registries (`docs/agents.md`), probed in a throwaway home before any code: that file ends with the ten
+probes to run first.
 
 **Trigger:** the human installs Grok Build's CLI. First question: does it replace `cursor-agent` for
 the people Menkar serves, or sit beside it as a fifth agent?

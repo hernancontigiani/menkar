@@ -21,7 +21,7 @@ import { descriptor as opencode } from '../../src/core/agents/opencode/descripto
 
 const DIR = resolve(import.meta.dirname, '../../scripts/real-mac')
 const SCRIPTS = readdirSync(DIR).filter((name) => name.endsWith('.sh'))
-const NODE_TARBALL = 'node-v22.99.0-darwin-arm64.tar.gz'
+const NODE_TARBALL = 'node-v24.99.0-darwin-arm64.tar.gz'
 const roots: string[] = []
 
 afterEach(() => {
@@ -91,9 +91,9 @@ function fakeMac(nodeSum: (real: string) => string) {
     `${sha256(dmg)}  Menkar_1.2.3_arm64.dmg\n`,
   )
 
-  const tree = join(root, 'tree/node-v22.99.0-darwin-arm64/bin')
+  const tree = join(root, 'tree/node-v24.99.0-darwin-arm64/bin')
   mkdirSync(tree, { recursive: true })
-  writeFileSync(join(tree, 'node'), '#!/bin/bash\necho v22.99.0\n', { mode: 0o755 })
+  writeFileSync(join(tree, 'node'), '#!/bin/bash\necho v24.99.0\n', { mode: 0o755 })
   writeFileSync(join(tree, 'npm'), '#!/bin/bash\necho 10.0.0\n', { mode: 0o755 })
   const tarball = join(served, NODE_TARBALL)
   const tar = spawnSync('tar', [
@@ -101,13 +101,13 @@ function fakeMac(nodeSum: (real: string) => string) {
     tarball,
     '-C',
     join(root, 'tree'),
-    'node-v22.99.0-darwin-arm64',
+    'node-v24.99.0-darwin-arm64',
   ])
   expect(tar.status).toBe(0)
   writeFileSync(
     join(served, 'SHASUMS256.txt'),
     [
-      `${'0'.repeat(64)}  node-v22.99.0-linux-x64.tar.xz`,
+      `${'0'.repeat(64)}  node-v24.99.0-linux-x64.tar.xz`,
       `${nodeSum(sha256(tarball))}  ${NODE_TARBALL}`,
     ].join('\n'),
   )
@@ -199,7 +199,7 @@ describe('the real Mac scripts', () => {
 
   test("prepare.sh installs Node whose tarball matches nodejs.org's sum, then goes on to the clone", () => {
     const { result, home, gitReached } = fakeMac((real) => real)
-    expect(result.stdout).toContain('node v22.99.0')
+    expect(result.stdout).toContain('node v24.99.0')
     expect(existsSync(join(home, 'real-mac/node/bin/node'))).toBe(true)
     expect(gitReached).toBe(true)
   })

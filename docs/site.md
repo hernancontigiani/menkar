@@ -29,9 +29,9 @@ that only touches the app never installs the site. The root scripts `site:*` del
 --prefix site`. Every script in `site/package.json` sets `ASTRO_TELEMETRY_DISABLED=1` itself, so no
 way of running Astro sends its telemetry; the workflow sets it too.
 
-Astro needs a newer Node 22 than the app: `site/package.json`'s `engines` holds its minimum, and
-with `engine-strict` an install on an older Node stops at once (`EBADENGINE`) instead of leaving a
-tree that cannot build.
+The site runs on the app's Node 24 (Astro needs 22.23.4 or later): `site/package.json`'s `engines`
+holds it, and with `engine-strict` an install on another Node stops at once (`EBADENGINE`) instead
+of leaving a tree that cannot build.
 
 ## Pages
 

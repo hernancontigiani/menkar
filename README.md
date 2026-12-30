@@ -230,8 +230,8 @@ per model for each project."*
 
 ## Development
 
-Node 22 LTS and npm, on Linux (Ubuntu). `npm run ui-check` also needs `xvfb-run` (the `xvfb`
-package).
+Node 24 LTS and its npm 11, on Linux (Ubuntu); `nvm use` reads the version from `.nvmrc`.
+`npm run ui-check` also needs `xvfb-run` (the `xvfb` package).
 
 ```sh
 npm install                          # also rebuilds node-pty for Electron
@@ -254,8 +254,8 @@ sudo apt install ./release/menkar_<version>_amd64.deb
 Before a build is called a version, go through `docs/release-checklist.md`: the checks only a
 person on a real desktop can make.
 
-The public site lives in `site/`, with its own dependencies; it needs the Node 22 release Astro
-asks for (`site/package.json`'s `engines`). Its tone guide is `site/AGENTS.md`.
+The public site lives in `site/`, with its own dependencies; it runs on the same Node 24
+(`site/package.json`'s `engines`). Its tone guide is `site/AGENTS.md`.
 
 ```sh
 npm run site:install                 # the site's own dependencies, once

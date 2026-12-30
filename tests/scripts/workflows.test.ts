@@ -165,6 +165,7 @@ function problems(file: string, workflow: Workflow): string[] {
 
 const files = readdirSync(DIR).filter((name) => /\.ya?ml$/.test(name))
 const parsed = (name: string) => load(readFileSync(join(DIR, name), 'utf8')) as Workflow
+const NODE = readFileSync(join(__dirname, '../../.nvmrc'), 'utf8').trim()
 
 describe('the workflows', () => {
   test('there are workflows to check', () => {
@@ -186,14 +187,27 @@ describe('the workflows', () => {
     expect(pr.jobs?.checks?.uses).toBe('./.github/workflows/checks.yml')
   })
 
-  test('pr.yml checks the site on the Node 22 Astro needs, only when site/ changed, outside the checks job', () => {
+  test('every setup-node step installs the Node of .nvmrc', () => {
+    const steps = files.flatMap((name) =>
+      Object.entries(parsed(name).jobs ?? {}).flatMap(([job, { steps = [] }]) =>
+        steps
+          .filter((step) => step.uses?.startsWith('actions/setup-node@'))
+          .map((step) => ({ where: `${name} ${job}`, node: String(step.with?.['node-version']) })),
+      ),
+    )
+    expect(NODE).toMatch(/^\d+$/)
+    expect(steps.length).toBeGreaterThanOrEqual(15)
+    expect(steps.filter((step) => step.node !== NODE)).toEqual([])
+  })
+
+  test('pr.yml checks the site on the Node of .nvmrc, only when site/ changed, outside the checks job', () => {
     const pr = parsed('pr.yml')
     const site = pr.jobs?.site
     expect(site?.['runs-on']).toBe('ubuntu-24.04')
     expect(site?.if).toBe(pr.jobs?.checks?.if)
     const steps = site?.steps ?? []
     const node = steps.find((step) => step.uses?.startsWith('actions/setup-node@'))
-    expect(node?.with?.['node-version']).toBe('22.23.x')
+    expect(String(node?.with?.['node-version'])).toBe(NODE)
     expect(node?.with?.['cache-dependency-path']).toBe('site/package-lock.json')
     const checkout = steps.find((step) => step.uses?.startsWith('actions/checkout@'))
     expect(checkout?.with?.['fetch-depth']).toBe(0)
